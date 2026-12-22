@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException

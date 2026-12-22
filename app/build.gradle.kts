@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     androidResources {
@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
 
     testImplementation(project(":testing"))
+    testImplementation(libs.androidx.work.testing)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)

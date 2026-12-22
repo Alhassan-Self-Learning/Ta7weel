@@ -2,10 +2,21 @@ package com.ta7weel.feature.activity
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
+import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
+import com.ta7weel.core.model.JobState
+import com.ta7weel.testing.SampleJobs
+import com.ta7weel.testing.SampleJobs.Companion.change
+import com.ta7weel.testing.SampleJobs.Companion.done
+import com.ta7weel.testing.SampleJobs.Companion.job
+import com.ta7weel.testing.SampleJobs.Companion.running
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
@@ -19,13 +30,22 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class ActivityScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
     enum class Case(val fileName: String, val content: @Composable () -> Unit) {
-        Ready("activity", { Screen(ActivitySamples.ready()) }),
-        Offline("activity_offline", { Screen(ActivitySamples.ready(), offline = true) }),
+        Ready("activity", { Screen(rememberSamples()) }),
+        Offline("activity_offline", { Screen(rememberSamples(), ActivityNotice.Offline) }),
+        Notices("activity_notices", {
+            Screen(rememberSamples(), ActivityNotice.AskForNotifications, ActivityNotice.StoppedByPhone)
+        }),
+        OtherStates("activity_other_states", { Screen(rememberJobTexts().list(otherStates)) }),
         Empty("activity_empty", { Screen(ActivityUiState.Ready(emptyList(), emptyList())) }),
         Loading("activity_loading", { Screen(ActivityUiState.Loading) }),
         Failed("activity_error", { Screen(ActivityUiState.Failed) }),
         Running("job_running", { Detail("lecture") }),
-        Finished("job_finished", { Detail("photos") })
+        Finished("job_finished", { Detail("photos") }),
+        Stopped("job_stopped", { Detail("stopped", otherStates) }),
+        OtherFolder("job_other_folder", { Detail("folder", otherStates) }),
+        HelpXiaomi("help_xiaomi", { Help(PhoneMaker.Xiaomi, offerStrongest = true) }),
+        HelpSamsung("help_samsung", { Help(PhoneMaker.Samsung) }),
+        HelpOther("help_other", { Help(PhoneMaker.Other) })
     }
 
     @get:Rule(order = 0)
@@ -48,10 +68,48 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
     }
 }
 
-@Composable
-private fun Screen(state: ActivityUiState, offline: Boolean = false) =
-    ActivityScreen(state, offline, onJob = {}, onAction = { _, _ -> }, onChooseFiles = {}, onRetry = {})
+private val otherStates = listOf(
+    job("queued", "holiday.mov", FileFormat.Mov, FileFormat.Mp4, 1_200_000_000)
+        .change { copy(state = JobState.Queued) },
+    job("verifying", "talk.wav", FileFormat.Wav, FileFormat.Mp3, 90_000_000)
+        .change { copy(state = JobState.Verifying) },
+    job("hot", "concert.mkv", FileFormat.Mkv, FileFormat.WebM, 2_000_000_000)
+        .change { copy(state = JobState.Waiting, errorCode = ErrorCode.TooHot) },
+    job("stopped", "interview.avi", FileFormat.Avi, FileFormat.Mp4, 3_000_000_000)
+        .running(percent = 40, speed = null)
+        .change { copy(state = JobState.Paused, errorCode = ErrorCode.StoppedByPhone) },
+    job("paused", "podcast.flac", FileFormat.Flac, FileFormat.Opus, 210_000_000)
+        .running(percent = 25, speed = null)
+        .change { copy(state = JobState.Paused) },
+    job("cancelled", "draft.bmp", FileFormat.Bmp, FileFormat.Png, 8_000_000)
+        .change { copy(state = JobState.Cancelled) },
+    job("folder", "plan.png", FileFormat.Png, FileFormat.WebP, 5_000_000)
+        .done("plan.webp", 1_000_000, "Pictures/Ta7weel")
+        .run { copy(outputs = outputs.map { it.copy(folderProblem = FolderProblem.AccessLost) }) }
+)
 
 @Composable
-private fun Detail(id: String) =
-    JobDetailScreen(checkNotNull(ActivitySamples.ready().job(id)), onBack = {}, onAction = {})
+private fun rememberSamples() = rememberJobTexts().list(
+    SampleJobs(arabic = LocalConfiguration.current.locales[0].language == "ar").all
+)
+
+@Composable
+private fun Screen(state: ActivityUiState, vararg notices: ActivityNotice) = ActivityScreen(
+    state,
+    notices.toList(),
+    NoticeActions(),
+    onJob = {},
+    onAction = { _, _ -> },
+    onChooseFiles = {},
+    onRetry = {}
+)
+
+@Composable
+private fun Detail(id: String, jobs: List<JobSnapshot>? = null) {
+    val state = jobs?.let { rememberJobTexts().list(it) } ?: rememberSamples()
+    JobDetailScreen(checkNotNull(state.job(id)), onBack = {}, onAction = {})
+}
+
+@Composable
+private fun Help(maker: PhoneMaker, offerStrongest: Boolean = false) =
+    BackgroundHelpScreen(maker, offerStrongest, onBack = {}, onOpen = {})

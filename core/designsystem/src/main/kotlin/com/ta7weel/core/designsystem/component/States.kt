@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -134,9 +135,14 @@ private fun Placeholder(modifier: Modifier) {
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small))
 }
 
-/** A line about the state of the phone that affects this screen, such as no connection. */
+/** A line about the state of the phone that affects this screen, such as no connection. [actions] are what helps. */
 @Composable
-fun Notice(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier) {
+fun Notice(
+    text: String,
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    actions: List<RowAction> = emptyList()
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -148,7 +154,12 @@ fun Notice(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier) 
             horizontalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
             Icon(painterResource(icon), contentDescription = null, Modifier.size(22.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium)
+            Column {
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                if (actions.isNotEmpty()) {
+                    FlowRow { actions.forEach { InlineButton(it.label, it.onClick) } }
+                }
+            }
         }
     }
 }

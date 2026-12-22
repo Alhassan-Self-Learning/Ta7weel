@@ -25,5 +25,23 @@ enum class ErrorCode {
 
     /** The result is fine, but the phone would not store it. */
     CannotSave,
-    Unknown
+    Unknown,
+
+    /** The phone is very hot. Work continues when it has cooled down. */
+    TooHot,
+
+    /** Android lets background work run for six hours a day. Opening the app starts a new count. */
+    TimeLimit
+}
+
+/** Why a file could not go to the folder the user picked. */
+enum class FolderProblem {
+    /** The permission was taken back, or did not survive a reinstall. */
+    AccessLost,
+
+    /** Deleted, renamed, or on a card that is not in the phone. */
+    NotFound,
+    ReadOnly,
+    Full,
+    CannotWrite
 }

@@ -5,6 +5,11 @@
         <activity
             android:name=".GalleryActivity"
             android:exported="false" />
+        <!-- For the failure drills, which start it with adb. No other app can hold this permission. -->
+        <activity
+            android:name=".TestJobsActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 
 </manifest>

@@ -1,0 +1,136 @@
+package com.ta7weel.feature.activity
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.provider.Settings
+import androidx.test.core.app.ApplicationProvider
+import com.ta7weel.core.designsystem.component.JobRowStatus
+import com.ta7weel.core.designsystem.format.ValueFormatter
+import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.JobState
+import com.ta7weel.testing.SampleJobs.Companion.change
+import com.ta7weel.testing.SampleJobs.Companion.done
+import com.ta7weel.testing.SampleJobs.Companion.job
+import com.ta7weel.testing.SampleJobs.Companion.running
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class JobTextsTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val texts = texts("en")
+
+    private fun texts(language: String): JobTexts {
+        val locale = Locale.forLanguageTag(language)
+        val configuration = Configuration(context.resources.configuration).apply { setLocale(locale) }
+        return JobTexts(context.createConfigurationContext(configuration).resources, ValueFormatter(locale))
+    }
+
+    private fun video(size: Long? = 1_000_000_000) = job("a", "a.mkv", FileFormat.Mkv, FileFormat.Mp4, size)
+
+    private fun JobTexts.status(job: JobSnapshot) = job(job).status
+
+    @Test
+    fun everyProblemHasWordsOfItsOwnInBothLanguages() {
+        val arabic = texts("ar")
+        ErrorCode.entries.forEach { assertNotEquals("$it", texts.problem(it), arabic.problem(it)) }
+        assertEquals(ErrorCode.entries.size, ErrorCode.entries.map(texts::problem).distinct().size)
+    }
+
+    @Test
+    fun theTimeLeftIsRoundedUpAndNeverSilly() {
+        fun left(percent: Int, speed: Long?) =
+            (texts.status(video().running(percent, speed)) as JobRowStatus.Running).detail
+        assertEquals("Less than a minute left", left(99, 1_000_000))
+        assertEquals("About 9 min left", left(50, 1_000_000))
+        assertEquals("About 1 min left", left(94, 1_000_000))
+        assertEquals("About 14 hours left", left(50, 10_000))
+        assertEquals("Working", left(50, 1_000))
+        assertEquals("Working", left(50, 0))
+        assertEquals("Working", left(50, null))
+    }
+
+    @Test
+    fun onlyASmallerResultIsCalledSmaller() {
+        fun done(after: Long, before: Long? = 1_000) =
+            (texts.status(video(before).done("a.mp4", after, "Movies/Ta7weel")) as JobRowStatus.Done).detail
+        assertEquals("Done, 60% smaller", done(400))
+        assertEquals("Done", done(2_000))
+        assertEquals("Done", done(400, before = null))
+        assertEquals("Done", done(400, before = 0))
+    }
+
+    @Test
+    fun eachStateOffersWhatHelps() {
+        fun first(state: JobState, error: ErrorCode? = null) =
+            texts.job(video().change { copy(state = state, errorCode = error) }).actions.firstOrNull()
+        assertEquals(JobAction.Cancel, first(JobState.Queued))
+        assertEquals(JobAction.Cancel, first(JobState.Running))
+        assertEquals(JobAction.UseMobileData, first(JobState.Waiting, ErrorCode.WaitingForWifi))
+        assertEquals(JobAction.Cancel, first(JobState.Waiting, ErrorCode.TooHot))
+        assertEquals(JobAction.Resume, first(JobState.Paused, ErrorCode.StoppedByPhone))
+        assertEquals(JobAction.Retry, first(JobState.Failed, ErrorCode.NotEnoughSpace))
+        assertEquals("Another try gives the same answer", null, first(JobState.Failed, ErrorCode.UnsupportedFormat))
+        assertEquals(JobAction.Retry, first(JobState.Cancelled))
+    }
+
+    @Test
+    fun whatRunsIsFirstAndWhatFinishedLastIsOnTop() {
+        fun at(id: String, state: JobState, created: Long, finished: Long? = null) =
+            job(id, id, null, FileFormat.Mp3, 1)
+                .change { copy(state = state, createdAt = created, finishedAt = finished) }
+        val list = texts.list(
+            listOf(
+                at("second", JobState.Queued, 3),
+                at("first", JobState.Queued, 2),
+                at("running", JobState.Running, 4),
+                at("early", JobState.Done, 0, finished = 5),
+                at("late", JobState.Failed, 0, finished = 9)
+            )
+        )
+        assertEquals(listOf("running", "first", "second"), list.live.map { it.id })
+        assertEquals(listOf("late", "early"), list.finished.map { it.id })
+    }
+
+    @Test
+    fun aDownloadComesFromALink() {
+        assertEquals("Link", texts.job(job("a", "a.mp3", null, FileFormat.Mp3, 1, JobKind.Download)).source)
+    }
+
+    @Test
+    fun sharingGivesReadAccessToExactlyTheResult() {
+        val outputs = video().done("a.mp4", 1, "Movies/Ta7weel").outputs
+        val single = shareIntent(outputs)
+        assertEquals(Intent.ACTION_SEND to "video/mp4", single.action to single.type)
+        assertEquals(Uri.parse(outputs.single().uri), single.clipData?.getItemAt(0)?.uri)
+        assertTrue(single.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val two = shareIntent(outputs + outputs.map { it.copy(uri = "content://x/2") })
+        assertEquals(Intent.ACTION_SEND_MULTIPLE to 2, two.action to two.clipData?.itemCount)
+    }
+
+    @Test
+    fun everyPhoneSettingEndsWithAPageThatAlwaysExists() {
+        PhoneSetting.entries.forEach { setting ->
+            val intents = setting.intents("com.ta7weel.app", "Ta7weel")
+            assertEquals(
+                listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Settings.ACTION_SETTINGS),
+                intents.takeLast(2).map { it.action }
+            )
+            assertEquals("package:com.ta7weel.app", intents[intents.lastIndex - 1].dataString)
+        }
+        assertEquals(PhoneMaker.Xiaomi, PhoneMaker.of("Xiaomi"))
+        assertEquals(PhoneMaker.Xiaomi, PhoneMaker.of("POCO"))
+        assertEquals(PhoneMaker.Samsung, PhoneMaker.of("samsung"))
+        assertEquals(PhoneMaker.Other, PhoneMaker.of("Google"))
+    }
+}

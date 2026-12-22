@@ -5,6 +5,8 @@ plugins {
 
 dependencies {
     api(project(":core:model"))
+    api(project(":core:database"))
+    api(project(":core:jobs"))
 
     api(libs.androidx.compose.ui.test.junit4)
     api(libs.junit)

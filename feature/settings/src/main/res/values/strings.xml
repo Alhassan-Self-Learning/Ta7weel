@@ -14,6 +14,9 @@
     <string name="settings_wallpaper_body">Buttons follow your wallpaper. Copper and green still mark formats.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Ta7weel %1$s</string>
-    <string name="settings_preview">Early version. The files and tasks you see are examples.</string>
+    <string name="settings_preview">Early version. Convert and Library still show examples.</string>
     <string name="settings_gallery">Open component gallery</string>
+    <string name="settings_background">Background work</string>
+    <string name="settings_background_help">Keep tasks running</string>
+    <string name="settings_test_jobs">Start test tasks</string>
 </resources>

@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""The six failure drills of the blueprint, with the real app on the emulator that is connected.
+
+Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
+state, the finished file has every line exactly once, and nothing half written is left. Needs the debug app.
+
+Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
+"""
+
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+
+APP = "com.ta7weel.app.debug"
+TEST_JOBS = f"{APP}/com.ta7weel.app.TestJobsActivity"
+MAIN = f"{APP}/com.ta7weel.app.MainActivity"
+SAVED = "/sdcard/Download/Ta7weel"
+LINE_BYTES = 9
+LINES_PER_SECOND = 10
+TRANSFER_JOB = 7001
+
+
+class DrillFailed(Exception):
+    pass
+
+
+def adb(*arguments, check=True, timeout=120):
+    result = subprocess.run(["adb", *arguments], capture_output=True, timeout=timeout)
+    if check and result.returncode != 0:
+        raise DrillFailed(f"adb {' '.join(arguments)}: {result.stderr.decode(errors='replace').strip()}")
+    return result.stdout
+
+
+def shell(command, check=True):
+    return adb("shell", command, check=check).decode(errors="replace").strip()
+
+
+def as_app(command, check=False):
+    return shell(f"run-as {APP} {command}", check=check)
+
+
+def query(sql):
+    """Copies the database out, because the emulators have no sqlite3. A copy taken during a write is tried again."""
+    for _ in range(10):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "history.db")
+            for ending in ("-wal", ""):
+                data = adb("exec-out", f"run-as {APP} cat databases/history.db{ending} 2>/dev/null", check=False)
+                with open(path + ending, "wb") as file:
+                    file.write(data)
+            try:
+                with sqlite3.connect(path) as database:
+                    database.row_factory = sqlite3.Row
+                    return [dict(row) for row in database.execute(sql)]
+            except sqlite3.DatabaseError as problem:
+                if "no such table" in str(problem):
+                    return []
+                time.sleep(0.3)
+    raise DrillFailed("The database could not be read")
+
+
+def jobs():
+    return query("SELECT id, kind, state, error_code, interruptions FROM job ORDER BY created_at")
+
+
+def wait(what, condition, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        value = condition()
+        if value:
+            return value
+        time.sleep(0.2)
+    raise DrillFailed(f"Not within {seconds} s: {what}. Jobs: {jobs()}")
+
+
+def expect(condition, message):
+    if not condition:
+        raise DrillFailed(f"{message}. Jobs: {jobs()}")
+
+
+def wait_for_states(expected, seconds):
+    return wait(f"states {expected}", lambda: [job["state"] for job in jobs()] == expected, seconds)
+
+
+def start(kind, seconds, count=1, extra=""):
+    shell(
+        f"am start -W -n {TEST_JOBS} --es kind {kind} --ei seconds {seconds} --ei count {count} {extra}"
+    )
+    wait("the jobs to exist", lambda: len(jobs()) == count, 30)
+
+
+def open_app():
+    shell(f"am start -W -n {MAIN}")
+
+
+def go_home():
+    shell("input keyevent KEYCODE_HOME")
+
+
+def staged_bytes(job):
+    size = as_app(f"stat -c %s files/staging/{job}/count.txt 2>/dev/null")
+    return int(size) if size.isdigit() else 0
+
+
+def wait_for_percent(job, percent, seconds):
+    size = seconds * LINES_PER_SECOND * LINE_BYTES * percent // 100
+    wait(f"{percent}% of {job}", lambda: staged_bytes(job) >= size, seconds * 2 + 60)
+
+
+def visible_files():
+    """What the user could see. Android hides names that begin with a dot, and so does its own media provider."""
+    return [name for name in shell(f"ls {SAVED} 2>/dev/null", check=False).split() if name.startswith("test")]
+
+
+def expect_complete(seconds, count=1):
+    lines = seconds * LINES_PER_SECOND
+    expected = "".join(f"{number:0{LINE_BYTES - 1}d}\n" for number in range(1, lines + 1))
+    names = visible_files()
+    expect(len(names) == count, f"Expected {count} files, found {names}")
+    for name in names:
+        text = adb("exec-out", f"cat '{SAVED}/{name}'").decode(errors="replace")
+        expect(text == expected, f"{name} has {len(text)} of {len(expected)} characters, or not the right ones")
+    expect_empty_staging()
+
+
+def expect_empty_staging():
+    wait("an empty staging folder", lambda: not as_app("ls files/staging 2>/dev/null"), 10)
+
+
+def kill_app():
+    process = shell(f"pidof {APP}", check=False)
+    expect(process, "The app does not run")
+    as_app(f"kill -9 {process}")
+    wait("the end of the process", lambda: process not in shell(f"pidof {APP}", check=False).split(), 10)
+
+
+# 1. Kill the app at 10%, 50% and 99% of a job.
+
+
+def drill_kill():
+    for kind, percent in (("Conversion", 10), ("Conversion", 50), ("Conversion", 99), ("Download", 50)):
+        fresh()
+        start(kind, 30)
+        go_home()
+        job = jobs()[0]["id"]
+        wait_for_percent(job, percent, 30)
+        kill_app()
+        expect(not visible_files() or percent == 99, "A file was visible before the job was done")
+        open_app()
+        wait_for_states(["Done"], 90)
+        expect_complete(30)
+        print(f"  {kind} killed at {percent}%: continued and finished")
+
+
+# 2. Switch from Wi-Fi to mobile data, then turn on flight mode.
+
+
+def flight_mode(on):
+    if sdk() >= 30:
+        shell(f"cmd connectivity airplane-mode {'enable' if on else 'disable'}")
+    else:
+        # Older versions let nobody but the user do this. No Wi-Fi and no mobile data are the same for the app.
+        shell(f"svc data {'disable' if on else 'enable'}")
+        if not on:
+            shell("svc wifi enable")
+
+
+def drill_network():
+    start("Download", 60)
+    job = jobs()[0]["id"]
+    wait_for_percent(job, 10, 60)
+    shell("svc wifi disable")
+    time.sleep(8)
+    state = jobs()[0]
+    expect(state["state"] in ("Running", "Waiting", "Queued"), "Mobile data ended the job")
+    print(f"  On mobile data after 8 s: {state['state']}")
+    wait_for_percent(job, 30, 60)
+    flight_mode(True)
+    wait_for_states(["Waiting"], 30)
+    expect(jobs()[0]["error_code"] == "NoConnection", "The wrong reason")
+    expect(not visible_files(), "A file was visible before the job was done")
+    go_home()
+    before = staged_bytes(job)
+    expect(before > 0, "The first part is lost")
+    flight_mode(False)
+    shell("svc wifi enable")
+    try:
+        # Nobody opens the app. Android has to start the download again by itself.
+        wait_for_states(["Done"], 240)
+        print("  Continued by itself when the connection was back")
+    finally:
+        if jobs()[0]["state"] != "Done":
+            print(shell(f"dumpsys jobscheduler {APP} | head -120", check=False))
+    expect_complete(60)
+
+
+# 3. Fill the storage during a job.
+
+
+def drill_storage():
+    fill = "/data/local/tmp/fill"
+    start("Conversion", 60)
+    job = jobs()[0]["id"]
+    wait_for_percent(job, 10, 60)
+    try:
+        free = int(shell("stat -f -c '%a %S' /data").split()[0]) * int(shell("stat -f -c '%a %S' /data").split()[1])
+        shell(f"fallocate -l {free - 120 * 1024 * 1024} {fill}")
+        wait_for_states(["Failed"], 30)
+        expect(jobs()[0]["error_code"] == "NotEnoughSpace", "The wrong reason")
+        expect(not visible_files(), "An incomplete file is visible")
+        expect_empty_staging()
+    finally:
+        shell(f"rm -f {fill}")
+    print("  Failed with the right reason, and left nothing behind")
+
+
+# 4. Restart the phone with jobs in the queue.
+
+
+def drill_restart():
+    start("Conversion", 20, count=3)
+    job = jobs()[0]["id"]
+    wait_for_percent(job, 50, 20)
+    adb("reboot")
+    time.sleep(10)
+    adb("wait-for-device", timeout=300)
+    wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
+    wait("the storage", lambda: shell(f"ls -d {SAVED[:7]}", check=False) and as_app("ls databases"), 120)
+    print(f"  After the restart: {[job['state'] for job in jobs()]}")
+    try:
+        wait_for_states(["Done"] * 3, 90)
+        print("  Finished without anyone opening the app")
+    except DrillFailed:
+        print(f"  Android gave no time in 90 s: {[job['state'] for job in jobs()]}. Opening the app")
+        open_app()
+        wait_for_states(["Done"] * 3, 120)
+    expect_complete(20, count=3)
+
+
+# 5. Remove access to the chosen folder, or delete the input, during a job.
+
+
+def drill_files():
+    name = "drill-input.txt"
+    start("Conversion", 15, count=2, extra=f"--es input {name}")
+    job = jobs()[0]["id"]
+    wait_for_percent(job, 20, 15)
+    shell(f"rm /sdcard/Download/{name}")
+    wait_for_states(["Done", "Paused"], 60)
+    expect(jobs()[1]["error_code"] == "InputUnreadable", "The wrong reason")
+    expect_complete(15)
+    print("  Without its input the next job is paused, and says why")
+
+    fresh()
+    # A folder that Ta7weel may not use, as after the user took the permission back.
+    folder = "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
+    settings = json.dumps({"save_folder": folder}).replace('"', '\\"')
+    as_app("mkdir -p files/datastore", check=True)
+    shell(f"run-as {APP} sh -c 'echo \"{settings}\" > files/datastore/settings.json'")
+    start("Conversion", 5)
+    wait_for_states(["Done"], 60)
+    problem = query("SELECT folder_problem FROM output")[0]["folder_problem"]
+    expect(problem == "AccessLost", f"The user is told {problem}")
+    expect_complete(5)
+    print("  Without its folder the file is in the shared one, and the history says why")
+
+
+# 6. Reach the background limit of Android, shortened from six hours to some seconds.
+
+
+def drill_limit():
+    if sdk() >= 34:
+        start("Download", 40)
+        go_home()
+        wait_for_percent(jobs()[0]["id"], 20, 40)
+        print("  " + shell(f"cmd jobscheduler timeout {APP} {TRANSFER_JOB}", check=False))
+        wait_for_states(["Queued"], 20)
+        # Android's own back-off can take long, and the drill has no time for it.
+        shell(f"cmd jobscheduler run -f {APP} {TRANSFER_JOB}", check=False)
+        try:
+            wait_for_states(["Done"], 90)
+        except DrillFailed:
+            print("  Android did not start it again. Opening the app")
+            open_app()
+            wait_for_states(["Done"], 90)
+        expect_complete(40)
+        print("  A download that Android stopped went on")
+        fresh()
+    if sdk() < 35:
+        print("  This version of Android has no limit for conversions")
+        return
+    limit = "activity_manager media_processing_fgs_timeout_duration"
+    shell(f"device_config put {limit} 10000")
+    try:
+        start("Conversion", 60)
+        go_home()
+        wait_for_states(["Paused"], 60)
+        expect(jobs()[0]["error_code"] == "TimeLimit", "The wrong reason")
+        expect(not visible_files(), "An incomplete file is visible")
+        time.sleep(8)
+        expect(shell(f"pidof {APP}", check=False), "Android ended the app, because the service was still there")
+        expect(jobs()[0]["state"] == "Paused", "It started again by itself")
+    finally:
+        shell(f"device_config delete {limit}", check=False)
+    open_app()
+    wait_for_states(["Done"], 120)
+    expect_complete(60)
+    print("  The limit paused the conversion, and opening the app continued it")
+
+
+DRILLS = {
+    "kill": drill_kill,
+    "network": drill_network,
+    "storage": drill_storage,
+    "files": drill_files,
+    "limit": drill_limit,
+    # Last, because an emulator that does not come back would stop the others.
+    "restart": drill_restart,
+}
+
+
+def sdk():
+    return int(re.match(r"\d+", shell("getprop ro.build.version.sdk")).group())
+
+
+def fresh():
+    """An app that was just installed. Files it saved earlier are removed too."""
+    shell(f"pm clear {APP}")
+    shell(f"rm -rf {SAVED} /sdcard/Download/drill-input*", check=False)
+
+
+def explain():
+    print("::group::What the app and Android said")
+    log = adb("logcat", "-d", "-t", "4000", check=False).decode(errors="replace").splitlines()
+    interesting = re.compile(r"ta7weel|Ta7weel|JobScheduler|WM-|AndroidRuntime|ForegroundService|FgsTimeout", re.I)
+    print("\n".join([line[:300] for line in log if interesting.search(line)][-150:]))
+    print("::endgroup::")
+
+
+def main():
+    names = sys.argv[1:] or list(DRILLS)
+    failed = []
+    for name in names:
+        print(f"Drill: {name}", flush=True)
+        began = time.monotonic()
+        try:
+            fresh()
+            DRILLS[name]()
+            print(f"  PASSED in {time.monotonic() - began:.0f} s", flush=True)
+        except (DrillFailed, subprocess.TimeoutExpired, IndexError, ValueError) as problem:
+            failed.append(name)
+            print(f"::error::Drill {name} failed: {problem}", flush=True)
+            explain()
+    if failed:
+        sys.exit(1)
+    print(f"All {len(names)} drills passed on API {sdk()}.")
+
+
+if __name__ == "__main__":
+    main()

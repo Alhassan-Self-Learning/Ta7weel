@@ -52,5 +52,7 @@ private fun Screen(wallpaper: Boolean) = SettingsScreen(
     onLanguage = {},
     onTheme = {},
     onWallpaperColors = {},
-    onOpenGallery = null
+    onBackgroundHelp = {},
+    onOpenGallery = null,
+    onOpenTestJobs = null
 )

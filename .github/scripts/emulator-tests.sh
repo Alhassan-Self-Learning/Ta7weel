@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the emulator tests, and fails if none ran.
+# Runs the emulator tests and then the failure drills of the job system. Fails if no test ran.
 #
 # If Android restarts its system processes, the app cannot be installed for a while, and Gradle then
 # passes without running a test. Only that case is tried again.
@@ -53,6 +53,10 @@ for attempt in 1 2 3; do
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' app/"$results" core/files/"$results" --include='*.xml'
+    # Gradle removes the app after its tests.
+    ./gradlew --stop > /dev/null
+    wait_until_apps_install
+    python3 .github/scripts/job_drills.py
     exit 0
   fi
   explain_device

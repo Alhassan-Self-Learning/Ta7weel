@@ -2,8 +2,10 @@ package com.ta7weel.core.files
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,23 +22,13 @@ data class FinishedFile(
     val preset: String? = null
 )
 
-/** Why a file could not go to the folder the user picked. */
-enum class FolderProblem {
-    /** The permission was taken back, or did not survive a reinstall. */
-    AccessLost,
-
-    /** Deleted, renamed, or on a card that is not in the phone. */
-    NotFound,
-    ReadOnly,
-    Full,
-    CannotWrite
-}
-
 data class PublishedFile(
     val uri: Uri,
     /** The final name, which can have a number added. */
     val name: String,
     val size: Long,
+    /** Where it is, in the words of a file manager, such as `Movies/Ta7weel`. Null when the storage does not say. */
+    val folder: String? = null,
     /** Set when the file went to the shared media folders because the picked folder could not be used. */
     val folderProblem: FolderProblem? = null
 )
@@ -70,6 +62,11 @@ class Publisher(context: Context, private val io: CoroutineDispatcher = Dispatch
             }
             sharedFolders.save(file, name, finished.format, onBytes).copy(folderProblem = problem)
         }
+
+    /** Takes back a file that was published by a job which then failed or was cancelled. */
+    suspend fun remove(file: Uri): Unit = withContext(io) {
+        if (DocumentsContract.isTreeUri(file)) pickedFolder.delete(file) else sharedFolders.deleteQuietly(file)
+    }
 
     /** Null when files can be saved to [folder]. Call it before a job starts, to warn early. */
     suspend fun findProblem(folder: Uri): FolderProblem? = withContext(io) { pickedFolder.findProblem(folder) }

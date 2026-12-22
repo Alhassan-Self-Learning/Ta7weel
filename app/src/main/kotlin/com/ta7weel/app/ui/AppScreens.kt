@@ -18,9 +18,9 @@ import com.ta7weel.core.designsystem.component.EmptyState
 import com.ta7weel.core.designsystem.theme.Spacing
 import com.ta7weel.core.settings.AppLanguage
 import com.ta7weel.core.settings.ThemeMode
-import com.ta7weel.feature.activity.ActivitySamples
-import com.ta7weel.feature.activity.ActivityScreen
-import com.ta7weel.feature.activity.JobDetailScreen
+import com.ta7weel.feature.activity.ActivityRoute
+import com.ta7weel.feature.activity.BackgroundHelpRoute
+import com.ta7weel.feature.activity.JobDetailRoute
 import com.ta7weel.feature.convert.ConvertOptions
 import com.ta7weel.feature.convert.ConvertSamples
 import com.ta7weel.feature.convert.ConvertScreen
@@ -35,11 +35,12 @@ class SettingsActions(
     val onLanguage: (AppLanguage) -> Unit,
     val onTheme: (ThemeMode) -> Unit,
     val onWallpaperColors: (Boolean) -> Unit,
-    val onOpenGallery: (() -> Unit)?
+    val onOpenGallery: (() -> Unit)?,
+    val onOpenTestJobs: (() -> Unit)?
 )
 
 /**
- * Connects each route to its screen. All content is made up until later stages bring the real thing.
+ * Connects each route to its screen. Convert and Library are made up until later stages bring the real thing.
  *
  * Navigation 3 keeps the entries for as long as the back stack stays the same. Anything that can change
  * meanwhile is therefore passed as a function and read inside the screen. A plain value would go stale.
@@ -74,6 +75,8 @@ internal class AppScreens(
         is Route.FileDetail -> NavEntry(route, metadata = TwoPaneSceneStrategy.detailPane()) { File(route.id) }
 
         Route.Settings -> NavEntry(route) { Settings() }
+
+        Route.BackgroundHelp -> NavEntry(route) { BackgroundHelpRoute(navigator::back) }
     }
 
     /** In two panes the list stays visible, so its detail needs no way back. */
@@ -106,23 +109,19 @@ internal class AppScreens(
         modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier
     )
 
+    private fun openHelp() = navigator.open(Route.BackgroundHelp)
+
     @Composable
-    private fun Activity() = ActivityScreen(
-        state = ActivitySamples.ready(),
-        offline = false,
+    private fun Activity() = ActivityRoute(
         onJob = { navigator.open(Route.JobDetail(it)) },
-        onAction = { _, _ -> onNotReady() },
         onChooseFiles = ::chooseFiles,
-        onRetry = {},
+        onHelp = ::openHelp,
         selectedJob = (navigator.backStack.last() as? Route.JobDetail)?.id?.takeIf { wide() },
         actions = { SettingsButton(navigator) }
     )
 
     @Composable
-    private fun Job(id: String) {
-        val job = ActivitySamples.ready().job(id) ?: return
-        JobDetailScreen(job, detailBack, onAction = { onNotReady() })
-    }
+    private fun Job(id: String) = JobDetailRoute(id, detailBack, ::openHelp)
 
     @Composable
     private fun Library() = LibraryScreen(
@@ -151,7 +150,9 @@ internal class AppScreens(
         onLanguage = settingsActions.onLanguage,
         onTheme = settingsActions.onTheme,
         onWallpaperColors = settingsActions.onWallpaperColors,
-        onOpenGallery = settingsActions.onOpenGallery
+        onBackgroundHelp = ::openHelp,
+        onOpenGallery = settingsActions.onOpenGallery,
+        onOpenTestJobs = settingsActions.onOpenTestJobs
     )
 }
 

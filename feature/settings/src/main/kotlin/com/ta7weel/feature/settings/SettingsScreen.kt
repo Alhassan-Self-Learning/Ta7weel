@@ -43,7 +43,7 @@ data class SettingsUiState(
     val version: String
 )
 
-/** Every change shows at once. [onOpenGallery] is null in release builds. */
+/** Every change shows at once. [onOpenGallery] and [onOpenTestJobs] are null in release builds. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -51,7 +51,9 @@ fun SettingsScreen(
     onLanguage: (AppLanguage) -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onWallpaperColors: (Boolean) -> Unit,
+    onBackgroundHelp: () -> Unit,
     onOpenGallery: (() -> Unit)?,
+    onOpenTestJobs: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     ScreenLayout(stringResource(R.string.settings_title), modifier, onBack = onBack) {
@@ -72,6 +74,9 @@ fun SettingsScreen(
                 Choices(ThemeMode.entries, state.theme, { it.label }, onTheme)
                 if (state.wallpaperColorsAvailable) WallpaperSwitch(state.wallpaperColors, onWallpaperColors)
             }
+            Group(R.string.settings_background) {
+                QuietButton(stringResource(R.string.settings_background_help), onBackgroundHelp)
+            }
             Group(R.string.settings_about) {
                 Text(
                     stringResource(R.string.settings_version, state.version),
@@ -83,6 +88,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (onOpenGallery != null) QuietButton(stringResource(R.string.settings_gallery), onOpenGallery)
+                if (onOpenTestJobs != null) QuietButton(stringResource(R.string.settings_test_jobs), onOpenTestJobs)
             }
         }
     }

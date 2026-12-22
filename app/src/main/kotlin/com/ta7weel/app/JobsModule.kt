@@ -1,0 +1,64 @@
+package com.ta7weel.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.ta7weel.core.database.HistoryDatabase
+import com.ta7weel.core.designsystem.format.ValueFormatter
+import com.ta7weel.core.files.InputReader
+import com.ta7weel.core.files.Publisher
+import com.ta7weel.core.files.StagingArea
+import com.ta7weel.core.jobs.JobEnvironment
+import com.ta7weel.core.jobs.JobSettings
+import com.ta7weel.core.jobs.JobSystem
+import com.ta7weel.core.settings.LanguageSettings
+import com.ta7weel.core.settings.SettingsStore
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+@Module
+@InstallIn(SingletonComponent::class)
+object JobsModule {
+    @Provides
+    @Singleton
+    fun jobSystem(
+        @ApplicationContext context: Context,
+        database: HistoryDatabase,
+        staging: StagingArea,
+        publisher: Publisher,
+        inputs: InputReader,
+        settings: SettingsStore
+    ): JobSystem = JobSystem.create(
+        context = context,
+        database = database,
+        staging = staging,
+        publisher = publisher,
+        inputs = inputs,
+        // The engines come here, one for each stage from 5 on.
+        works = testWorks(),
+        environment = AppJobEnvironment(context, settings)
+    )
+}
+
+/** Gives the job system the settings, language and number style of the app. */
+private class AppJobEnvironment(private val context: Context, store: SettingsStore) : JobEnvironment {
+    override val settings = store.settings
+        .map { JobSettings(it.saveFolder?.let(Uri::parse), it.wifiOnly, it.parallelDownloads) }
+        .distinctUntilChanged()
+
+    override fun localizedContext(): Context = LanguageSettings.wrap(context)
+
+    override fun formatCount(value: Int): String = formatter().count(value)
+
+    override fun formatPercent(value: Int): String = formatter().percent(value)
+
+    private fun formatter() = ValueFormatter(localizedContext().resources.configuration.locales[0])
+
+    override fun openActivity(): Intent = MainActivity.showJobs(context)
+}

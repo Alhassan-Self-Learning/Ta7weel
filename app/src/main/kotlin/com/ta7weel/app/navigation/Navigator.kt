@@ -36,6 +36,12 @@ class Navigator private constructor(current: Destination, private val stacks: Ma
         current = destination
     }
 
+    /** Opens the list of jobs itself, whatever was open there before. */
+    fun showJobs() {
+        select(Destination.Activity)
+        select(Destination.Activity)
+    }
+
     /** Opens [route] in front. A detail replaces the detail that is already open, as in a list beside it. */
     fun open(route: Route) {
         val stack = stacks.getValue(current)

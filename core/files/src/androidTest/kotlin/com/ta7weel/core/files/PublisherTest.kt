@@ -7,6 +7,7 @@ import android.provider.MediaStore.MediaColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking

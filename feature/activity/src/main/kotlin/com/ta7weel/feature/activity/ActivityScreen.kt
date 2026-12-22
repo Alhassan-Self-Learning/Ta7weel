@@ -26,7 +26,8 @@ import com.ta7weel.core.designsystem.theme.Spacing
 @Composable
 fun ActivityScreen(
     state: ActivityUiState,
-    offline: Boolean,
+    notices: List<ActivityNotice>,
+    noticeActions: NoticeActions,
     onJob: (String) -> Unit,
     onAction: (String, JobAction) -> Unit,
     onChooseFiles: () -> Unit,
@@ -57,20 +58,40 @@ fun ActivityScreen(
                 contentPadding = PaddingValues(start = Spacing.s, end = Spacing.s, bottom = Spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
-                if (offline) {
-                    item(key = "offline") {
-                        Notice(
-                            stringResource(R.string.activity_offline),
-                            DesignR.drawable.ic_offline,
-                            Modifier.padding(horizontal = Spacing.s)
-                        )
-                    }
+                items(notices, key = { it.name }) {
+                    PhoneNotice(it, noticeActions, Modifier.padding(horizontal = Spacing.s))
                 }
                 jobs(R.string.activity_live, state.live, selectedJob, onJob, onAction)
                 jobs(R.string.activity_finished, state.finished, selectedJob, onJob, onAction)
             }
         }
     }
+}
+
+@Composable
+private fun PhoneNotice(notice: ActivityNotice, actions: NoticeActions, modifier: Modifier) = when (notice) {
+    ActivityNotice.Offline ->
+        Notice(stringResource(R.string.activity_offline), DesignR.drawable.ic_offline, modifier)
+
+    ActivityNotice.AskForNotifications -> Notice(
+        stringResource(R.string.activity_ask_notifications),
+        DesignR.drawable.ic_notifications,
+        modifier,
+        listOf(
+            RowAction(stringResource(R.string.activity_allow), onClick = actions.onAllowNotifications),
+            RowAction(stringResource(R.string.activity_not_now), onClick = actions.onRefuseNotifications)
+        )
+    )
+
+    ActivityNotice.StoppedByPhone -> Notice(
+        stringResource(R.string.activity_stopped),
+        DesignR.drawable.ic_battery,
+        modifier,
+        listOf(
+            RowAction(stringResource(R.string.activity_help), onClick = actions.onHelp),
+            RowAction(stringResource(R.string.activity_not_now), onClick = actions.onHideHelp)
+        )
+    )
 }
 
 private fun LazyListScope.jobs(
@@ -95,7 +116,7 @@ private fun LazyListScope.jobs(
             status = job.status,
             onClick = { onJob(job.id) },
             selected = job.id == selected,
-            action = job.action?.let { action ->
+            action = job.actions.firstOrNull()?.let { action ->
                 RowAction(stringResource(action.label), action.icon) { onAction(job.id, action) }
             }
         )
@@ -105,15 +126,20 @@ private fun LazyListScope.jobs(
 internal val JobAction.label: Int
     get() = when (this) {
         JobAction.Cancel -> R.string.activity_cancel
+        JobAction.Pause -> R.string.activity_pause
+        JobAction.Resume -> R.string.activity_resume
         JobAction.UseMobileData -> R.string.activity_use_mobile_data
         JobAction.Share -> R.string.activity_share
         JobAction.Retry -> R.string.activity_retry
+        JobAction.Help -> R.string.activity_help
     }
 
 /** Short, familiar actions are icons. The others need their words. */
 internal val JobAction.icon: Int?
     get() = when (this) {
         JobAction.Cancel -> DesignR.drawable.ic_close
+        JobAction.Pause -> DesignR.drawable.ic_pause
+        JobAction.Resume -> DesignR.drawable.ic_resume
         JobAction.Share -> DesignR.drawable.ic_share
-        JobAction.UseMobileData, JobAction.Retry -> null
+        JobAction.UseMobileData, JobAction.Retry, JobAction.Help -> null
     }

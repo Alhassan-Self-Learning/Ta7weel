@@ -71,7 +71,19 @@ val specimens: List<Specimen> = listOf(
         )
     },
     Specimen("LoadingState") { LoadingState() },
-    Specimen("Notice") { Notice(stringResource(R.string.ds_sample_offline), R.drawable.ic_offline) },
+    Specimen("Notice") {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Notice(stringResource(R.string.ds_sample_offline), R.drawable.ic_offline)
+            Notice(
+                stringResource(R.string.ds_sample_offline),
+                R.drawable.ic_offline,
+                actions = listOf(
+                    RowAction(stringResource(R.string.ds_sample_use_data)) {},
+                    RowAction(stringResource(R.string.ds_sample_retry)) {}
+                )
+            )
+        }
+    },
     Specimen("FactList") {
         FactList(
             listOf(

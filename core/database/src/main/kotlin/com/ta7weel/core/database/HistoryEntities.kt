@@ -6,6 +6,8 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.SearchText
@@ -52,7 +54,17 @@ data class JobEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "started_at") val startedAt: Long? = null,
     @ColumnInfo(name = "finished_at") val finishedAt: Long? = null,
-    @ColumnInfo(name = "search_name") val searchName: String = SearchText.normalize(inputName)
+    @ColumnInfo(name = "search_name") val searchName: String = SearchText.normalize(inputName),
+    /** What the other app said. Null when it did not know. */
+    @ColumnInfo(name = "input_size") val inputSize: Long? = null,
+    @ColumnInfo(name = "source_format") val sourceFormat: FileFormat? = null,
+    @ColumnInfo(name = "target_format") val targetFormat: FileFormat? = null,
+    /** A failed try is repeated at this time. [attempt] counts the tries that failed. */
+    @ColumnInfo(name = "retry_at") val retryAt: Long? = null,
+    /** The user allowed mobile data for this one, whatever the setting says. */
+    @ColumnInfo(name = "any_network", defaultValue = "0") val anyNetwork: Boolean = false,
+    /** How often the app was killed while this job ran, since the user last started it. */
+    @ColumnInfo(defaultValue = "0") val interruptions: Int = 0
 )
 
 /** Kept apart from [JobEntity], so that frequent writes do not refresh the whole list. */
@@ -124,7 +136,11 @@ data class OutputEntity(
     /** The user moved or deleted the file outside Ta7weel. */
     val missing: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "search_name") val searchName: String = SearchText.normalize(name)
+    @ColumnInfo(name = "search_name") val searchName: String = SearchText.normalize(name),
+    /** Where it was saved, to be shown. [uri] is what opens it. */
+    val folder: String? = null,
+    /** Why it is not in the folder the user picked. */
+    @ColumnInfo(name = "folder_problem") val folderProblem: FolderProblem? = null
 )
 
 /** What this phone can encode. A cache, rebuilt when [systemBuild] is no longer the running system. */

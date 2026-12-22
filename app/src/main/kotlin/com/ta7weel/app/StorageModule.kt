@@ -13,7 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** One of each for the whole app. Nothing uses them until the job system of Stage 3. */
+/** One of each for the whole app. The job system is their main user. */
 @Module
 @InstallIn(SingletonComponent::class)
 object StorageModule {
