@@ -1,0 +1,38 @@
+package com.ta7weel.feature.intake
+
+import androidx.compose.runtime.Immutable
+import com.ta7weel.core.files.InputFile
+import com.ta7weel.source.api.Link
+import com.ta7weel.source.api.Platform
+
+/** What Ta7weel has made of the things it was given. */
+@Immutable
+sealed interface IntakeState {
+    /** Nothing was given yet. */
+    data object Empty : IntakeState
+
+    /** [files] is null while a link is looked at. */
+    data class Reading(val files: Int?) : IntakeState
+
+    /** At least one file can be used. [leftOut] cannot. */
+    data class Files(val files: List<InputFile>, val leftOut: Int) : IntakeState
+
+    /** A link that may be downloaded. It has not been contacted. [platform] is null for an unknown site. */
+    data class Download(val link: Link, val platform: Platform?) : IntakeState
+
+    /** The site does not allow downloads, and is never contacted. */
+    data class HandOff(val platform: Platform) : IntakeState
+
+    /** Nothing can be done with it, and [problem] says why. */
+    data class Refused(val problem: IntakeProblem, val files: Int = 1) : IntakeState
+}
+
+enum class IntakeProblem {
+    /** The permission has ended, or the file is gone. */
+    UnreadableFiles,
+    UnsupportedFiles,
+    BrokenLink,
+    NoLink,
+    PrivateNetwork,
+    NothingReceived
+}

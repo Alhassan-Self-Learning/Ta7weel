@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.ta7weel.feature.activity.R as ActivityR
+import com.ta7weel.feature.convert.R as ConvertR
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
@@ -36,7 +37,10 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
 
     @Test
     fun convertSheet() {
-        click(com.ta7weel.feature.convert.R.string.convert_choose_title)
+        SharingApp.install()
+        click(ConvertR.string.convert_choose_title)
+        compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        compose.awaitText(compose.activity.getString(ConvertR.string.convert_to))
         capture("sheet")
     }
 

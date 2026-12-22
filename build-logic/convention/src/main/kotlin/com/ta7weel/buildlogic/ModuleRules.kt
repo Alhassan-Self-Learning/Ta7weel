@@ -25,6 +25,8 @@ object ModuleRules {
             core + engines + features + sources + setOf(":engine:api", ":engine:download", ":source:api")
         )
         features.forEach { put(it, core + ":engine:api") }
+        // Classifies links before anything else sees them. The resolvers stay out of reach.
+        put(":feature:intake", core + setOf(":engine:api", ":source:api"))
 
         put(":core:model", emptySet())
         put(":core:designsystem", emptySet())

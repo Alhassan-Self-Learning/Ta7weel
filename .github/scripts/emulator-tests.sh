@@ -53,6 +53,8 @@ for attempt in 1 2 3; do
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' app/"$results" core/files/"$results" --include='*.xml'
+    echo 'How long the share sheet took:'
+    grep -rhoE 'Ta7weelTiming.*' app/"$results" | sort -u || true
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null
     wait_until_apps_install

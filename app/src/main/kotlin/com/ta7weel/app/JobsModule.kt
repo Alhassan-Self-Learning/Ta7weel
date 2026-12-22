@@ -41,7 +41,7 @@ object JobsModule {
         publisher = publisher,
         inputs = inputs,
         // The engines come here, one for each stage from 5 on.
-        works = testWorks(),
+        works = testWorks(context),
         environment = AppJobEnvironment(context, settings)
     )
 }

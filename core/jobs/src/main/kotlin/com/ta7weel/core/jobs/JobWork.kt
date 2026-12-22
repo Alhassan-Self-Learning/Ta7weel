@@ -1,5 +1,6 @@
 package com.ta7weel.core.jobs
 
+import android.net.Uri
 import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.StagingArea
@@ -31,6 +32,11 @@ interface JobWork {
 class JobTask internal constructor(
     val job: JobEntity,
     val folder: StagingArea.StagingFolder,
+    /**
+     * What to convert: a copy in the staging folder, or the address another app gave. A content resolver opens
+     * both. Null for a download.
+     */
+    val input: Uri?,
     private val onProgress: (WorkProgress) -> Unit
 ) {
     /** Cheap enough to call for every buffer. Leave out what is not known. */

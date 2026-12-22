@@ -27,6 +27,14 @@ class ModuleRulesTest {
     }
 
     @Test
+    fun `only the intake can classify links, and it cannot open them`() {
+        assertEquals(emptyList<String>(), violations(":feature:intake", ":source:api"))
+        assertEquals(1, violations(":feature:intake", ":source:direct").size)
+        assertEquals(1, violations(":feature:intake", ":engine:download").size)
+        assertEquals(1, violations(":feature:convert", ":source:api").size)
+    }
+
+    @Test
     fun `core never depends on a layer above it`() {
         assertEquals(1, violations(":core:model", ":core:files").size)
         assertEquals(1, violations(":core:files", ":core:jobs").size)

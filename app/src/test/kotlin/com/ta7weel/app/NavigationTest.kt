@@ -1,8 +1,11 @@
 package com.ta7weel.app
 
+import android.content.Intent
+import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -12,11 +15,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.feature.intake.usableTypes
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,14 +41,54 @@ class PhoneNavigationTest {
 
     @Test
     fun choosingFilesThenConvertingEndsInActivity() {
+        SharingApp.install()
         compose.onNodeWithText("Choose files").performClick()
-        compose.onNodeWithText("3 photos").assertIsDisplayed()
+        val asked = compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, asked.action)
+        assertEquals(usableTypes, asked.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList())
+        compose.awaitText("3 photos").assertIsDisplayed()
         compose.onNode(hasText("PDF") and hasClickAction() and !hasText("Photos to one PDF")).performClick()
         compose.onNode(hasText("PDF") and hasClickAction() and !hasText("Photos to one PDF")).assertIsSelected()
         compose.onNodeWithContentDescription("HEIC to PDF").assertIsDisplayed()
         compose.onAllNodesWithText("Convert").let { it[it.fetchSemanticsNodes().lastIndex] }.performClick()
         compose.awaitText("In progress").assertIsDisplayed()
+        compose.awaitText("IMG_3.heic")
         compose.onNodeWithText("3 photos").assertDoesNotExist()
+    }
+
+    @Test
+    fun photosHaveAPickerOfTheirOwn() {
+        SharingApp.install()
+        compose.onNodeWithText("Photos and videos").performClick()
+        val asked = compose.runOnUiThread { compose.activity.answerPicker(SharingApp.files("a.heic")) }
+        assertEquals(MediaStore.ACTION_PICK_IMAGES, asked.action)
+        compose.awaitText("1 photo").assertIsDisplayed()
+        back()
+        compose.onNodeWithText("Choose files").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPastedLinkOpensTheSheet() {
+        compose.onNode(hasSetTextAction()).performTextInput("https://youtu.be/abc")
+        compose.onNodeWithText("Go").performClick()
+        compose.awaitText("Save it in YouTube first").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Save it in YouTube first").assertDoesNotExist()
+    }
+
+    /** Android ends the permission for picked files together with the app. An empty sheet would help nobody. */
+    @Test
+    fun theSheetIsGoneWhenItsFilesAre() {
+        SharingApp.install()
+        compose.onNodeWithText("Choose files").performClick()
+        compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        compose.awaitText("3 photos")
+        compose.activityRule.scenario.recreate()
+        compose.awaitText("3 photos").assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.viewModelStore.clear() }
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("3 photos").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Choose files").assertIsDisplayed()
     }
 
     @Test
@@ -128,8 +174,10 @@ class TwoPaneNavigationTest {
 
     @Test
     fun convertOptionsOpenBesideTheHomeScreen() {
+        SharingApp.install()
         compose.onNodeWithText("Choose files").performClick()
-        compose.onNodeWithText("3 photos").assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        compose.awaitText("3 photos").assertIsDisplayed()
         compose.onNodeWithText("Choose files").assertIsDisplayed()
     }
 }

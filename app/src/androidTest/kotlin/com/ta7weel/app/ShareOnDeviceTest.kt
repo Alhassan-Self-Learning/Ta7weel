@@ -1,0 +1,242 @@
+package com.ta7weel.app
+
+import android.app.Activity
+import android.app.Application.ActivityLifecycleCallbacks
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
+import android.view.Choreographer
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.model.JobState
+import java.security.MessageDigest
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.example.sharing.SendActivity
+import org.example.sharing.SharedFiles
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * A second app shares with Ta7weel, through the real Android.
+ *
+ * The second app is [SendActivity] and [SharedFiles]. They run in the package of the tests, which Android treats as
+ * a different app with its own process, and Ta7weel gets its files only by permission.
+ */
+@RunWith(AndroidJUnit4::class)
+class ShareOnDeviceTest {
+    private val application = ApplicationProvider.getApplicationContext<Ta7weelApplication>()
+    private val jobs = application.jobSystem
+    private val sheets = CopyOnWriteArrayList<ShareActivity>()
+
+    private val watcher = object : ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (activity is ShareActivity) sheets += activity
+        }
+
+        override fun onActivityDestroyed(activity: Activity) {
+            sheets.remove(activity)
+        }
+
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+    }
+
+    @Before
+    fun watch() = application.registerActivityLifecycleCallbacks(watcher)
+
+    @After
+    fun closeEverything() {
+        closeSheet()
+        application.unregisterActivityLifecycleCallbacks(watcher)
+    }
+
+    private fun closeSheet() {
+        OnScreen.onMain { sheets.forEach { it.finish() } }
+        waitUntilClosed()
+    }
+
+    private fun waitUntilClosed() = OnScreen.waitUntil("The sheet is closed", 20) { sheets.isEmpty() }
+
+    private fun share(type: String, files: List<String>? = null, text: String? = null) {
+        val sender = Intent()
+            .setClassName(InstrumentationRegistry.getInstrumentation().context, SendActivity::class.java.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(SendActivity.RECEIVER, application.packageName)
+            .putExtra(SendActivity.TYPE, type)
+            .putExtra(SendActivity.FILES, files?.toTypedArray())
+            .putExtra(SendActivity.TEXT, text)
+        application.startActivity(sender)
+    }
+
+    /** Taps Convert, and checks that every byte of every file arrived although the permission has ended. */
+    private fun convertAndCheck(files: List<String>) = runBlocking {
+        val before = jobs.jobs.first().map { it.job.id }.toSet()
+        OnScreen.click("Convert")
+        waitUntilClosed()
+        val address = SharedFiles.address(files.last())
+        OnScreen.waitUntil("The permission has ended", 20) { !canOpen(address) }
+        val done = withTimeout(5.minutes) {
+            jobs.jobs.first { all ->
+                val new = all.filter { it.job.id !in before }
+                new.size == files.size && new.all { it.job.state in ENDED }
+            }.filter { it.job.id !in before }
+        }
+        done.filter { it.job.state != JobState.Done }.let { assertTrue("${it.map(JobSnapshot::job)}", it.isEmpty()) }
+        assertEquals(files.map(::expected).sorted(), done.map { takeResult(it) }.sorted())
+    }
+
+    private fun canOpen(address: Uri) = try {
+        checkNotNull(application.contentResolver.openInputStream(address)).close()
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun expected(name: String): String {
+        val content = SharedFiles.content(name)
+        val digest = MessageDigest.getInstance("SHA-256").digest(content)
+        return SampleConversion.describe(content.size.toLong(), digest.joinToString("") { "%02x".format(it) })
+    }
+
+    private fun takeResult(job: JobSnapshot): String {
+        val file = Uri.parse(job.outputs.single().uri)
+        val text = checkNotNull(application.contentResolver.openInputStream(file)).use { it.readBytes() }
+        application.contentResolver.delete(file, null, null)
+        return text.decodeToString()
+    }
+
+    /** Without this the other tests could pass because the files are open to everyone. */
+    @Test
+    fun theFilesAreClosedToTa7weelUntilTheyAreShared() {
+        assertThrows(SecurityException::class.java) {
+            application.contentResolver.openInputStream(SharedFiles.address("photo.jpg"))
+        }
+    }
+
+    @Test
+    fun onePhoto() {
+        share("image/jpeg", listOf(SharedFiles.BIG_PHOTO))
+        OnScreen.waitFor("1 photo")
+        OnScreen.waitFor("WebP")
+        convertAndCheck(listOf(SharedFiles.BIG_PHOTO))
+    }
+
+    @Test
+    fun fiftyPhotos() {
+        val photos = List(50) { "photo_$it.jpg" }
+        share("image/*", photos)
+        OnScreen.waitFor("50 photos")
+        convertAndCheck(photos)
+    }
+
+    @Test
+    fun aPdf() {
+        share("application/pdf", listOf("report.pdf"))
+        OnScreen.waitFor("1 document")
+        convertAndCheck(listOf("report.pdf"))
+    }
+
+    @Test
+    fun aLinkInsideASentence() {
+        share("text/plain", text = "Look at this (https://files.example.org/film.mp4), it is great!")
+        OnScreen.waitFor("Link to files.example.org")
+        closeSheet()
+        share("text/plain", text = "Watch this! https://youtu.be/abc?si=1 so funny")
+        OnScreen.waitFor("Save it in YouTube first")
+    }
+
+    @Test
+    fun aBrokenAddress() {
+        share("text/plain", text = "https://exam")
+        OnScreen.waitFor("This link is not complete")
+    }
+
+    @Test
+    fun theShareMenuShowsItOnlyForWhatItCanUse() {
+        fun appears(type: String) = listOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE).map { action ->
+            val intent = Intent(action).setType(type).setPackage(application.packageName)
+            application.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+        }
+        listOf(
+            "image/jpeg",
+            "image/heic",
+            "image/*",
+            "video/mp4",
+            "audio/ogg; codecs=opus",
+            "application/pdf",
+            "text/plain",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ).forEach { assertEquals(it, listOf(true, true), appears(it)) }
+        listOf(
+            "application/vnd.android.package-archive",
+            "application/zip",
+            "application/octet-stream",
+            "text/x-vcard",
+            "text/calendar",
+            "font/ttf"
+        ).forEach { assertEquals(it, listOf(false, false), appears(it)) }
+    }
+
+    /**
+     * From the moment the other app shares until the sheet is up with its choices, while Ta7weel is running.
+     * CI shows the times in its log. The first one is not counted, because Android then still loads the code.
+     */
+    @Test
+    fun theSheetIsUpWithinHalfASecond() {
+        val one = List(ROUNDS + 1) { timeUntilVisible(listOf("photo.jpg"), "1 photo") }
+        val many = List(ROUNDS + 1) { timeUntilVisible(List(50) { "photo_$it.jpg" }, "50 photos") }
+        Log.i("Ta7weelTiming", "Sheet after ms: one photo $one, 50 photos $many. The first of each is a warm-up.")
+        listOf("One photo" to one, "50 photos" to many).forEach { (what, times) ->
+            val median = times.drop(1).sorted()[ROUNDS / 2]
+            assertTrue("$what: $median ms, from $times", median < LIMIT_MILLIS)
+        }
+    }
+
+    private fun timeUntilVisible(files: List<String>, title: String): Long {
+        val seenAt = CompletableFuture<Long>()
+        OnScreen.onMain {
+            // Runs before each new frame, so it sees what the frame before it has drawn.
+            fun look(ignored: Long) {
+                if (title in OnScreen.visibleTexts()) {
+                    seenAt.complete(SystemClock.elapsedRealtimeNanos())
+                } else if (!seenAt.isDone) {
+                    Choreographer.getInstance().postFrameCallback(::look)
+                }
+            }
+            Choreographer.getInstance().postFrameCallback(::look)
+        }
+        share("image/jpeg", files)
+        val seen = try {
+            seenAt.get(30, TimeUnit.SECONDS)
+        } finally {
+            seenAt.cancel(false)
+        }
+        val sentAt = sheets.single().intent.getLongExtra(SendActivity.SENT_AT, 0)
+        closeSheet()
+        return TimeUnit.NANOSECONDS.toMillis(seen - sentAt)
+    }
+
+    private companion object {
+        const val ROUNDS = 5
+        const val LIMIT_MILLIS = 500
+        val ENDED = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
+    }
+}

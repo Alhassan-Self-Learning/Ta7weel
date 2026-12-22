@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "platforms": [
+    {
+      "id": "youtube",
+      "name": { "en": "YouTube", "ar": "يوتيوب" },
+      "route": "handoff",
+      "hosts": [
+        "youtube.com",
+        "youtu.be",
+        "youtube-nocookie.com",
+        "youtubekids.com",
+        "googlevideo.com",
+        "ytimg.com"
+      ]
+    },
+    {
+      "id": "tiktok",
+      "name": { "en": "TikTok", "ar": "تيك توك" },
+      "route": "handoff",
+      "hosts": [
+        "tiktok.com",
+        "tiktokv.com",
+        "tiktokv.us",
+        "tiktokcdn.com",
+        "tiktokcdn-us.com",
+        "tiktokcdn-eu.com",
+        "ttwstatic.com",
+        "muscdn.com",
+        "musical.ly"
+      ]
+    },
+    {
+      "id": "instagram",
+      "name": { "en": "Instagram", "ar": "إنستغرام" },
+      "route": "handoff",
+      "hosts": [
+        "instagram.com",
+        "instagr.am",
+        "ig.me",
+        "cdninstagram.com"
+      ]
+    },
+    {
+      "id": "threads",
+      "name": { "en": "Threads", "ar": "ثريدز" },
+      "route": "handoff",
+      "hosts": [
+        "threads.com",
+        "threads.net"
+      ]
+    },
+    {
+      "id": "facebook",
+      "name": { "en": "Facebook", "ar": "فيسبوك" },
+      "route": "handoff",
+      "hosts": [
+        "facebook.com",
+        "fb.com",
+        "fb.me",
+        "fb.gg",
+        "fb.watch",
+        "facebook.net",
+        "fbcdn.net",
+        "fbsbx.com",
+        "messenger.com",
+        "m.me"
+      ]
+    },
+    {
+      "id": "snapchat",
+      "name": { "en": "Snapchat", "ar": "سناب شات" },
+      "route": "handoff",
+      "hosts": [
+        "snapchat.com",
+        "snap.com",
+        "sc-cdn.net",
+        "snapkit.com"
+      ]
+    },
+    {
+      "id": "x",
+      "name": { "en": "X", "ar": "إكس" },
+      "route": "handoff",
+      "hosts": [
+        "x.com",
+        "twitter.com",
+        "t.co",
+        "twimg.com",
+        "twitpic.com",
+        "periscope.tv",
+        "pscp.tv"
+      ]
+    },
+    {
+      "id": "reddit",
+      "name": { "en": "Reddit", "ar": "ريديت" },
+      "route": "handoff",
+      "hosts": [
+        "reddit.com",
+        "redd.it",
+        "redditmedia.com",
+        "redditstatic.com"
+      ]
+    },
+    {
+      "id": "telegram",
+      "name": { "en": "Telegram", "ar": "تيليجرام" },
+      "route": "handoff",
+      "hosts": [
+        "telegram.org",
+        "telegram.me",
+        "telegram.dog",
+        "t.me",
+        "telesco.pe"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "name": { "en": "WhatsApp", "ar": "واتساب" },
+      "route": "handoff",
+      "hosts": [
+        "whatsapp.com",
+        "whatsapp.net",
+        "wa.me"
+      ]
+    },
+    {
+      "id": "bluesky",
+      "name": { "en": "Bluesky", "ar": "بلوسكاي" },
+      "route": "open",
+      "hosts": [
+        "bsky.app"
+      ]
+    },
+    {
+      "id": "mastodon",
+      "name": { "en": "Mastodon", "ar": "ماستودون" },
+      "route": "open",
+      "hosts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social"
+      ]
+    },
+    {
+      "id": "peertube",
+      "name": { "en": "PeerTube", "ar": "بيرتيوب" },
+      "route": "open",
+      "hosts": [
+        "framatube.org",
+        "peertube.tv"
+      ]
+    },
+    {
+      "id": "wikimedia-commons",
+      "name": { "en": "Wikimedia Commons", "ar": "ويكيميديا كومنز" },
+      "route": "open",
+      "hosts": [
+        "commons.wikimedia.org",
+        "commons.m.wikimedia.org"
+      ]
+    },
+    {
+      "id": "internet-archive",
+      "name": { "en": "Internet Archive", "ar": "أرشيف الإنترنت" },
+      "route": "open",
+      "hosts": [
+        "archive.org"
+      ]
+    },
+    {
+      "id": "discord-files",
+      "name": { "en": "Discord", "ar": "ديسكورد" },
+      "route": "direct",
+      "hosts": [
+        "cdn.discordapp.com",
+        "media.discordapp.net"
+      ]
+    },
+    {
+      "id": "wikimedia-files",
+      "name": { "en": "Wikimedia", "ar": "ويكيميديا" },
+      "route": "direct",
+      "hosts": [
+        "upload.wikimedia.org"
+      ]
+    }
+  ]
+}

@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import com.ta7weel.app.R
 import com.ta7weel.app.navigation.BottomSheetSceneStrategy
@@ -21,9 +24,14 @@ import com.ta7weel.core.settings.ThemeMode
 import com.ta7weel.feature.activity.ActivityRoute
 import com.ta7weel.feature.activity.BackgroundHelpRoute
 import com.ta7weel.feature.activity.JobDetailRoute
-import com.ta7weel.feature.convert.ConvertOptions
+import com.ta7weel.feature.convert.ConvertRoute
 import com.ta7weel.feature.convert.ConvertSamples
 import com.ta7weel.feature.convert.ConvertScreen
+import com.ta7weel.feature.intake.FilePickers
+import com.ta7weel.feature.intake.Incoming
+import com.ta7weel.feature.intake.IntakeSheet
+import com.ta7weel.feature.intake.IntakeState
+import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.library.FileAction
 import com.ta7weel.feature.library.FileDetailScreen
 import com.ta7weel.feature.library.LibrarySamples
@@ -40,7 +48,7 @@ class SettingsActions(
 )
 
 /**
- * Connects each route to its screen. Convert and Library are made up until later stages bring the real thing.
+ * Connects each route to its screen. The presets and the library are made up until later stages bring the real ones.
  *
  * Navigation 3 keeps the entries for as long as the back stack stays the same. Anything that can change
  * meanwhile is therefore passed as a function and read inside the screen. A plain value would go stale.
@@ -50,15 +58,17 @@ internal class AppScreens(
     private val wide: () -> Boolean,
     private val settings: () -> SettingsUiState,
     private val settingsActions: SettingsActions,
+    private val intake: IntakeViewModel,
+    private val pickers: () -> FilePickers,
     private val onNotReady: () -> Unit
 ) {
     fun entry(route: Route): NavEntry<Route> = when (route) {
         Route.Convert -> NavEntry(route, metadata = TwoPaneSceneStrategy.listPane()) { Convert() }
 
-        Route.ConvertOptions -> NavEntry(
+        Route.Intake -> NavEntry(
             route,
             metadata = BottomSheetSceneStrategy.sheet() + TwoPaneSceneStrategy.detailPane()
-        ) { Options() }
+        ) { Received() }
 
         Route.Activity -> NavEntry(
             route,
@@ -82,9 +92,13 @@ internal class AppScreens(
     /** In two panes the list stays visible, so its detail needs no way back. */
     private val detailBack: (() -> Unit)? get() = if (wide()) null else navigator::back
 
-    private fun chooseFiles() {
+    private fun chooseFiles() = pickers().chooseFiles()
+
+    /** Opens the sheet for something the user picked or pasted. */
+    fun receive(incoming: Incoming) {
+        intake.open(incoming)
         navigator.select(Destination.Convert)
-        navigator.open(Route.ConvertOptions)
+        navigator.open(Route.Intake)
     }
 
     @Composable
@@ -92,22 +106,35 @@ internal class AppScreens(
         state = ConvertSamples.ready(),
         offline = false,
         onChooseFiles = ::chooseFiles,
-        onPaste = onNotReady,
+        onChoosePhotos = { pickers().choosePhotos() },
+        onLink = { receive(Incoming.Text(it)) },
         onPreset = { chooseFiles() },
         onRetry = {},
         actions = { SettingsButton(navigator) }
     )
 
     @Composable
-    private fun Options() = ConvertOptions(
-        options = ConvertSamples.options(),
-        // The sheet closes at once, and the work goes on in Activity.
-        onConvert = {
-            navigator.back()
-            navigator.select(Destination.Activity)
-        },
-        modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier
-    )
+    private fun Received() {
+        val state by intake.state.collectAsStateWithLifecycle()
+        // Android closed the app in the background, and the permission for the files went with it.
+        LaunchedEffect(state) { if (state == IntakeState.Empty) navigator.back() }
+        IntakeSheet(
+            state = state,
+            onClose = navigator::back,
+            modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier
+        ) { files, note ->
+            ConvertRoute(
+                files = files.files,
+                note = note,
+                // The sheet closes at once, and the work goes on in Activity.
+                onStarted = {
+                    navigator.back()
+                    navigator.select(Destination.Activity)
+                },
+                onClose = navigator::back
+            )
+        }
+    }
 
     private fun openHelp() = navigator.open(Route.BackgroundHelp)
 

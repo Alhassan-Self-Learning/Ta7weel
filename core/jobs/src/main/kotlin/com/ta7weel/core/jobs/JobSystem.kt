@@ -10,7 +10,9 @@ import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.database.JobProgressEntity
 import com.ta7weel.core.database.OutputEntity
+import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.FinishedFile
+import com.ta7weel.core.files.InputFile
 import com.ta7weel.core.files.InputReader
 import com.ta7weel.core.files.PublishedFile
 import com.ta7weel.core.files.Publisher
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Everything there is to show about one job. */
 data class JobSnapshot(val job: JobEntity, val progress: JobProgressEntity? = null, val outputs: List<OutputEntity>)
@@ -71,6 +74,7 @@ class JobSystem internal constructor(
     private val dao = database.jobs()
     private val store = JobStore(database, now)
     private val removeUnfinished = publisher.removeUnfinished
+    private val copies = InputCopies(staging, scope)
 
     /** What the phone allows now. Watched only while someone listens. */
     val conditions: SharedFlow<Conditions> =
@@ -84,7 +88,8 @@ class JobSystem internal constructor(
                 works = works,
                 staging = staging,
                 results = ResultStore(store, publisher.publish, publisher.remove, now),
-                canRead = canRead,
+                copies = copies,
+                findInput = ::findInput,
                 conditions = this.conditions,
                 settings = environment.settings,
                 lowMemory = lowMemory,
@@ -124,7 +129,7 @@ class JobSystem internal constructor(
     private suspend fun recover() {
         dao.findUnfinished().filter { it.state.isActive }.forEach { job ->
             stops.record(lastSeen = store.progress(job.id)?.updatedAt ?: job.startedAt ?: job.createdAt)
-            val settled = if (job.inputUri?.let { canRead(it) } == false) {
+            val settled = if (!hasInput(job)) {
                 store.move(job.id, JobEvent.Pause, ErrorCode.InputUnreadable, countInterruption = true)
             } else {
                 store.interrupted(job)
@@ -143,8 +148,28 @@ class JobSystem internal constructor(
         }
     }
 
-    /** Adds jobs that belong together, such as files that were shared at once. Returns the id of the batch. */
-    suspend fun submit(title: String, newJobs: List<NewJob>): String {
+    private suspend fun findInput(job: JobEntity): Uri? {
+        val address = job.inputUri ?: return null
+        staging.inputOf(job.id)?.let { return Uri.fromFile(it) }
+        if (!canRead(address)) throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
+        return Uri.parse(address)
+    }
+
+    private suspend fun hasInput(job: JobEntity): Boolean = try {
+        findInput(job)
+        true
+    } catch (_: FileProblem) {
+        false
+    }
+
+    /**
+     * Adds jobs that belong together, such as files that were shared at once. Returns the id of the batch.
+     *
+     * When it returns, the screen that received the files may close. Closing it earlier does not undo anything.
+     */
+    suspend fun submit(title: String, newJobs: List<NewJob>): String = scope.async { add(title, newJobs) }.await()
+
+    private suspend fun add(title: String, newJobs: List<NewJob>): String {
         recovery.await()
         val batch = BatchEntity(UUID.randomUUID().toString(), title, now())
         val created = newJobs.mapIndexed { index, job ->
@@ -153,7 +178,7 @@ class JobSystem internal constructor(
                 batchId = batch.id,
                 kind = job.kind,
                 priority = job.priority,
-                inputUri = job.inputUri?.toString(),
+                inputUri = (job.inputUri ?: job.copyOf?.uri)?.toString(),
                 inputName = job.inputName,
                 sourceLink = job.sourceLink,
                 options = job.options,
@@ -164,9 +189,20 @@ class JobSystem internal constructor(
                 targetFormat = job.targetFormat
             )
         }
+        created.zip(newJobs).forEach { (job, new) -> new.copyOf?.let { startCopy(job.id, it) } }
         store.add(batch, created)
         created.map { it.kind }.distinct().forEach { ensureRunning(it) }
         return batch.id
+    }
+
+    private suspend fun startCopy(jobId: String, input: InputFile) {
+        val stream = try {
+            withContext(Dispatchers.IO) { input.open() }
+        } catch (_: FileProblem) {
+            // The job finds out by itself, and tells the user.
+            return
+        }
+        copies.start(jobId, input, stream)
     }
 
     suspend fun pause(id: String) {
@@ -186,6 +222,7 @@ class JobSystem internal constructor(
     suspend fun cancel(id: String) {
         change(id, JobEvent.Cancel) {
             runners.getValue(it.kind).stopWorker(id)
+            copies.cancel(id)
             staging.delete(id)
             onSettled(it)
         }

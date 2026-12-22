@@ -41,7 +41,8 @@ fun SemanticsNodeInteractionsProvider.accessibilityProblems(): List<String> {
     return (0 until windows).flatMap { window ->
         val controls = merged[window].fetchSemanticsNode().descendants().filter(::isControl)
         val texts = unmerged[window].fetchSemanticsNode().descendants().filter(::isReadableText)
-        val pixels = merged[window].fetchSemanticsNode().drawWindow()
+        // The window under a sheet can be empty, and then it has no size to draw.
+        val pixels by lazy { merged[window].fetchSemanticsNode().drawWindow() }
         controls.mapNotNull(::touchProblem) +
             controls.mapNotNull(::nameProblem) +
             texts.mapNotNull { contrastProblem(it, pixels) }

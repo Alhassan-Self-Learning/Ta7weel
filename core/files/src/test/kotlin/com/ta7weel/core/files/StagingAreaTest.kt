@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,6 +38,9 @@ class StagingAreaTest {
     private fun input(content: InputStream, size: Long? = null) =
         InputFile(Uri.EMPTY, "photo.jpg", size, FileFormat.Jpeg) { content }
 
+    private suspend fun copyIn(jobId: String, input: InputFile, onBytes: (Long) -> Unit = {}) =
+        staging.folder(jobId).copyIn(input, input.open(), onBytes)
+
     /** As long as it is told to be, without holding it in memory. */
     private class Endless(private val length: Long, private val onRead: (Long) -> Unit = {}) : InputStream() {
         private var sent = 0L
@@ -52,15 +56,26 @@ class StagingAreaTest {
     }
 
     @Test
-    fun copiesAnInputUnderAMadeUpName() = runBlocking {
+    fun copiesTheInputUnderANameOfItsOwn() = runBlocking {
         val content = ByteArray(700_000) { it.toByte() }
         var reported = 0L
-        val copy = staging.folder("job-1").copyIn(input(content.inputStream(), content.size.toLong())) { reported = it }
+        val copy = copyIn("job-1", input(content.inputStream(), content.size.toLong())) { reported = it }
         assertArrayEquals(content, copy.readBytes())
         assertEquals(File(root, "job-1"), copy.parentFile)
         assertEquals("jpg", copy.extension)
         assertFalse("photo" in copy.name)
         assertEquals(content.size.toLong(), reported)
+        assertEquals(copy, staging.inputOf("job-1"))
+        assertNull(staging.inputOf("job-2"))
+    }
+
+    @Test
+    fun aHalfCopyIsNeverTakenForTheInput() = runBlocking {
+        val seen = mutableListOf<File?>()
+        copyIn("a", input(Endless(MB) { seen += staging.inputOf("a") }))
+        assertTrue(seen.size > 1 && seen.all { it == null })
+        staging.folder("b").newFile(FileFormat.Jpeg)
+        assertNull("A result is not the input", staging.inputOf("b"))
     }
 
     @Test
@@ -85,14 +100,14 @@ class StagingAreaTest {
     @Test
     fun stopsAnInputThatIsLargerThanItSaid() {
         val lying = input(Endless(Long.MAX_VALUE) { usable = 1024 * MB - it }, size = 10)
-        assertThrows(NotEnoughSpace::class.java) { runBlocking { staging.folder("a").copyIn(lying) } }
+        assertThrows(NotEnoughSpace::class.java) { runBlocking { copyIn("a", lying) } }
         assertEquals("The half copy has to go", 0, File(root, "a").list()?.size)
     }
 
     @Test
     fun aBrokenInputLeavesNothingBehind() {
         val broken = input(Endless(MB) { if (it > 0) throw IOException("gone") })
-        val problem = assertThrows(FileProblem::class.java) { runBlocking { staging.folder("a").copyIn(broken) } }
+        val problem = assertThrows(FileProblem::class.java) { runBlocking { copyIn("a", broken) } }
         assertEquals(ErrorCode.InputUnreadable, problem.code)
         assertEquals(0, File(root, "a").list()?.size)
     }
@@ -103,7 +118,7 @@ class StagingAreaTest {
         launch(Dispatchers.IO) {
             val job = currentCoroutineContext()
             try {
-                staging.folder("a").copyIn(input(Endless(Long.MAX_VALUE) { if (it > MB) job.cancel() }))
+                copyIn("a", input(Endless(Long.MAX_VALUE) { if (it > MB) job.cancel() }))
             } catch (e: CancellationException) {
                 ended = e
             }
