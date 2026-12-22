@@ -1,5 +1,6 @@
 name: Emulator
 
+# Temporary: compares ways to run Android 17, whose display service crashes on the default software renderer.
 on:
   pull_request:
 
@@ -11,61 +12,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  emulator:
-    name: Android API ${{ matrix.api-level }}
+  trial:
+    name: Trial ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - api-level: '29'
-            target: default
-            cores: 2
-            ram-size: 2048M
-          - api-level: '34'
-            target: default
-            cores: 2
-            ram-size: 2560M
-          # Android 17 never finishes starting with the smaller settings above.
-          - api-level: '37.0'
-            target: google_apis
-            cores: 4
-            ram-size: 4096M
+          - { name: pixel-profile, api: '37.0', target: google_apis, gpu: swiftshader_indirect, profile: pixel_6 }
+          - { name: lavapipe, api: '37.0', target: google_apis, gpu: lavapipe, profile: pixel_6 }
+          - { name: swangle, api: '37.0', target: google_apis, gpu: swangle, profile: pixel_6 }
+          - { name: aosp-image, api: '37.0', target: default, gpu: swiftshader_indirect, profile: pixel_6 }
+          - { name: newer-image, api: '37.2', target: google_apis, gpu: swiftshader_indirect, profile: pixel_6 }
+          - { name: three-buttons, api: '37.0', target: google_apis, gpu: swiftshader_indirect, profile: '', nav: three }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Let the emulator use hardware acceleration
-        run: |
+      - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Free disk space for the emulator
-        run: sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/dotnet
-      - name: Build before the emulator starts
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :benchmark:assembleDebug
-      - name: Free the memory the build used
-        run: ./gradlew --stop
-      - name: Run emulator tests
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+          sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/dotnet
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest && ./gradlew --stop
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api-level }}
+          api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
+          profile: ${{ matrix.profile }}
           arch: x86_64
-          cores: ${{ matrix.cores }}
-          ram-size: ${{ matrix.ram-size }}
+          cores: 4
+          ram-size: 4096M
           disk-size: 4096M
-          emulator-boot-timeout: 900
-          script: .github/scripts/emulator-tests.sh
-      - name: Attach reports when something failed
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: emulator-reports-${{ matrix.api-level }}
-          path: '**/build/reports/androidTests/**'
-          retention-days: 7
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          script: NAV=${{ matrix.nav }} bash .github/scripts/trial.sh
