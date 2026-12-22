@@ -10,8 +10,8 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `./gradlew connectedCheck`: emulator tests. The cloud container has no emulator, so CI runs these on pull requests.
 - `./gradlew spotlessApply`: fix formatting.
 - `./gradlew recordRoborazziDebug`: update screenshots. Look at every changed image before committing it.
-- After changing a dependency, refresh the checksums and review the diff:
-  `./gradlew --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest`
+- After changing a dependency, refresh the checksums from an empty Gradle cache, because Gradle leaves out files it already has. Then review the diff:
+  `mkdir -p /tmp/gh && cp -r ~/.gradle/init.d /tmp/gh/ 2>/dev/null; GRADLE_USER_HOME=/tmp/gh ./gradlew --no-build-cache --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest`
 
 ## Rules
 
