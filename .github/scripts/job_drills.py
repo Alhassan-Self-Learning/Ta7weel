@@ -114,7 +114,8 @@ def wait_for_percent(job, percent, seconds):
 
 def visible_files():
     """What the user could see. Android hides names that begin with a dot, and so does its own media provider."""
-    return [name for name in shell(f"ls {SAVED} 2>/dev/null", check=False).split() if name.startswith("test")]
+    names = shell(f"ls {SAVED} 2>/dev/null", check=False).splitlines()
+    return [name for name in names if name.startswith("test")]
 
 
 def expect_complete(seconds, count=1):
@@ -135,7 +136,8 @@ def expect_empty_staging():
 def kill_app():
     process = shell(f"pidof {APP}", check=False)
     expect(process, "The app does not run")
-    as_app(f"kill -9 {process}")
+    # Android allows this signal here but not -9. No app handles it, so the process ends at once all the same.
+    as_app(f"kill -TERM {process}", check=True)
     wait("the end of the process", lambda: process not in shell(f"pidof {APP}", check=False).split(), 10)
 
 
