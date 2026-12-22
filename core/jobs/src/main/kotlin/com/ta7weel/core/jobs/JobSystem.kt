@@ -69,7 +69,6 @@ class JobSystem internal constructor(
     timing: Timing = Timing()
 ) {
     private val dao = database.jobs()
-    private val outputs = database.outputs()
     private val store = JobStore(database, now)
     private val removeUnfinished = publisher.removeUnfinished
 
@@ -99,13 +98,11 @@ class JobSystem internal constructor(
 
     /** All jobs, the newest first. */
     val jobs: Flow<List<JobSnapshot>> = combine(
-        dao.observeAll(),
-        dao.observeAllProgress(),
-        outputs.observeAll()
-    ) { jobs, progress, outputs ->
+        dao.observeAllWithOutputs(),
+        dao.observeAllProgress()
+    ) { jobs, progress ->
         val progressOf = progress.associateBy { it.jobId }
-        val outputsOf = outputs.groupBy { it.jobId }
-        jobs.map { JobSnapshot(it, progressOf[it.id], outputsOf[it.id].orEmpty()) }
+        jobs.map { JobSnapshot(it.job, progressOf[it.job.id], it.outputs.sortedBy(OutputEntity::createdAt)) }
     }.conflate()
 
     /** True when the phone stopped a job and the user has not been told yet what helps. */

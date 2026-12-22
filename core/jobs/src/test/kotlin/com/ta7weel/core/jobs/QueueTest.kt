@@ -2,6 +2,7 @@ package com.ta7weel.core.jobs
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.database.JobEntity
+import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
@@ -13,7 +14,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -82,6 +87,35 @@ class QueueTest {
         val output = runBlocking { phone.database.outputs().findFor(id) }.single()
         assertEquals("Lecture.txt" to "Download/Ta7weel", output.name to output.folder)
         runBlocking { phone.within(5.seconds) { phone.stagingFiles().isEmpty() } }
+    }
+
+    /**
+     * Whoever shows the list may offer to open the file as soon as the job is done.
+     *
+     * Writes what the end of a job writes, in the same order but many times in a row, to meet every reader
+     * half-way.
+     */
+    @Test
+    fun aFinishedJobIsNeverShownWithoutItsFile() = runBlocking {
+        val early = CopyOnWriteArrayList<String>()
+        val watching = launch(Dispatchers.Default) {
+            phone.jobs.jobs.collect { all ->
+                early += all.filter { it.job.state == JobState.Done && it.outputs.isEmpty() }.map { it.job.id }
+            }
+        }
+        val ids = List(300) { "job-$it" }
+        phone.database.jobs().insert(
+            ids.map { JobEntity(it, null, JobKind.Conversion, JobState.Verifying, 0, null, it, null, "", 0, null, 0) }
+        )
+        ids.forEach { id ->
+            phone.database.outputs().insert(
+                OutputEntity("file-$id", id, "file:///$id", id, "text/plain", 1, createdAt = 0)
+            )
+            phone.database.jobs().changeState(id, JobState.Verifying, JobState.Done)
+        }
+        phone.jobs.jobs.first { all -> all.count { it.outputs.isNotEmpty() } == ids.size }
+        watching.cancelAndJoin()
+        assertEquals(emptyList<String>(), early.distinct())
     }
 
     @Test

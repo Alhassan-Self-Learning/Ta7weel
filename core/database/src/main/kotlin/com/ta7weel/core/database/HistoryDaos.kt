@@ -24,6 +24,11 @@ interface JobDao {
     @Query("SELECT * FROM job ORDER BY created_at DESC, id")
     fun observeAll(): Flow<List<JobEntity>>
 
+    /** Reads both tables together. Two separate reads can show a finished job whose file is not there yet. */
+    @Transaction
+    @Query("SELECT * FROM job ORDER BY created_at DESC, id")
+    fun observeAllWithOutputs(): Flow<List<JobWithOutputs>>
+
     /** Everything that has not ended, the most urgent first. */
     @Query(
         """

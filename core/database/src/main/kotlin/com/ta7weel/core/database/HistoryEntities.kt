@@ -1,10 +1,12 @@
 package com.ta7weel.core.database
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
@@ -150,4 +152,10 @@ data class EncoderCapabilityEntity(
     /** JSON with its own version number, written and read by the engine. */
     val limits: String,
     @ColumnInfo(name = "system_build") val systemBuild: String
+)
+
+/** A job and its files as they were at one moment. */
+data class JobWithOutputs(
+    @Embedded val job: JobEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["job_id"]) val outputs: List<OutputEntity>
 )
