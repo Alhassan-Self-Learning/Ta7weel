@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -80,13 +79,14 @@ class RealFolderTest {
 
     private fun pick(): Uri {
         FolderPickerActivity.picked.clear()
-        ActivityScenario.launch(FolderPickerActivity::class.java).use {
-            press("(?i)(use this folder|allow access to .*)")
-            press("(?i)allow")
-            val folder = FolderPickerActivity.picked.poll(20, TimeUnit.SECONDS)
-            assertNotNull("The picker gave no folder", folder)
-            return checkNotNull(folder).also(publisher::keepAccess)
-        }
+        context.startActivity(
+            Intent(context, FolderPickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        press("(?i)(use this folder|allow access to .*)")
+        press("(?i)allow")
+        val folder = FolderPickerActivity.picked.poll(20, TimeUnit.SECONDS)
+        assertNotNull("The picker gave no folder", folder)
+        return checkNotNull(folder).also(publisher::keepAccess)
     }
 
     private fun press(text: String) {

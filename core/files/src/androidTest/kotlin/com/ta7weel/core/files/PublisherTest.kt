@@ -30,10 +30,15 @@ class PublisherTest {
     @After
     fun startClean() = folders.values.forEach(::deleteEverything)
 
-    private fun publish(name: String, format: FileFormat, preset: String? = null, onBytes: (Long) -> Unit = {}) =
-        runBlocking {
-            publisher.publish(FinishedFile(finishedFile(content), name, format, preset), folder = null, onBytes)
-        }
+    private fun publish(
+        name: String,
+        format: FileFormat,
+        preset: String? = null,
+        content: ByteArray = this.content,
+        onBytes: (Long) -> Unit = {}
+    ) = runBlocking {
+        publisher.publish(FinishedFile(finishedFile(content), name, format, preset), folder = null, onBytes)
+    }
 
     private fun column(uri: Uri, column: String): String? =
         context.contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
@@ -65,14 +70,17 @@ class PublisherTest {
     @Test
     fun everyFormatLandsInItsFolderWithItsNameAndType() {
         val wrong = written.mapNotNull { format ->
-            val published = publish("ملف ${format.name}.bin", format)
+            // Android looks inside sound files, and calls an M4A an MP3 when it finds no sound in it.
+            val content = if (format == FileFormat.M4a) recordSilence() else content
+            val published = publish("ملف ${format.name}.bin", format, content = content)
             val expected = "ملف ${format.name}.bin.${format.extension}"
             val folder = folders.getValue(format.kind.name)
             val found = listOf(
                 published.name,
                 column(published.uri, MediaColumns.DISPLAY_NAME),
                 column(published.uri, MediaColumns.RELATIVE_PATH),
-                context.contentResolver.getType(published.uri)
+                // Android has its own name for a few types, such as CSV.
+                FileFormat.fromMimeType(context.contentResolver.getType(published.uri))?.mimeType
             )
             val bytes = context.contentResolver.openInputStream(published.uri)?.use { it.readBytes() }
             assertArrayEquals("$format changed", content, bytes)

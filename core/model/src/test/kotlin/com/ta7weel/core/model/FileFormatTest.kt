@@ -18,4 +18,14 @@ class FileFormatTest {
     fun everyExtensionBelongsToOneFormat() {
         FileFormat.entries.forEach { assertEquals(it, FileFormat.fromName("file.${it.extension}")) }
     }
+
+    @Test
+    fun findsTheFormatOfAType() {
+        assertEquals(FileFormat.Pdf, FileFormat.fromMimeType("application/PDF"))
+        // Android calls the same files by another name than the standard does.
+        assertEquals(FileFormat.Csv, FileFormat.fromMimeType("text/csv"))
+        assertEquals(FileFormat.Csv, FileFormat.fromMimeType("text/comma-separated-values"))
+        assertNull(FileFormat.fromMimeType("image/*"))
+        assertNull(FileFormat.fromMimeType(null))
+    }
 }

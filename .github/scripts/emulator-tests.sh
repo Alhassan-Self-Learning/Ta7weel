@@ -51,6 +51,8 @@ for attempt in 1 2 3; do
   fi
   if tests_ran app && tests_ran core/files; then
     echo "Emulator tests ran on attempt $attempt."
+    echo 'Tests in each class, and those this version of Android cannot run:'
+    grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' app/"$results" core/files/"$results" --include='*.xml'
     exit 0
   fi
   explain_device

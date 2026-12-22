@@ -12,7 +12,8 @@ enum class FileFormat(
     val kind: MediaKind,
     val extension: String,
     val mimeType: String,
-    private val otherExtensions: Set<String> = emptySet()
+    private val otherExtensions: Set<String> = emptySet(),
+    private val otherMimeTypes: Set<String> = emptySet()
 ) {
     Jpeg("JPEG", MediaKind.Image, "jpg", "image/jpeg", setOf("jpeg", "jpe", "jfif")),
     Png("PNG", MediaKind.Image, "png", "image/png"),
@@ -48,7 +49,7 @@ enum class FileFormat(
     Pdf("PDF", MediaKind.Document, "pdf", "application/pdf"),
     Txt("TXT", MediaKind.Document, "txt", "text/plain", setOf("text", "log")),
     Markdown("Markdown", MediaKind.Document, "md", "text/markdown", setOf("markdown")),
-    Csv("CSV", MediaKind.Document, "csv", "text/csv"),
+    Csv("CSV", MediaKind.Document, "csv", "text/csv", otherMimeTypes = setOf("text/comma-separated-values")),
     Html("HTML", MediaKind.Document, "html", "text/html", setOf("htm", "xhtml")),
     Docx(
         "DOCX",
@@ -78,6 +79,9 @@ enum class FileFormat(
             return entries.find { it.extension == extension } ?: entries.find { extension in it.otherExtensions }
         }
 
-        fun fromMimeType(mimeType: String?): FileFormat? = entries.find { it.mimeType == mimeType?.lowercase() }
+        fun fromMimeType(mimeType: String?): FileFormat? {
+            val type = mimeType?.lowercase() ?: return null
+            return entries.find { it.mimeType == type || type in it.otherMimeTypes }
+        }
     }
 }

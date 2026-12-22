@@ -54,10 +54,10 @@ class AndroidLibraryPlugin :
             lint.targetSdk = targetSdk
             testOptions.targetSdk = targetSdk
         }
-        // Without this, connectedCheck installs and starts an empty test app for every module.
+        // Without this, connectedCheck installs an empty test app for every module, and runs every test twice.
         val hasDeviceTests = layout.projectDirectory.dir("src/androidTest").asFile.exists()
         extensions.configure<LibraryAndroidComponentsExtension> {
-            beforeVariants { it.androidTest.enable = hasDeviceTests }
+            beforeVariants { it.androidTest.enable = hasDeviceTests && it.buildType == "debug" }
         }
         dependencies.add("testImplementation", libs.library("junit"))
     })
