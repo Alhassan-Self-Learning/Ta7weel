@@ -1,0 +1,35 @@
+# Ta7weel
+
+Android converter and permitted-source downloader. Kotlin, Compose, min API 29, target API 37.
+
+Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) before any work. Implement one stage at a time, and only the stage asked for.
+
+## Commands
+
+- `./gradlew ciCheck`: formatting, lint, module map, permissions, unit tests, screenshot tests.
+- `./gradlew connectedCheck`: emulator tests. The cloud container has no emulator, so CI runs these on pull requests.
+- `./gradlew spotlessApply`: fix formatting.
+- `./gradlew recordRoborazziDebug`: update screenshots. Look at every changed image before committing it.
+- After changing a dependency, refresh the checksums and review the diff:
+  `./gradlew --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest`
+
+## Rules
+
+- Engines never touch shared storage or notifications. They write to the staging file they are given.
+- Only the job system changes job state.
+- Every text appears in both `values` and `values-ar`.
+- No code contacts a restricted platform: YouTube, TikTok, Instagram, Facebook, Snapchat, X, Reddit. Those links get the guided hand-off with no network request.
+- Never weaken, skip or delete a test to make a build pass.
+- Do not add a permission, dependency, network host or module the blueprint does not list. Stop and explain why it is needed.
+- No analytics, ads, crash upload or remote configuration.
+
+## Where things are
+
+- `build-logic/`: shared build setup. `ModuleRules.kt` is the module map as code. A new module goes there, in the blueprint and in `settings.gradle.kts`.
+- `app/approved-permissions.txt`: must match the merged manifest exactly.
+- `gradle/libs.versions.toml`: the only place versions are declared. Updating Robolectric also means updating `robolectricSdk37`.
+- `src/test/screenshots/`: approved screenshots, one folder per module.
+
+## Finishing a stage
+
+List each "Done when" item with its evidence. Mark phone checks as "waiting for you", and never claim one passed. The phone checks run on a Xiaomi. Samsung behaviour must be handled too, but there is no Samsung phone to test on, so say what is unproven.

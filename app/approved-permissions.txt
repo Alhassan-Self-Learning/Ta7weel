@@ -1,0 +1,6 @@
+# Every permission in the merged manifest, one per line. checkDebugPermissions and
+# checkReleasePermissions fail if this list and the manifest differ in either direction.
+# Add a line only for a permission listed under "Permissions" in docs/blueprint.md.
+
+# Added by AndroidX Core. Private to Ta7weel: it stops other apps sending to its internal receivers.
+${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
