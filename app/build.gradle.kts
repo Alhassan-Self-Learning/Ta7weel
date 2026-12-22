@@ -1,0 +1,70 @@
+plugins {
+    alias(libs.plugins.ta7weel.android.application)
+    alias(libs.plugins.ta7weel.android.compose)
+    alias(libs.plugins.ta7weel.android.hilt)
+    alias(libs.plugins.ta7weel.android.screenshots)
+}
+
+android {
+    defaultConfig {
+        applicationId = "com.ta7weel.app"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "ar")
+    }
+
+    signingConfigs {
+        // Shared on purpose, so an APK from CI installs over the previous one. See docs/decisions/0005.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+}
+
+dependencies {
+    implementation(project(":core:database"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:files"))
+    implementation(project(":core:jobs"))
+    implementation(project(":core:model"))
+    implementation(project(":core:network"))
+    implementation(project(":core:settings"))
+    implementation(project(":engine:api"))
+    implementation(project(":engine:document"))
+    implementation(project(":engine:download"))
+    implementation(project(":engine:ffmpeg"))
+    implementation(project(":engine:image"))
+    implementation(project(":engine:media"))
+    implementation(project(":engine:office"))
+    implementation(project(":feature:activity"))
+    implementation(project(":feature:convert"))
+    implementation(project(":feature:intake"))
+    implementation(project(":feature:library"))
+    implementation(project(":feature:settings"))
+    implementation(project(":source:api"))
+    implementation(project(":source:direct"))
+    implementation(project(":source:open"))
+
+    implementation(libs.androidx.activity.compose)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}

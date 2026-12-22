@@ -1,0 +1,11 @@
+# Decision log
+
+One file per decision, numbered in order. An entry says what was decided, why, and what would change it. Where an entry and `docs/blueprint.md` differ, the entry wins.
+
+| No. | Decision | Date |
+| --- | --- | --- |
+| [0001](0001-platform-limit-and-test-phones.md) | Restricted platforms get a hand-off, and phone checks run on a Xiaomi | 2026-12-22 |
+| [0002](0002-library-versions.md) | Library versions confirmed for Stage 0 | 2026-12-22 |
+| [0003](0003-module-map-as-code.md) | How the module map is enforced, and three readings of it | 2026-12-22 |
+| [0004](0004-application-id.md) | The application ID is `com.ta7weel.app` | 2026-12-22 |
+| [0005](0005-build-tools-not-in-the-blueprint.md) | Formatter, shared debug key and CI actions | 2026-12-22 |
