@@ -11,3 +11,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0005](0005-build-tools-not-in-the-blueprint.md) | Formatter, shared debug key and CI actions | 2026-12-22 |
 | [0006](0006-theme-and-language-storage.md) | Theme and language are not stored in DataStore | 2026-12-22 |
 | [0007](0007-design-system.md) | Choices made while building the design system | 2026-12-22 |
+| [0008](0008-storage.md) | Choices made while building storage | 2026-12-22 |

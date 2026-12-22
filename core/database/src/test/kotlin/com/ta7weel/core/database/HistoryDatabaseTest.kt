@@ -1,0 +1,152 @@
+package com.ta7weel.core.database
+
+import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.SearchText
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HistoryDatabaseTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private var database = HistoryDatabase.open(context)
+    private val jobs get() = database.jobs()
+    private val outputs get() = database.outputs()
+
+    @After
+    fun close() = database.close()
+
+    private fun job(id: String, name: String = "$id.mp4", batch: String? = null, created: Long = 0) = JobEntity(
+        id = id,
+        batchId = batch,
+        kind = JobKind.Conversion,
+        inputUri = "content://media/$id",
+        inputName = name,
+        options = """{"version":1}""",
+        createdAt = created
+    )
+
+    private fun output(id: String, jobId: String?, name: String = "$id.mp3") = OutputEntity(
+        id = id,
+        jobId = jobId,
+        uri = "content://media/$id",
+        name = name,
+        mimeType = "audio/mpeg",
+        size = 10,
+        createdAt = 0
+    )
+
+    @Test
+    fun everythingSurvivesClosingTheApp() = runBlocking {
+        val saved = job("a", "محاضرة 4.mkv").copy(errorCode = ErrorCode.StoppedByPhone, startedAt = 5)
+        jobs.insert(listOf(saved))
+        database.close()
+        database = HistoryDatabase.open(context)
+        assertEquals(saved, jobs.find("a"))
+    }
+
+    @Test
+    fun aStateChangesOnlyFromTheExpectedState() = runBlocking {
+        jobs.insert(listOf(job("a")))
+        assertEquals(1, jobs.changeState("a", JobState.Queued, JobState.Running))
+        assertEquals(
+            "A second worker must not get the job",
+            0,
+            jobs.changeState("a", JobState.Queued, JobState.Running)
+        )
+        assertEquals(1, jobs.changeState("a", JobState.Running, JobState.Failed, ErrorCode.DamagedFile))
+        assertEquals(ErrorCode.DamagedFile, jobs.find("a")?.errorCode)
+    }
+
+    @Test
+    fun progressDoesNotRefreshTheList() = runBlocking {
+        jobs.insert(listOf(job("a")))
+        jobs.observeAll().test {
+            assertEquals(listOf("a"), awaitItem().map { it.id })
+            repeat(3) { jobs.saveProgress(JobProgressEntity("a", bytesDone = it * 100L, updatedAt = it.toLong())) }
+            assertEquals(200L, jobs.observeProgress("a").first()?.bytesDone)
+            expectNoEvents()
+            jobs.changeState("a", JobState.Queued, JobState.Running)
+            assertEquals(JobState.Running, awaitItem().single().state)
+        }
+    }
+
+    @Test
+    fun deletingAJobKeepsItsFilesInTheLibrary() = runBlocking {
+        jobs.insert(listOf(job("a")))
+        jobs.saveProgress(JobProgressEntity("a", bytesDone = 1, updatedAt = 0))
+        jobs.saveTransfer(TransferEntity("a", "a/1.part", "\"tag\"", null, "https://example.org/a"))
+        outputs.insert(output("o", "a"))
+
+        jobs.delete("a")
+
+        assertNull(jobs.observeProgress("a").first())
+        assertNull(jobs.findTransfer("a"))
+        val kept = outputs.observeAll().first().single()
+        assertEquals("o" to null, kept.id to kept.jobId)
+    }
+
+    @Test(expected = SQLiteConstraintException::class)
+    fun progressNeedsAJob(): Unit = runBlocking {
+        jobs.saveProgress(JobProgressEntity("nobody", bytesDone = 1, updatedAt = 0))
+    }
+
+    @Test
+    fun searchFindsArabicVariantsInFileNamesAndTitles() = runBlocking {
+        jobs.insert(BatchEntity("b", "صور الرحلة", createdAt = 0))
+        jobs.insert(listOf(job("a", "أحمد.mp4", created = 1), job("b", "100%_done.png", batch = "b", created = 2)))
+        outputs.insert(output("o", null, "محاضرة الأحياء.mp3"))
+
+        suspend fun found(text: String) = jobs.observeMatching(SearchText.normalize(text)).first().map { it.id }
+        assertEquals(listOf("a"), found("احمد"))
+        assertEquals(listOf("b"), found("رحله"))
+        assertEquals(listOf("b"), found("100%"))
+        assertEquals("% is a letter here, not a wildcard", emptyList<String>(), found("a%m"))
+        assertEquals(1, outputs.observeMatching(SearchText.normalize("محاضره الاحياء")).first().size)
+    }
+
+    @Test
+    fun missingFilesAreMarkedAndCanBeRemoved() = runBlocking {
+        outputs.insert(output("o", null))
+        outputs.setMissing("o", true)
+        assertEquals(true, outputs.observeAll().first().single().missing)
+        outputs.delete("o")
+        assertEquals(emptyList<OutputEntity>(), outputs.observeAll().first())
+    }
+
+    @Test
+    fun whatThePhoneCanEncodeIsForgottenAfterASystemUpdate() = runBlocking {
+        val codecs = database.encoderCapabilities()
+        codecs.replaceAll(listOf(EncoderCapabilityEntity("video/avc", "{}", "build-1")))
+        assertEquals(1, codecs.findFor("build-1").size)
+        assertEquals(0, codecs.findFor("build-2").size)
+        codecs.replaceAll(listOf(EncoderCapabilityEntity("video/avc", "{}", "build-2")))
+        assertEquals(1, codecs.findFor("build-2").size)
+    }
+
+    /** The database holds these names. Changing one here without a migration would lose the user's history. */
+    @Test
+    fun storedNamesHaveNotChanged() {
+        assertEquals("Conversion Download", JobKind.entries.joinToString(" "))
+        assertEquals(
+            "Queued Waiting Running Paused Verifying Done Failed Cancelled",
+            JobState.entries.joinToString(" ")
+        )
+        assertEquals(
+            "NoConnection WaitingForWifi LinkExpired SignInNeeded RestrictedPlatform ProtectedStream NotEnoughSpace " +
+                "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown",
+            ErrorCode.entries.joinToString(" ")
+        )
+    }
+}
