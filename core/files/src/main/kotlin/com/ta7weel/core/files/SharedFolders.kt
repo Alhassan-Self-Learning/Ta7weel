@@ -30,6 +30,7 @@ internal class SharedFolders(private val resolver: ContentResolver, private val 
             val ready = ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }
             if (resolver.update(uri, ready, null, null) != 1) throw IOException("The new file has disappeared")
             complete = true
+            correctType(uri, format)
             return PublishedFile(uri, finalName(uri) ?: name, file.length())
         } catch (e: IOException) {
             throw cannotSave(file, e)
@@ -76,6 +77,21 @@ internal class SharedFolders(private val resolver: ContentResolver, private val 
             // Without this, a flat battery could leave a file that looks complete and is empty.
             it.fileDescriptor.sync()
             if (copied != file.length()) throw IOException("Copied $copied of ${file.length()} bytes")
+        }
+    }
+
+    /**
+     * Android 10 looks at a finished file again and calls every M4A an MP3. The label is corrected afterwards.
+     * Later versions get it right, and could rename the file when its type is changed.
+     */
+    private fun correctType(uri: Uri, format: FileFormat) {
+        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.Q) return
+        try {
+            if (FileFormat.fromMimeType(resolver.getType(uri))?.mimeType == format.mimeType) return
+            val type = ContentValues().apply { put(MediaColumns.MIME_TYPE, format.mimeType) }
+            resolver.update(uri, type, null, null)
+        } catch (_: RuntimeException) {
+            // The file is complete and in its place. Only its label is wrong.
         }
     }
 
