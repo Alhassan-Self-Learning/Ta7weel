@@ -24,6 +24,14 @@ tests_ran() {
   grep -rqE '<testsuite [^>]*tests="[1-9]' "$1/$results" --include='*.xml'
 }
 
+# The report is a download. This puts the reasons in the log as well.
+show_failures() {
+  echo '::group::Failed tests'
+  grep -rhE -A12 '<testcase|<failure' ./*/"$results" ./*/*/"$results" --include='*.xml' 2> /dev/null |
+    grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
+  echo '::endgroup::'
+}
+
 explain_device() {
   echo '::group::Why the emulator was not ready'
   nproc
@@ -37,7 +45,10 @@ explain_device() {
 for attempt in 1 2 3; do
   wait_until_apps_install
   # Everything is already compiled. A small heap leaves the memory to the emulator.
-  ./gradlew -Dorg.gradle.jvmargs=-Xmx1536m connectedCheck
+  if ! ./gradlew -Dorg.gradle.jvmargs=-Xmx1536m connectedCheck --continue; then
+    show_failures
+    exit 1
+  fi
   if tests_ran app && tests_ran core/files; then
     echo "Emulator tests ran on attempt $attempt."
     exit 0
