@@ -7,6 +7,7 @@ state, the finished file has every line exactly once, and nothing half written i
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
 
+import itertools
 import json
 import os
 import re
@@ -23,6 +24,7 @@ SAVED = "/sdcard/Download/Ta7weel"
 LINE_BYTES = 9
 LINES_PER_SECOND = 10
 TRANSFER_JOB = 7001
+rounds = itertools.count(1)
 
 
 class DrillFailed(Exception):
@@ -88,9 +90,10 @@ def wait_for_states(expected, seconds):
 
 
 def start(kind, seconds, count=1, extra=""):
-    shell(
-        f"am start -W -n {TEST_JOBS} --es kind {kind} --ei seconds {seconds} --ei count {count} {extra}"
-    )
+    # Android 10 keeps the name of a file that was deleted without telling it, and then refuses that name.
+    name = f"test{next(rounds)}"
+    values = f"--es kind {kind} --ei seconds {seconds} --ei count {count} --es name {name}"
+    shell(f"am start -W -n {TEST_JOBS} {values} {extra}")
     wait("the jobs to exist", lambda: len(jobs()) == count, 30)
 
 

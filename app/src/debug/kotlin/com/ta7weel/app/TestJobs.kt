@@ -33,14 +33,15 @@ data class TestJobs(
     val count: Int,
     val ending: Ending,
     /** A file the jobs pretend to read, for the drill that deletes it. */
-    val input: Uri? = null
+    val input: Uri? = null,
+    val name: String = "test"
 ) {
     enum class Ending { Good, Fails, Reconnects }
 
     fun jobs() = (1..count).map { number ->
         countingJob(
             kind = kind,
-            name = if (kind == JobKind.Conversion) "test-$number.mkv" else "test-$number.mp4",
+            name = if (kind == JobKind.Conversion) "$name-$number.mkv" else "$name-$number.mp4",
             options = CountingOptions(
                 seconds = seconds,
                 failWith = ErrorCode.DamagedFile.takeIf { ending == Ending.Fails },
@@ -69,7 +70,8 @@ class TestJobsActivity : ComponentActivity() {
                     seconds = intent.getIntExtra(SECONDS, 0),
                     count = intent.getIntExtra(COUNT, 1),
                     ending = TestJobs.Ending.Good,
-                    input = intent.getStringExtra(INPUT)?.let(::createInput)
+                    input = intent.getStringExtra(INPUT)?.let(::createInput),
+                    name = intent.getStringExtra(NAME) ?: "test"
                 )
             )
         }
@@ -96,5 +98,6 @@ class TestJobsActivity : ComponentActivity() {
         const val SECONDS = "seconds"
         const val COUNT = "count"
         const val INPUT = "input"
+        const val NAME = "name"
     }
 }
