@@ -1,0 +1,52 @@
+package com.ta7weel.app.navigation
+
+/** The three places in the bottom bar. Convert is home. */
+enum class Destination { Convert, Activity, Library }
+
+/** Every place in the app. */
+sealed interface Route {
+    data object Convert : Route
+
+    data object ConvertOptions : Route
+
+    data object Activity : Route
+
+    data class JobDetail(val id: String) : Route
+
+    data object Library : Route
+
+    data class FileDetail(val id: String) : Route
+
+    data object Settings : Route
+
+    /** Written into the saved state when Android closes the app in the background. */
+    fun encode(): String = when (this) {
+        Convert -> "convert"
+        ConvertOptions -> "convert_options"
+        Activity -> "activity"
+        is JobDetail -> "job/$id"
+        Library -> "library"
+        is FileDetail -> "file/$id"
+        Settings -> "settings"
+    }
+
+    companion object {
+        fun decode(text: String): Route = when (text.substringBefore('/')) {
+            "convert" -> Convert
+            "convert_options" -> ConvertOptions
+            "activity" -> Activity
+            "job" -> JobDetail(text.substringAfter('/'))
+            "library" -> Library
+            "file" -> FileDetail(text.substringAfter('/'))
+            "settings" -> Settings
+            else -> error("Unknown route: $text")
+        }
+    }
+}
+
+val Destination.start: Route
+    get() = when (this) {
+        Destination.Convert -> Route.Convert
+        Destination.Activity -> Route.Activity
+        Destination.Library -> Route.Library
+    }

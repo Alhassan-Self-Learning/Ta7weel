@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_title">النشاط</string>
+    <string name="activity_detail_title">التفاصيل</string>
+    <string name="activity_live">قيد التنفيذ</string>
+    <string name="activity_finished">المكتملة</string>
+    <string name="activity_offline">أنت غير متصل بالإنترنت. تُستأنف التنزيلات عند عودة الاتصال.</string>
+    <string name="activity_empty_title">لا توجد عمليات جارية</string>
+    <string name="activity_empty_body">اختر ملفات، أو شاركها مع تحويل من تطبيق آخر، ويظهر تقدّمها هنا.</string>
+    <string name="activity_choose">اختيار ملفات</string>
+    <string name="activity_error_title">تعذّر فتح القائمة</string>
+    <string name="activity_error_body">ملفاتك بأمان. أعد المحاولة أو أعد تشغيل تحويل.</string>
+    <string name="activity_retry">إعادة المحاولة</string>
+    <string name="activity_cancel">إلغاء</string>
+    <string name="activity_share">مشاركة</string>
+    <string name="activity_use_mobile_data">استخدام بيانات الهاتف</string>
+    <string name="activity_waiting_wifi">في انتظار شبكة Wi-Fi</string>
+    <string name="activity_failed_damaged">الملف ناقص أو تالف</string>
+    <string name="activity_done">اكتمل</string>
+    <string name="activity_done_smaller">اكتمل، أصغر بنسبة %1$s</string>
+    <string name="activity_fact_original">الحجم الأصلي</string>
+    <string name="activity_fact_result">الحجم الجديد</string>
+    <string name="activity_fact_folder">المجلد</string>
+    <string name="activity_sample_link">رابط</string>
+    <string name="activity_sample_lecture">المحاضرة 4.mkv</string>
+    <string name="activity_sample_voice">رسالة صوتية.ogg</string>
+    <string name="activity_sample_time_left">بقي أقل من دقيقة</string>
+</resources>

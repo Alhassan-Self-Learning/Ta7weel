@@ -8,12 +8,14 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     androidResources {
         localeFilters += listOf("en", "ar")
+        // Lists both languages under Ta7weel in the phone's own settings, on Android 13 and later.
+        generateLocaleConfig = true
     }
 
     signingConfigs {
@@ -63,6 +65,11 @@ dependencies {
     implementation(project(":source:open"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+
+    testImplementation(project(":testing"))
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)

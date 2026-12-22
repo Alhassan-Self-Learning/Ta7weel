@@ -1,0 +1,198 @@
+package com.ta7weel.app.ui
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation3.ui.NavDisplay
+import com.ta7weel.app.R
+import com.ta7weel.app.navigation.BottomSheetSceneStrategy
+import com.ta7weel.app.navigation.Destination
+import com.ta7weel.app.navigation.Navigator
+import com.ta7weel.app.navigation.Route
+import com.ta7weel.app.navigation.TwoPaneSceneStrategy
+import com.ta7weel.app.navigation.rememberNavigator
+import com.ta7weel.core.designsystem.R as DesignR
+import com.ta7weel.core.designsystem.component.RoundButton
+import com.ta7weel.core.designsystem.theme.Sizes
+import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.feature.settings.SettingsUiState
+import kotlinx.coroutines.launch
+
+/** The whole app: a bar or rail to move between the destinations, and the open screens beside it. */
+@Composable
+fun Ta7weelApp(
+    settings: SettingsUiState,
+    settingsActions: SettingsActions,
+    navigator: Navigator = rememberNavigator()
+) {
+    val wide = LocalWindowInfo.current.containerDpSize.width >= Sizes.twoPaneWidth
+    val snackbars = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val previewText = stringResource(R.string.app_preview_only)
+    val currentWide by rememberUpdatedState(wide)
+    val currentSettings by rememberUpdatedState(settings)
+    val screens = remember(navigator) {
+        AppScreens(
+            navigator = navigator,
+            wide = { currentWide },
+            settings = { currentSettings },
+            settingsActions = settingsActions,
+            // Stage 1 shows examples only, so buttons that need a real file say so.
+            onNotReady = {
+                scope.launch {
+                    snackbars.currentSnackbarData?.dismiss()
+                    snackbars.showSnackbar(previewText)
+                }
+            }
+        )
+    }
+
+    Surface(Modifier.fillMaxSize()) {
+        if (wide) {
+            Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                Rail(navigator)
+                Screens(screens, wide, snackbars, Modifier.weight(1f).windowInsetsPadding(BottomInsets))
+            }
+        } else {
+            Column {
+                // The bar below already leaves room for the system's own navigation.
+                val content = Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars).imePadding()
+                Screens(screens, wide, snackbars, content)
+                Bar(navigator)
+            }
+        }
+    }
+}
+
+private val BottomInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+
+@Composable
+private fun Screens(screens: AppScreens, wide: Boolean, snackbars: SnackbarHostState, modifier: Modifier) {
+    val fade = fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS))
+    Box(modifier) {
+        NavDisplay(
+            backStack = screens.navigator.backStack,
+            onBack = screens.navigator::back,
+            sceneStrategies = remember(wide) {
+                listOf(if (wide) TwoPaneSceneStrategy() else BottomSheetSceneStrategy())
+            },
+            transitionSpec = { fade },
+            popTransitionSpec = { fade },
+            predictivePopTransitionSpec = { fade },
+            entryProvider = screens::entry
+        )
+        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+private const val FADE_MILLIS = 180
+
+private enum class DestinationItem(
+    val destination: Destination,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    @param:DrawableRes val selectedIcon: Int
+) {
+    Convert(
+        Destination.Convert,
+        R.string.nav_convert,
+        DesignR.drawable.ic_convert,
+        DesignR.drawable.ic_convert_selected
+    ),
+    Activity(
+        Destination.Activity,
+        R.string.nav_activity,
+        DesignR.drawable.ic_activity,
+        DesignR.drawable.ic_activity_selected
+    ),
+    Library(
+        Destination.Library,
+        R.string.nav_library,
+        DesignR.drawable.ic_library,
+        DesignR.drawable.ic_library_selected
+    )
+}
+
+@Composable
+private fun Bar(navigator: Navigator) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        DestinationItem.entries.forEach { item ->
+            val selected = item.destination == navigator.current
+            NavigationBarItem(
+                selected = selected,
+                onClick = { navigator.select(item.destination) },
+                icon = { DestinationIcon(item, selected) },
+                label = { Text(stringResource(item.label)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun Rail(navigator: Navigator) {
+    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Spacer(Modifier.height(Spacing.l))
+        DestinationItem.entries.forEach { item ->
+            val selected = item.destination == navigator.current
+            NavigationRailItem(
+                selected = selected,
+                onClick = { navigator.select(item.destination) },
+                icon = { DestinationIcon(item, selected) },
+                label = { Text(stringResource(item.label)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DestinationIcon(item: DestinationItem, selected: Boolean) {
+    Icon(painterResource(if (selected) item.selectedIcon else item.icon), contentDescription = null)
+}
+
+/** Opens the settings from the top of each destination. */
+@Composable
+internal fun SettingsButton(navigator: Navigator) {
+    RoundButton(
+        DesignR.drawable.ic_settings,
+        stringResource(R.string.nav_settings),
+        onClick = { navigator.open(Route.Settings) }
+    )
+}

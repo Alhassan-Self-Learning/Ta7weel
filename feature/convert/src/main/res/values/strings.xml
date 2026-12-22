@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="convert_title">Convert</string>
+    <string name="convert_choose_title">Choose files</string>
+    <string name="convert_choose_body">Photos, video, audio and documents</string>
+    <string name="convert_link_label">File link</string>
+    <string name="convert_paste">Paste</string>
+    <string name="convert_offline">You are offline. Converting still works, and links need a connection.</string>
+    <string name="convert_recent">Recent presets</string>
+    <string name="convert_recent_empty">Your last conversions appear here, so you can repeat them in one tap.</string>
+    <string name="convert_error_title">Your presets could not be opened</string>
+    <string name="convert_error_body">You can still choose files and convert them.</string>
+    <string name="convert_retry">Try again</string>
+    <string name="convert_to">Convert to</string>
+    <string name="convert_quality">Quality</string>
+    <string name="convert_quality_high">High</string>
+    <string name="convert_quality_balanced">Balanced</string>
+    <string name="convert_quality_small">Smallest file</string>
+    <string name="convert_location">The location in the photos will be removed</string>
+    <string name="convert_action">Convert</string>
+    <!-- %1$s is the number, already formatted. -->
+    <plurals name="convert_photos">
+        <item quantity="one">%1$s photo</item>
+        <item quantity="other">%1$s photos</item>
+    </plurals>
+    <string name="convert_sample_from">%1$s, from Gallery</string>
+    <string name="convert_sample_video">WhatsApp-size video</string>
+    <string name="convert_sample_voice">Voice note to MP3</string>
+    <string name="convert_sample_pages">Photos to one PDF</string>
+</resources>

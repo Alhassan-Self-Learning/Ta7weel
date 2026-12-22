@@ -1,0 +1,69 @@
+package com.ta7weel.core.designsystem.format
+
+import android.icu.text.MeasureFormat
+import android.icu.text.NumberFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import java.util.Locale
+
+/**
+ * Sizes, percentages and times in the language on screen.
+ *
+ * Arabic uses the digits 0 to 9. They have one fixed width in IBM Plex, so progress does not jitter,
+ * and they match format names such as MP4. The digits ٠ to ٩ have different widths in the same font.
+ */
+class ValueFormatter(locale: Locale) {
+    private val locale: Locale = Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", "latn").build()
+
+    fun count(value: Int): String = NumberFormat.getIntegerInstance(locale).format(value)
+
+    /** [value] is from 0 to 100. */
+    fun percent(value: Int): String = NumberFormat.getPercentInstance(locale).format(value / 100.0)
+
+    /** Decimal units, the same as Android's own storage screens. */
+    fun fileSize(bytes: Long): String {
+        var value = bytes.toDouble()
+        var unit = 0
+        while (value >= STEP && unit < SIZE_UNITS.lastIndex) {
+            value /= STEP
+            unit++
+        }
+        val number = NumberFormat.getInstance(locale).apply {
+            maximumFractionDigits = if (unit < 2 || value >= 100) 0 else 1
+        }
+        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT, number)
+            .format(Measure(value, SIZE_UNITS[unit]))
+    }
+
+    /** A length such as 3:05 or 1:02:09. */
+    fun duration(totalSeconds: Long): String {
+        val hours = totalSeconds / 3600
+        val minutes = totalSeconds / 60 % 60
+        val seconds = totalSeconds % 60
+        return if (hours > 0) {
+            String.format(locale, "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            String.format(locale, "%d:%02d", minutes, seconds)
+        }
+    }
+
+    private companion object {
+        const val STEP = 1000.0
+        val SIZE_UNITS = listOf(
+            MeasureUnit.BYTE,
+            MeasureUnit.KILOBYTE,
+            MeasureUnit.MEGABYTE,
+            MeasureUnit.GIGABYTE,
+            MeasureUnit.TERABYTE
+        )
+    }
+}
+
+@Composable
+fun rememberValueFormatter(): ValueFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { ValueFormatter(locale) }
+}

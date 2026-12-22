@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Read aloud for the format capsule, such as "HEIC to JPEG". -->
+    <string name="ds_capsule">%1$s to %2$s</string>
+    <string name="ds_capsule_done">Converted from %1$s to %2$s</string>
+    <!-- Read aloud at each quarter. %1$s is a percentage. -->
+    <string name="ds_progress_spoken">%1$s done</string>
+    <string name="ds_loading">Loading</string>
+    <string name="ds_back">Back</string>
+    <string name="ds_sheet_handle">Close</string>
+</resources>

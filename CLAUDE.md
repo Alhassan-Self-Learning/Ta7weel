@@ -17,7 +17,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 
 - Engines never touch shared storage or notifications. They write to the staging file they are given.
 - Only the job system changes job state.
-- Every text appears in both `values` and `values-ar`.
+- Every text appears in both `values` and `values-ar`. Numbers go in as text from `ValueFormatter`, never as `%d`.
 - No code contacts a restricted platform: YouTube, TikTok, Instagram, Facebook, Snapchat, X, Reddit. Those links get the guided hand-off with no network request.
 - Never weaken, skip or delete a test to make a build pass.
 - Do not add a permission, dependency, network host or module the blueprint does not list. Stop and explain why it is needed.
@@ -29,6 +29,8 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `app/approved-permissions.txt`: must match the merged manifest exactly.
 - `gradle/libs.versions.toml`: the only place versions are declared. Updating Robolectric also means updating `robolectricSdk37`.
 - `src/test/screenshots/`: approved screenshots, one folder per module.
+- `core/designsystem/src/debug/`: the component gallery. A new component goes in its `specimens` list, which also gives it screenshots and an accessibility check.
+- `:testing`: `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage
 

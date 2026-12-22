@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_gallery_title">معرض المكوّنات</string>
+    <string name="ds_gallery_dark">داكن</string>
+    <string name="ds_gallery_large" formatted="false">نص بحجم 200%</string>
+    <string name="ds_sample_empty_title">لا توجد ملفات بعد</string>
+    <string name="ds_sample_empty_body">تظهر هنا الملفات التي تحوّلها أو تنزّلها.</string>
+    <string name="ds_sample_choose">اختيار ملفات</string>
+    <string name="ds_sample_choose_body">صور وفيديو وصوت ومستندات</string>
+    <string name="ds_sample_error_title">الملف ناقص أو تالف</string>
+    <string name="ds_sample_error_body">ملفك الأصلي ما زال في مكانه.</string>
+    <string name="ds_sample_retry">إعادة المحاولة</string>
+    <string name="ds_sample_offline">أنت غير متصل بالإنترنت. التحويل يعمل كالمعتاد.</string>
+    <string name="ds_sample_link">رابط</string>
+    <string name="ds_sample_lecture">المحاضرة 4.mkv</string>
+    <string name="ds_sample_cancel">إلغاء</string>
+    <string name="ds_sample_time_left">بقي أقل من دقيقة</string>
+    <string name="ds_sample_reading">جارٍ قراءة الملف</string>
+    <string name="ds_sample_waiting">في انتظار شبكة Wi-Fi</string>
+    <string name="ds_sample_use_data">استخدام بيانات الهاتف</string>
+    <string name="ds_sample_paused">متوقف مؤقتًا</string>
+    <string name="ds_sample_resume">استئناف</string>
+    <string name="ds_sample_smaller">اكتمل، أصغر بنسبة %1$s</string>
+    <string name="ds_sample_share">مشاركة</string>
+    <string name="ds_sample_cancelled">أُلغي</string>
+    <string name="ds_sample_contract">العقد النهائي.pdf</string>
+    <string name="ds_sample_missing">نُقل أو حُذف</string>
+    <string name="ds_sample_high_quality">جودة عالية</string>
+    <string name="ds_sample_convert">تحويل</string>
+    <string name="ds_sample_fact_size">الحجم</string>
+    <string name="ds_sample_fact_folder">محفوظ في</string>
+    <string name="ds_sample_type">التحويل من شكل إلى آخر</string>
+</resources>

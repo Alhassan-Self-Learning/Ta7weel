@@ -9,3 +9,5 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0003](0003-module-map-as-code.md) | How the module map is enforced, and three readings of it | 2026-12-22 |
 | [0004](0004-application-id.md) | The application ID is `com.ta7weel.app` | 2026-12-22 |
 | [0005](0005-build-tools-not-in-the-blueprint.md) | Formatter, shared debug key and CI actions | 2026-12-22 |
+| [0006](0006-theme-and-language-storage.md) | Theme and language are not stored in DataStore | 2026-12-22 |
+| [0007](0007-design-system.md) | Choices made while building the design system | 2026-12-22 |

@@ -1,0 +1,253 @@
+package com.ta7weel.core.designsystem.gallery
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ta7weel.core.designsystem.R
+import com.ta7weel.core.designsystem.component.CapsuleSize
+import com.ta7weel.core.designsystem.component.ConversionProgress
+import com.ta7weel.core.designsystem.component.EmptyState
+import com.ta7weel.core.designsystem.component.ErrorState
+import com.ta7weel.core.designsystem.component.Fact
+import com.ta7weel.core.designsystem.component.FactList
+import com.ta7weel.core.designsystem.component.FileKind
+import com.ta7weel.core.designsystem.component.FileTile
+import com.ta7weel.core.designsystem.component.FormatCapsule
+import com.ta7weel.core.designsystem.component.JobRow
+import com.ta7weel.core.designsystem.component.JobRowStatus
+import com.ta7weel.core.designsystem.component.LoadingState
+import com.ta7weel.core.designsystem.component.MainButton
+import com.ta7weel.core.designsystem.component.Notice
+import com.ta7weel.core.designsystem.component.OptionChip
+import com.ta7weel.core.designsystem.component.QuietButton
+import com.ta7weel.core.designsystem.component.RowAction
+import com.ta7weel.core.designsystem.component.SheetLayout
+import com.ta7weel.core.designsystem.component.SourcePanel
+import com.ta7weel.core.designsystem.format.rememberValueFormatter
+import com.ta7weel.core.designsystem.theme.Spacing
+
+/** One component in all its states. [name] is its name in the code, and the name of its screenshots. */
+class Specimen(val name: String, val content: @Composable () -> Unit) {
+    override fun toString(): String = name
+}
+
+/** Every component. The gallery shows this list and the screenshot tests go through it, so neither can miss one. */
+val specimens: List<Specimen> = listOf(
+    Specimen("FormatCapsule") { CapsuleSpecimen() },
+    Specimen("ConversionProgress") { ProgressSpecimen() },
+    Specimen("SourcePanel") {
+        SourcePanel(
+            stringResource(R.string.ds_sample_choose),
+            stringResource(R.string.ds_sample_choose_body),
+            R.drawable.ic_add_file,
+            onClick = {}
+        )
+    },
+    Specimen("JobRow") { JobRowSpecimen() },
+    Specimen("FileTile") { FileTileSpecimen() },
+    Specimen("OptionChip") { OptionChipSpecimen() },
+    Specimen("BottomSheet") { SheetSpecimen() },
+    Specimen("EmptyState") {
+        EmptyState(
+            stringResource(R.string.ds_sample_empty_title),
+            stringResource(R.string.ds_sample_empty_body),
+            actionLabel = stringResource(R.string.ds_sample_choose)
+        )
+    },
+    Specimen("ErrorState") {
+        ErrorState(
+            stringResource(R.string.ds_sample_error_title),
+            stringResource(R.string.ds_sample_error_body),
+            actionLabel = stringResource(R.string.ds_sample_retry)
+        )
+    },
+    Specimen("LoadingState") { LoadingState() },
+    Specimen("Notice") { Notice(stringResource(R.string.ds_sample_offline), R.drawable.ic_offline) },
+    Specimen("FactList") {
+        FactList(
+            listOf(
+                Fact(stringResource(R.string.ds_sample_fact_size), rememberValueFormatter().fileSize(4_700_000)),
+                Fact(stringResource(R.string.ds_sample_fact_folder), "Pictures/Ta7weel")
+            )
+        )
+    },
+    Specimen("Buttons") { ButtonsSpecimen() },
+    Specimen("Typography") { TypographySpecimen() }
+)
+
+@Composable
+private fun CapsuleSpecimen() {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        FormatCapsule("HEIC", "JPEG", size = CapsuleSize.Large)
+        FormatCapsule("HEIC", "JPEG", size = CapsuleSize.Large, done = true)
+        FormatCapsule("MKV", "MP4")
+        FormatCapsule("MKV", "MP4", done = true)
+        FormatCapsule(stringResource(R.string.ds_sample_link), "MP3")
+    }
+}
+
+@Composable
+private fun ProgressSpecimen() {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        listOf(0, 4, 62, 100).forEach { ConversionProgress(it) }
+        ConversionProgress(percent = null)
+    }
+}
+
+@Composable
+private fun JobRowSpecimen() {
+    val format = rememberValueFormatter()
+    val lecture = stringResource(R.string.ds_sample_lecture)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        val cancel = RowAction(stringResource(R.string.ds_sample_cancel), R.drawable.ic_close) {}
+        JobRow(
+            title = lecture,
+            source = "MKV",
+            target = "MP4",
+            status = JobRowStatus.Running(62, stringResource(R.string.ds_sample_time_left)),
+            onClick = {},
+            action = cancel
+        )
+        JobRow(
+            title = "podcast-2026-12-20-the-very-long-original-file-name.wav",
+            source = "WAV",
+            target = "FLAC",
+            status = JobRowStatus.Running(null, stringResource(R.string.ds_sample_reading)),
+            onClick = {},
+            action = cancel
+        )
+        JobRow(
+            title = "episode-12.mp3",
+            source = stringResource(R.string.ds_sample_link),
+            target = "MP3",
+            status = JobRowStatus.Waiting(stringResource(R.string.ds_sample_waiting)),
+            onClick = {},
+            action = RowAction(stringResource(R.string.ds_sample_use_data)) {}
+        )
+        JobRow(
+            title = "archive.webm",
+            source = "WebM",
+            target = "MP4",
+            status = JobRowStatus.Paused(40, stringResource(R.string.ds_sample_paused)),
+            onClick = {},
+            action = RowAction(stringResource(R.string.ds_sample_resume), R.drawable.ic_resume) {}
+        )
+        JobRow(
+            title = "IMG_2041.HEIC",
+            source = "HEIC",
+            target = "JPEG",
+            status = JobRowStatus.Done(stringResource(R.string.ds_sample_smaller, format.percent(71))),
+            onClick = {},
+            action = RowAction(stringResource(R.string.ds_sample_share), R.drawable.ic_share) {}
+        )
+        JobRow(
+            title = "scan.tiff",
+            source = "TIFF",
+            target = "PDF",
+            status = JobRowStatus.Failed(stringResource(R.string.ds_sample_error_title)),
+            onClick = {},
+            action = RowAction(stringResource(R.string.ds_sample_retry)) {}
+        )
+        JobRow(
+            title = "clip.mov",
+            source = "MOV",
+            target = "GIF",
+            status = JobRowStatus.Cancelled(stringResource(R.string.ds_sample_cancelled)),
+            onClick = {},
+            selected = true
+        )
+    }
+}
+
+@Composable
+private fun FileTileSpecimen() {
+    val format = rememberValueFormatter()
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            FileTile("IMG_2041.jpg", "JPEG", format.fileSize(1_840_000), FileKind.Image, {}, Modifier.weight(1f))
+            FileTile(
+                name = stringResource(R.string.ds_sample_contract),
+                format = "PDF",
+                detail = format.fileSize(412_000),
+                kind = FileKind.Document,
+                onClick = {},
+                modifier = Modifier.weight(1f),
+                selected = true
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            FileTile("trip-final-export.mp4", "MP4", format.fileSize(1_260_000_000), FileKind.Video, {
+            }, Modifier.weight(1f))
+            FileTile(
+                name = "voice.mp3",
+                format = "MP3",
+                detail = format.fileSize(930_000),
+                kind = FileKind.Audio,
+                onClick = {},
+                modifier = Modifier.weight(1f),
+                missing = stringResource(R.string.ds_sample_missing)
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionChipSpecimen() {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)
+    ) {
+        listOf("JPEG", "PNG", "WebP", "AVIF").forEachIndexed { index, label ->
+            OptionChip(label, selected = index == 0, onClick = {})
+        }
+        OptionChip(stringResource(R.string.ds_sample_high_quality), selected = false, onClick = {})
+    }
+}
+
+/** The inside of the bottom sheet. The app's own screenshots show it sliding over a screen. */
+@Composable
+private fun SheetSpecimen() {
+    SheetLayout(
+        title = "IMG_2041.HEIC",
+        supporting = rememberValueFormatter().fileSize(4_700_000),
+        modifier = Modifier.padding(top = Spacing.l),
+        action = { MainButton(stringResource(R.string.ds_sample_convert), {}, Modifier.fillMaxWidth()) }
+    ) {
+        FormatCapsule("HEIC", "JPEG", size = CapsuleSize.Large)
+        OptionChipSpecimen()
+    }
+}
+
+@Composable
+private fun ButtonsSpecimen() {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        MainButton(stringResource(R.string.ds_sample_convert), {}, Modifier.fillMaxWidth())
+        MainButton(stringResource(R.string.ds_sample_convert), {}, Modifier.fillMaxWidth(), enabled = false)
+        QuietButton(stringResource(R.string.ds_sample_share), {}, icon = R.drawable.ic_share)
+        QuietButton(stringResource(R.string.ds_sample_retry), {})
+    }
+}
+
+@Composable
+private fun TypographySpecimen() {
+    val text = stringResource(R.string.ds_sample_type)
+    val type = MaterialTheme.typography
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            listOf(type.headlineLarge, type.headlineSmall, type.titleLarge, type.titleMedium, type.bodyLarge)
+                .forEach { Text(text, style = it) }
+            Text("0123456789\n1111111111", style = type.bodyLarge)
+            Text(text, style = type.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = type.labelSmall)
+        }
+    }
+}
