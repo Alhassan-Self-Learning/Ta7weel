@@ -7,7 +7,7 @@
 set -euo pipefail
 
 app=app/build/outputs/apk/debug/app-debug.apk
-results=app/build/outputs/androidTest-results/connected
+results=build/outputs/androidTest-results/connected
 
 wait_until_apps_install() {
   for _ in $(seq 1 12); do
@@ -18,6 +18,18 @@ wait_until_apps_install() {
   done
   echo '::error::The emulator never became ready to install the app.'
   return 1
+}
+
+tests_ran() {
+  grep -rqE '<testsuite [^>]*tests="[1-9]' "$1/$results" --include='*.xml'
+}
+
+# The report is a download. This puts the reasons in the log as well.
+show_failures() {
+  echo '::group::Failed tests'
+  grep -rhE -A12 '<testcase|<failure' ./*/"$results" ./*/*/"$results" --include='*.xml' 2> /dev/null |
+    grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
+  echo '::endgroup::'
 }
 
 explain_device() {
@@ -33,13 +45,18 @@ explain_device() {
 for attempt in 1 2 3; do
   wait_until_apps_install
   # Everything is already compiled. A small heap leaves the memory to the emulator.
-  ./gradlew -Dorg.gradle.jvmargs=-Xmx1536m connectedCheck
-  if grep -rqE '<testsuite [^>]*tests="[1-9]' "$results" --include='*.xml'; then
+  if ! ./gradlew -Dorg.gradle.jvmargs=-Xmx1536m connectedCheck --continue; then
+    show_failures
+    exit 1
+  fi
+  if tests_ran app && tests_ran core/files; then
     echo "Emulator tests ran on attempt $attempt."
+    echo 'Tests in each class, and those this version of Android cannot run:'
+    grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' app/"$results" core/files/"$results" --include='*.xml'
     exit 0
   fi
   explain_device
 done
 
-echo '::error::The build passed, but no emulator test ran.'
+echo '::error::The build passed, but not every module ran its emulator tests.'
 exit 1

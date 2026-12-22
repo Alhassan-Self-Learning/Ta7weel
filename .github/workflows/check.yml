@@ -25,6 +25,11 @@ jobs:
           cache: gradle
       - name: Run every check that needs no device
         run: ./gradlew ciCheck --continue
+      # The build writes the schemas again. A difference means that a table changed without a new version.
+      - name: Check that the exported database schemas are committed
+        run: |
+          git add --intent-to-add -- '*/schemas/*'
+          git diff --exit-code -- '*/schemas/*'
       - name: Build the debug and release apps
         run: ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Attach the debug APK

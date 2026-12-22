@@ -6,6 +6,7 @@ import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.dsl.TestExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
+import com.google.devtools.ksp.gradle.KspExtension
 import io.github.takahirom.roborazzi.RoborazziExtension
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
@@ -53,10 +54,10 @@ class AndroidLibraryPlugin :
             lint.targetSdk = targetSdk
             testOptions.targetSdk = targetSdk
         }
-        // Without this, connectedCheck installs and starts an empty test app for every module.
+        // Without this, connectedCheck installs an empty test app for every module, and runs every test twice.
         val hasDeviceTests = layout.projectDirectory.dir("src/androidTest").asFile.exists()
         extensions.configure<LibraryAndroidComponentsExtension> {
-            beforeVariants { it.androidTest.enable = hasDeviceTests }
+            beforeVariants { it.androidTest.enable = hasDeviceTests && it.buildType == "debug" }
         }
         dependencies.add("testImplementation", libs.library("junit"))
     })
@@ -95,9 +96,46 @@ class AndroidHiltPlugin :
         configurations.configureEach { resolutionStrategy.force(metadataReader) }
     })
 
+/** Tests that need Android itself but no device. */
+class AndroidRobolectricPlugin :
+    ConventionPlugin({
+        with(dependencies) {
+            add("testImplementation", libs.library("androidx-test-ext-junit"))
+            add("testImplementation", libs.library("robolectric"))
+        }
+        // Robolectric would download Android itself, outside Gradle and its checksums. This hands it a verified copy.
+        val androidJar = configurations.create("robolectricSdk") { isTransitive = false }
+        dependencies.add(androidJar.name, libs.library("robolectric-sdk37"))
+        tasks.withType<Test>().configureEach {
+            jvmArgumentProviders.add(RobolectricOffline(androidJar))
+            // Some machines have no language set, and then Java cannot create files with Arabic names.
+            environment("LC_ALL", "C.UTF-8")
+        }
+    })
+
+/** Room, with every version of a database exported to `schemas/`. Those files are committed and tests read them. */
+class AndroidRoomPlugin :
+    ConventionPlugin({
+        pluginManager.apply("com.google.devtools.ksp")
+        val schemas = layout.projectDirectory.dir("schemas")
+        extensions.configure<KspExtension> { arg(RoomSchemas(schemas.asFile)) }
+        extensions.configure<LibraryExtension> {
+            sourceSets.getByName("test").assets.directories.add("schemas")
+        }
+        with(dependencies) {
+            // The databases themselves are Room types, so whoever opens one needs Room too.
+            add("api", libs.library("androidx-room3-runtime"))
+            add("ksp", libs.library("androidx-room3-compiler"))
+            add("testImplementation", libs.library("androidx-room3-testing"))
+        }
+        // Without this, the tests would miss the schema of a new version the first time it is built.
+        tasks.named { it == "mergeDebugUnitTestAssets" }.configureEach { dependsOn("kspDebugKotlin") }
+    })
+
 /** Screenshot tests on the desktop, with Robolectric and Roborazzi. Needs the Compose plugin. */
 class AndroidScreenshotsPlugin :
     ConventionPlugin({
+        pluginManager.apply("ta7weel.android.robolectric")
         pluginManager.apply("io.github.takahirom.roborazzi")
         extensions.configure<RoborazziExtension> {
             outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
@@ -105,17 +143,9 @@ class AndroidScreenshotsPlugin :
         with(dependencies) {
             add("testImplementation", platform(libs.library("androidx-compose-bom")))
             add("testImplementation", libs.library("androidx-compose-ui-test-junit4"))
-            add("testImplementation", libs.library("androidx-test-ext-junit"))
-            add("testImplementation", libs.library("robolectric"))
             add("testImplementation", libs.library("roborazzi"))
             add("testImplementation", libs.library("roborazzi-compose"))
             add("debugImplementation", libs.library("androidx-compose-ui-test-manifest"))
-        }
-        // Robolectric would download Android itself, outside Gradle and its checksums. This hands it a verified copy.
-        val androidJar = configurations.create("robolectricSdk") { isTransitive = false }
-        dependencies.add(androidJar.name, libs.library("robolectric-sdk37"))
-        tasks.withType<Test>().configureEach {
-            jvmArgumentProviders.add(RobolectricOffline(androidJar))
         }
         tasks.named(CI_CHECK).configure { dependsOn("verifyRoborazziDebug") }
     })

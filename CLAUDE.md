@@ -11,7 +11,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `./gradlew spotlessApply`: fix formatting.
 - `./gradlew recordRoborazziDebug`: update screenshots. Look at every changed image before committing it.
 - After changing a dependency, refresh the checksums from an empty Gradle cache, because Gradle leaves out files it already has. Then review the diff:
-  `mkdir -p /tmp/gh && cp -r ~/.gradle/init.d /tmp/gh/ 2>/dev/null; GRADLE_USER_HOME=/tmp/gh ./gradlew --no-build-cache --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest`
+  `mkdir -p /tmp/gh && cp -r ~/.gradle/init.d /tmp/gh/ 2>/dev/null; GRADLE_USER_HOME=/tmp/gh ./gradlew --no-build-cache --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest`
 
 ## Rules
 
@@ -30,6 +30,8 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `gradle/libs.versions.toml`: the only place versions are declared. Updating Robolectric also means updating `robolectricSdk37`.
 - `src/test/screenshots/`: approved screenshots, one folder per module.
 - `core/designsystem/src/debug/`: the component gallery. A new component goes in its `specimens` list, which also gives it screenshots and an accessibility check.
+- `core/database/schemas/`: one file per database version, written by the build. Changing a table means a new version, a migration and its schema file.
+- `core/files/src/androidTest/`: emulator tests for saving files. Robolectric has no media provider, so changes to `Publisher` are only proven there.
 - `:testing`: `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10 and 11. See data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="sharedpref" path="appearance.xml" />
+    <include domain="file" path="datastore/settings.json" />
+    <include domain="database" path="presets.db" />
+</full-backup-content>

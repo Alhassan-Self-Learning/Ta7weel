@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 and later. Naming what to include leaves everything else out: the history with its links,
+    unfinished files and the caches. backup_rules.xml says the same for older phones.
+    The history does not move to a new phone either, because its file addresses only work on this one.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" />
-        <exclude domain="file" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="external" />
+        <include domain="sharedpref" path="appearance.xml" />
+        <include domain="file" path="datastore/settings.json" />
+        <include domain="database" path="presets.db" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" />
-        <exclude domain="file" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="external" />
+        <include domain="sharedpref" path="appearance.xml" />
+        <include domain="file" path="datastore/settings.json" />
+        <include domain="database" path="presets.db" />
     </device-transfer>
 </data-extraction-rules>

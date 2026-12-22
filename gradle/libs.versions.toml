@@ -125,6 +125,8 @@ ta7weel-android-compose = { id = "ta7weel.android.compose" }
 ta7weel-android-feature = { id = "ta7weel.android.feature" }
 ta7weel-android-hilt = { id = "ta7weel.android.hilt" }
 ta7weel-android-library = { id = "ta7weel.android.library" }
+ta7weel-android-robolectric = { id = "ta7weel.android.robolectric" }
+ta7weel-android-room = { id = "ta7weel.android.room" }
 ta7weel-android-screenshots = { id = "ta7weel.android.screenshots" }
 ta7weel-jvm-library = { id = "ta7weel.jvm.library" }
 ta7weel-root = { id = "ta7weel.root" }

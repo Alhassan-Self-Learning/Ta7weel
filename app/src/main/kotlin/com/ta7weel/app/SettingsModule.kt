@@ -2,6 +2,7 @@ package com.ta7weel.app
 
 import android.content.Context
 import com.ta7weel.core.settings.AppearanceSettings
+import com.ta7weel.core.settings.SettingsStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,4 +16,8 @@ object SettingsModule {
     @Provides
     @Singleton
     fun appearanceSettings(@ApplicationContext context: Context) = AppearanceSettings(context)
+
+    @Provides
+    @Singleton
+    fun settingsStore(@ApplicationContext context: Context) = SettingsStore(context)
 }
