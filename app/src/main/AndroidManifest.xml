@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- Backup stays off until Stage 2 decides exactly which data may be backed up. -->
     <application
         android:name=".Ta7weelApplication"
