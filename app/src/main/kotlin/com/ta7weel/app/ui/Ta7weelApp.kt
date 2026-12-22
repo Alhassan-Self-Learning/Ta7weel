@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,8 +61,16 @@ import kotlinx.coroutines.launch
 fun Ta7weelApp(
     settings: SettingsUiState,
     settingsActions: SettingsActions,
+    jobsAsked: Boolean = false,
+    onJobsShown: () -> Unit = {},
     navigator: Navigator = rememberNavigator()
 ) {
+    LaunchedEffect(jobsAsked) {
+        if (jobsAsked) {
+            navigator.showJobs()
+            onJobsShown()
+        }
+    }
     val wide = LocalWindowInfo.current.containerDpSize.width >= Sizes.twoPaneWidth
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -74,7 +83,7 @@ fun Ta7weelApp(
             wide = { currentWide },
             settings = { currentSettings },
             settingsActions = settingsActions,
-            // Stage 1 shows examples only, so buttons that need a real file say so.
+            // Convert and Library still show examples, so buttons that need a real file say so.
             onNotReady = {
                 scope.launch {
                     snackbars.currentSnackbarData?.dismiss()

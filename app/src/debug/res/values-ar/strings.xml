@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="test_jobs_title">عمليات تجريبية</string>
+    <string name="test_jobs_body">هذه العمليات تعدّ الأرقام فقط، وتحفظ ملفًا نصيًا صغيرًا. وهي تبيّن كيف يعمل تحويل في الخلفية.</string>
+    <string name="test_jobs_batch">عمليات تجريبية</string>
+    <string name="test_jobs_kind">تعمل مثل</string>
+    <string name="test_jobs_conversion">تحويل ملف</string>
+    <string name="test_jobs_download">تنزيل</string>
+    <string name="test_jobs_length">المدة</string>
+    <plurals name="test_jobs_minutes">
+        <item quantity="zero">%1$s دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$s دقائق</item>
+        <item quantity="many">%1$s دقيقة</item>
+        <item quantity="other">%1$s دقيقة</item>
+    </plurals>
+    <string name="test_jobs_custom">الدقائق</string>
+    <string name="test_jobs_count">العدد</string>
+    <string name="test_jobs_ending">النهاية</string>
+    <string name="test_jobs_ending_good">تكتمل</string>
+    <string name="test_jobs_ending_fails">تفشل في المنتصف</string>
+    <string name="test_jobs_ending_reconnects">تفقد الاتصال مرتين</string>
+    <string name="test_jobs_start">بدء</string>
+</resources>

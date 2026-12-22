@@ -5,11 +5,15 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
@@ -24,6 +28,9 @@ class PhoneNavigationTest {
     val setUp = VariantRule(ScreenVariant.English)
 
     @get:Rule(order = 1)
+    val history = HistoryRule()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -34,7 +41,7 @@ class PhoneNavigationTest {
         compose.onNode(hasText("PDF") and hasClickAction() and !hasText("Photos to one PDF")).assertIsSelected()
         compose.onNodeWithContentDescription("HEIC to PDF").assertIsDisplayed()
         compose.onAllNodesWithText("Convert").let { it[it.fetchSemanticsNodes().lastIndex] }.performClick()
-        compose.onNodeWithText("In progress").assertIsDisplayed()
+        compose.awaitText("In progress").assertIsDisplayed()
         compose.onNodeWithText("3 photos").assertDoesNotExist()
     }
 
@@ -52,9 +59,9 @@ class PhoneNavigationTest {
     @Test
     fun placeIsKeptWhenAndroidRecreatesTheScreen() {
         compose.onNodeWithText("Activity").performClick()
-        compose.onNodeWithText("IMG_2041.HEIC").performClick()
+        compose.awaitText("IMG_2041.HEIC").performClick()
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithText("New size").assertIsDisplayed()
+        compose.awaitText("New size").assertIsDisplayed()
     }
 
     @Test
@@ -62,6 +69,32 @@ class PhoneNavigationTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Dark").performClick()
         compose.onNodeWithText("Dark").assertIsSelected()
+    }
+
+    @Test
+    fun aNotificationOpensTheListOfJobs() {
+        val intent = MainActivity.showJobs(compose.activity)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(compose.activity, intent)
+        }
+        compose.awaitText("In progress").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsLeadToTheHelpForBackgroundWork() {
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Keep tasks running").performScrollTo().performClick()
+        compose.onNodeWithText("Allow battery use").assertIsDisplayed()
+        back()
+        compose.onNodeWithText("Theme").assertIsDisplayed()
+    }
+
+    @Test
+    fun cancellingFromTheListStopsTheJob() {
+        compose.onNodeWithText("Activity").performClick()
+        compose.awaitText("In progress")
+        compose.onAllNodesWithContentDescription("Cancel").onFirst().performClick()
+        compose.awaitText("Cancelled")
     }
 
     private fun back() {
@@ -77,13 +110,16 @@ class TwoPaneNavigationTest {
     val setUp = VariantRule(ScreenVariant.English, WindowSize.Foldable)
 
     @get:Rule(order = 1)
+    val history = HistoryRule()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun listAndDetailAreSideBySide() {
         compose.onNodeWithText("Activity").performClick()
         compose.onNodeWithText("No task chosen").assertIsDisplayed()
-        compose.onNodeWithText("IMG_2041.HEIC").performClick()
+        compose.awaitText("IMG_2041.HEIC").performClick()
         compose.onNodeWithText("New size").assertIsDisplayed()
         compose.onNodeWithText("episode-12.mp3").assertIsDisplayed().performClick()
         compose.onNodeWithText("New size").assertDoesNotExist()

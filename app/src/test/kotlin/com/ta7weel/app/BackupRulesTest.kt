@@ -1,5 +1,6 @@
 package com.ta7weel.app
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.test.core.app.ApplicationProvider
@@ -19,10 +20,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
 
-/** Compares the backup rules with the files the app really writes, so neither can move without the other. */
+/**
+ * Compares the backup rules with the files the app really writes, so neither can move without the other.
+ *
+ * It runs without the real application, which opens the settings too. Two stores of one file are not allowed.
+ */
 @RunWith(AndroidJUnit4::class)
+@Config(application = Application::class)
 class BackupRulesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 

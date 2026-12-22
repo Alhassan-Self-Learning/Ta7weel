@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jobs_channel_progress">التقدّم</string>
+    <string name="jobs_channel_results">النتائج</string>
+    <string name="jobs_notice_starting">جارٍ التحضير</string>
+    <string name="jobs_notice_working">جارٍ العمل</string>
+    <string name="jobs_notice_saving">جارٍ التحقق والحفظ</string>
+    <string name="jobs_notice_too_hot">في انتظار أن يبرد الهاتف</string>
+    <string name="jobs_notice_wifi">في انتظار شبكة Wi-Fi</string>
+    <string name="jobs_notice_connection">في انتظار الاتصال بالإنترنت</string>
+    <string name="jobs_notice_retry">ستُعاد المحاولة قريبًا</string>
+    <string name="jobs_notice_cancel">إلغاء</string>
+    <string name="jobs_notice_cancel_all">إلغاء الكل</string>
+    <plurals name="jobs_notice_more">
+        <item quantity="zero">و%1$s غيرها</item>
+        <item quantity="one">وعملية أخرى</item>
+        <item quantity="two">وعمليتان أخريان</item>
+        <item quantity="few">و%1$s عمليات أخرى</item>
+        <item quantity="many">و%1$s عملية أخرى</item>
+        <item quantity="other">و%1$s عملية أخرى</item>
+    </plurals>
+    <plurals name="jobs_notice_done">
+        <item quantity="zero">اكتمل %1$s</item>
+        <item quantity="one">اكتملت عملية واحدة</item>
+        <item quantity="two">اكتملت عمليتان</item>
+        <item quantity="few">اكتملت %1$s عمليات</item>
+        <item quantity="many">اكتملت %1$s عملية</item>
+        <item quantity="other">اكتملت %1$s عملية</item>
+    </plurals>
+    <plurals name="jobs_notice_failed">
+        <item quantity="zero">فشل %1$s</item>
+        <item quantity="one">فشلت عملية واحدة</item>
+        <item quantity="two">فشلت عمليتان</item>
+        <item quantity="few">فشلت %1$s عمليات</item>
+        <item quantity="many">فشلت %1$s عملية</item>
+        <item quantity="other">فشلت %1$s عملية</item>
+    </plurals>
+    <plurals name="jobs_notice_paused">
+        <item quantity="zero">%1$s بحاجة إليك</item>
+        <item quantity="one">عملية واحدة بحاجة إليك</item>
+        <item quantity="two">عمليتان بحاجة إليك</item>
+        <item quantity="few">%1$s عمليات بحاجة إليك</item>
+        <item quantity="many">%1$s عملية بحاجة إليك</item>
+        <item quantity="other">%1$s عملية بحاجة إليك</item>
+    </plurals>
+    <string name="jobs_notice_join">%1$s، %2$s</string>
+    <string name="jobs_notice_limit_title">افتح تحويل للمتابعة</string>
+    <string name="jobs_notice_limit_body">يسمح أندرويد بست ساعات من العمل في الخلفية كل يوم. عملياتك متوقفة مؤقتًا، ولم يضِع شيء.</string>
+</resources>

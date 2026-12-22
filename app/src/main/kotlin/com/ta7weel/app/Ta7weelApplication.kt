@@ -1,7 +1,48 @@
 package com.ta7weel.app
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
+import com.ta7weel.core.jobs.JobSystem
+import com.ta7weel.core.jobs.JobSystemOwner
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
+/** Open only so that tests can get Android ready before it starts. */
 @HiltAndroidApp
-class Ta7weelApplication : Application()
+open class Ta7weelApplication :
+    Application(),
+    JobSystemOwner {
+    @Inject
+    override lateinit var jobSystem: JobSystem
+
+    override fun onCreate() {
+        super.onCreate()
+        // Whatever started the process, jobs that were cut off go back into the queue.
+        jobSystem.start()
+        registerActivityLifecycleCallbacks(FrontWatcher { jobSystem.onAppVisible() })
+    }
+}
+
+/** Calls [onVisible] each time the app comes to the front, and not when it moves between its own screens. */
+private class FrontWatcher(private val onVisible: () -> Unit) : Application.ActivityLifecycleCallbacks {
+    private var visible = 0
+
+    override fun onActivityStarted(activity: Activity) {
+        if (visible++ == 0) onVisible()
+    }
+
+    override fun onActivityStopped(activity: Activity) {
+        visible--
+    }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+    override fun onActivityResumed(activity: Activity) = Unit
+
+    override fun onActivityPaused(activity: Activity) = Unit
+
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+    override fun onActivityDestroyed(activity: Activity) = Unit
+}

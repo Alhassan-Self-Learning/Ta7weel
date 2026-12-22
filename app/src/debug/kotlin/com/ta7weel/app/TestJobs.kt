@@ -1,0 +1,103 @@
+package com.ta7weel.app
+
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import com.ta7weel.core.designsystem.theme.Ta7weelTheme
+import com.ta7weel.core.jobs.CountingOptions
+import com.ta7weel.core.jobs.CountingWork
+import com.ta7weel.core.jobs.JobSystemOwner
+import com.ta7weel.core.jobs.JobWork
+import com.ta7weel.core.jobs.countingJob
+import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.settings.LanguageSettings
+import kotlinx.coroutines.launch
+
+internal fun testJobsOpener(context: Context): (() -> Unit)? =
+    { context.startActivity(Intent(context, TestJobsActivity::class.java)) }
+
+internal fun testWorks(): Set<JobWork> = setOf(CountingWork())
+
+/** What a group of made-up jobs does. */
+data class TestJobs(
+    val kind: JobKind,
+    val seconds: Int,
+    val count: Int,
+    val ending: Ending,
+    /** A file the jobs pretend to read, for the drill that deletes it. */
+    val input: Uri? = null,
+    val name: String = "test"
+) {
+    enum class Ending { Good, Fails, Reconnects }
+
+    fun jobs() = (1..count).map { number ->
+        countingJob(
+            kind = kind,
+            name = if (kind == JobKind.Conversion) "$name-$number.mkv" else "$name-$number.mp4",
+            options = CountingOptions(
+                seconds = seconds,
+                failWith = ErrorCode.DamagedFile.takeIf { ending == Ending.Fails },
+                failingTries = if (ending == Ending.Reconnects) 2 else 0
+            )
+        ).copy(inputUri = input)
+    }
+}
+
+/**
+ * Starts jobs that only count, to try the job system before there is anything real to do.
+ *
+ * The failure drills in .github/scripts/job_drills.py start it with the values already filled in. Only adb and the
+ * app itself can open it, because the manifest asks callers for a permission that other apps never get.
+ */
+class TestJobsActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LanguageSettings.wrap(newBase))
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null && intent.hasExtra(SECONDS)) {
+            start(
+                TestJobs(
+                    kind = JobKind.valueOf(intent.getStringExtra(KIND) ?: JobKind.Conversion.name),
+                    seconds = intent.getIntExtra(SECONDS, 0),
+                    count = intent.getIntExtra(COUNT, 1),
+                    ending = TestJobs.Ending.Good,
+                    input = intent.getStringExtra(INPUT)?.let(::createInput),
+                    name = intent.getStringExtra(NAME) ?: "test"
+                )
+            )
+        }
+        setContent { Ta7weelTheme { TestJobsScreen(onBack = ::finish, onStart = ::start) } }
+    }
+
+    private fun start(jobs: TestJobs) {
+        lifecycleScope.launch {
+            (application as JobSystemOwner).jobSystem.submit(getString(R.string.test_jobs_batch), jobs.jobs())
+            startActivity(MainActivity.showJobs(this@TestJobsActivity))
+            finish()
+        }
+    }
+
+    private fun createInput(name: String): Uri? {
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }
+        return contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.also { uri ->
+            contentResolver.openOutputStream(uri)?.use { it.write("input".encodeToByteArray()) }
+        }
+    }
+
+    private companion object {
+        const val KIND = "kind"
+        const val SECONDS = "seconds"
+        const val COUNT = "count"
+        const val INPUT = "input"
+        const val NAME = "name"
+    }
+}

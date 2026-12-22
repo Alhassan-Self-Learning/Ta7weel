@@ -32,7 +32,9 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/designsystem/src/debug/`: the component gallery. A new component goes in its `specimens` list, which also gives it screenshots and an accessibility check.
 - `core/database/schemas/`: one file per database version, written by the build. Changing a table means a new version, a migration and its schema file.
 - `core/files/src/androidTest/`: emulator tests for saving files. Robolectric has no media provider, so changes to `Publisher` are only proven there.
-- `:testing`: `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
+- `core/jobs/`: `JobTransitions.kt` is the table of allowed state changes. `background/AndroidHosts.kt` picks what runs a queue. An engine plugs in as a `JobWork`.
+- `.github/scripts/job_drills.py`: the six failure drills with the real app. CI runs them on each emulator after the emulator tests.
+- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.ta7weel.feature.activity.R as ActivityR
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
@@ -25,6 +26,9 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     val setUp = VariantRule(variant, window)
 
     @get:Rule(order = 1)
+    val history = HistoryRule(arabic = variant.isRtl)
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -39,7 +43,9 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     @Test
     fun activity() {
         click(R.string.nav_activity)
-        if (window != WindowSize.Phone) compose.onNodeWithText("IMG_2041.HEIC").choose()
+        // The notice comes last, from the state of the phone and the list together.
+        compose.awaitText(compose.activity.getString(ActivityR.string.activity_ask_notifications))
+        if (window != WindowSize.Phone) compose.awaitText("IMG_2041.HEIC").choose()
         capture("activity")
     }
 

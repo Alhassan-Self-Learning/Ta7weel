@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.FolderProblem
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -80,7 +81,7 @@ internal class PickedFolder(private val resolver: ContentResolver) {
                 }
             }
             unfinished = null
-            return PublishedFile(document, nameOf(document) ?: name, file.length())
+            return PublishedFile(document, nameOf(document) ?: name, file.length(), nameOf(root))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -160,7 +161,7 @@ internal class PickedFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun delete(document: Uri) {
+    fun delete(document: Uri) {
         try {
             DocumentsContract.deleteDocument(resolver, document)
         } catch (_: FileNotFoundException) {

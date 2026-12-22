@@ -1,9 +1,10 @@
 package com.ta7weel.core.designsystem
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -32,7 +33,7 @@ class ReadingDirectionTest(private val variant: ScreenVariant) {
     fun capsuleStartsWithTheSourceAndPointsForward() {
         compose.setContent { Ta7weelTheme { FormatCapsule("HEIC", "JPEG") } }
         val description = if (variant.isRtl) "من HEIC إلى JPEG" else "HEIC to JPEG"
-        val image = compose.onNodeWithContentDescription(description).captureToImage().asAndroidBitmap()
+        val image = compose.onNodeWithContentDescription(description).drawToBitmap()
 
         assertTrue("The source is copper", image.isCopper(image.fromStart(6), image.height / 2))
         assertTrue("The target is green", !image.isCopper(image.fromStart(image.width - 6), image.height / 2))
@@ -44,7 +45,7 @@ class ReadingDirectionTest(private val variant: ScreenVariant) {
     @Test
     fun progressGrowsFromTheStart() {
         compose.setContent { Ta7weelTheme { ConversionProgress(50) } }
-        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        val image = compose.onRoot().drawToBitmap()
         assertTrue("Finished part is green", !image.isCopper(image.fromStart(image.width / 4), 10))
         assertTrue("Remaining part is copper", image.isCopper(image.fromStart(image.width * 3 / 4), 10))
     }
@@ -62,4 +63,17 @@ class ReadingDirectionTest(private val variant: ScreenVariant) {
         @Parameters(name = "{0}")
         fun parameters() = ScreenVariant.oneTheme.map { arrayOf<Any>(it) }
     }
+}
+
+/**
+ * What the component draws. `captureToImage` copies the window, which another thread draws, and on a busy
+ * computer it can copy the window while that is still empty.
+ */
+private fun SemanticsNodeInteraction.drawToBitmap(): Bitmap {
+    val node = fetchSemanticsNode()
+    val view = (node.root as ViewRootForTest).view
+    val bounds = node.boundsInRoot
+    val image = Bitmap.createBitmap(bounds.width.toInt(), bounds.height.toInt(), Bitmap.Config.ARGB_8888)
+    view.draw(Canvas(image).apply { translate(-bounds.left, -bounds.top) })
+    return image
 }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Names of the notification groups in Android's settings. -->
+    <string name="jobs_channel_progress">Progress</string>
+    <string name="jobs_channel_results">Results</string>
+    <string name="jobs_notice_starting">Getting ready</string>
+    <string name="jobs_notice_working">Working</string>
+    <string name="jobs_notice_saving">Checking and saving</string>
+    <string name="jobs_notice_too_hot">Waiting for the phone to cool down</string>
+    <string name="jobs_notice_wifi">Waiting for Wi-Fi</string>
+    <string name="jobs_notice_connection">Waiting for a connection</string>
+    <string name="jobs_notice_retry">Trying again soon</string>
+    <string name="jobs_notice_cancel">Cancel</string>
+    <string name="jobs_notice_cancel_all">Cancel all</string>
+    <!-- After the job that is shown. %1$s is a number. -->
+    <plurals name="jobs_notice_more">
+        <item quantity="one">%1$s more</item>
+        <item quantity="other">%1$s more</item>
+    </plurals>
+    <!-- How a group of tasks ended. %1$s is a number. -->
+    <plurals name="jobs_notice_done">
+        <item quantity="one">%1$s finished</item>
+        <item quantity="other">%1$s finished</item>
+    </plurals>
+    <plurals name="jobs_notice_failed">
+        <item quantity="one">%1$s failed</item>
+        <item quantity="other">%1$s failed</item>
+    </plurals>
+    <plurals name="jobs_notice_paused">
+        <item quantity="one">%1$s needs you</item>
+        <item quantity="other">%1$s need you</item>
+    </plurals>
+    <!-- Joins two of the lines above, such as "2 finished, 1 failed". -->
+    <string name="jobs_notice_join">%1$s, %2$s</string>
+    <string name="jobs_notice_limit_title">Open Ta7weel to continue</string>
+    <string name="jobs_notice_limit_body">Android limits background work to six hours a day. Your tasks are paused, and nothing is lost.</string>
+</resources>

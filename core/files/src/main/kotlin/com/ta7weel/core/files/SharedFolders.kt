@@ -31,7 +31,7 @@ internal class SharedFolders(private val resolver: ContentResolver, private val 
             if (resolver.update(uri, ready, null, null) != 1) throw IOException("The new file has disappeared")
             complete = true
             correctType(uri, format)
-            return PublishedFile(uri, finalName(uri) ?: name, file.length())
+            return PublishedFile(uri, finalName(uri) ?: name, file.length(), target.path.removeSuffix("/"))
         } catch (e: IOException) {
             throw cannotSave(file, e)
         } catch (e: RuntimeException) {
@@ -115,11 +115,11 @@ internal class SharedFolders(private val resolver: ContentResolver, private val 
         null
     }
 
-    private fun deleteQuietly(uri: Uri) {
+    fun deleteQuietly(uri: Uri) {
         try {
             resolver.delete(uri, null, null)
         } catch (_: RuntimeException) {
-            // It stays hidden, and removeUnfinished tries again at the next start.
+            // An unfinished one stays hidden, and removeUnfinished tries again at the next start.
         }
     }
 

@@ -51,7 +51,9 @@ class MigrationTest {
         }
 
         val database = HistoryDatabase.open(context)
-        assertEquals("a.heic", database.jobs().find("j")?.inputName)
+        val job = checkNotNull(database.jobs().find("j"))
+        assertEquals("a.heic", job.inputName)
+        assertEquals(false to 0, job.anyNetwork to job.interruptions)
         assertEquals("a.jpg", database.outputs().observeAll().first().single().name)
         database.close()
     }

@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * There is no fixed limit on size, because a long video can need many gigabytes. The limit is what the phone
  * has free, less [RESERVE_BYTES], so that Ta7weel never fills the phone.
  */
-class StagingArea internal constructor(
+class StagingArea(
     private val root: File,
     private val usableSpace: () -> Long,
     private val now: () -> Long,
@@ -49,6 +49,9 @@ class StagingArea internal constructor(
         }
         return StagingFolder(folder)
     }
+
+    /** True when a job has left something here, such as the first half of its work. */
+    fun hasFiles(jobId: String): Boolean = folderFile(jobId).walkBottomUp().any { it.isFile }
 
     /** Call when a job ends, however it ended. */
     fun delete(jobId: String) {

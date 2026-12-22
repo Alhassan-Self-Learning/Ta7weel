@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.SearchText
@@ -67,6 +68,35 @@ class HistoryDatabaseTest {
         )
         assertEquals(1, jobs.changeState("a", JobState.Running, JobState.Failed, ErrorCode.DamagedFile))
         assertEquals(ErrorCode.DamagedFile, jobs.find("a")?.errorCode)
+    }
+
+    @Test
+    fun aChangeKeepsWhatItIsNotTold() = runBlocking {
+        jobs.insert(listOf(job("a").copy(attempt = 2, interruptions = 1)))
+        jobs.changeState("a", JobState.Queued, JobState.Running, startedAt = 7)
+        jobs.changeState("a", JobState.Running, JobState.Waiting, ErrorCode.NoConnection, retryAt = 9, attempt = 3)
+        val waiting = checkNotNull(jobs.find("a"))
+        assertEquals(listOf(3, 1), listOf(waiting.attempt, waiting.interruptions))
+        assertEquals(listOf<Long?>(7, 9, null), listOf(waiting.startedAt, waiting.retryAt, waiting.finishedAt))
+        jobs.changeState("a", JobState.Waiting, JobState.Queued)
+        assertNull("The old reason must not stay", jobs.find("a")?.errorCode)
+        assertNull(jobs.find("a")?.retryAt)
+    }
+
+    @Test
+    fun unfinishedJobsComeInTheOrderTheyRun() = runBlocking {
+        jobs.insert(
+            listOf(
+                job("late", created = 2),
+                job("early", created = 1),
+                job("urgent", created = 3).copy(priority = 1),
+                job("done").copy(state = JobState.Done),
+                job("failed").copy(state = JobState.Failed),
+                job("cancelled").copy(state = JobState.Cancelled),
+                job("paused", created = 4).copy(state = JobState.Paused)
+            )
+        )
+        assertEquals(listOf("urgent", "early", "late", "paused"), jobs.findUnfinished().map { it.id })
     }
 
     @Test
@@ -145,8 +175,9 @@ class HistoryDatabaseTest {
         )
         assertEquals(
             "NoConnection WaitingForWifi LinkExpired SignInNeeded RestrictedPlatform ProtectedStream NotEnoughSpace " +
-                "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown",
+                "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown TooHot TimeLimit",
             ErrorCode.entries.joinToString(" ")
         )
+        assertEquals("AccessLost NotFound ReadOnly Full CannotWrite", FolderProblem.entries.joinToString(" "))
     }
 }

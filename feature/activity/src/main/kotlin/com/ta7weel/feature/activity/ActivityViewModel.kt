@@ -1,0 +1,108 @@
+package com.ta7weel.feature.activity
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.edit
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.jobs.JobSystem
+import com.ta7weel.core.jobs.NetworkState
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.JobState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the job system knows, before it is put into words. */
+internal sealed interface JobList {
+    data object Loading : JobList
+
+    data object Failed : JobList
+
+    data class Loaded(val jobs: List<JobSnapshot>) : JobList
+}
+
+@HiltViewModel
+internal class ActivityViewModel @Inject constructor(
+    private val jobs: JobSystem,
+    @param:ApplicationContext private val context: Context
+) : ViewModel() {
+    // In a file that is never backed up, because the answer belongs to this phone.
+    private val preferences = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
+    private val attempts = MutableStateFlow(0)
+    private val askForNotifications = MutableStateFlow(mayAsk())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val list: StateFlow<JobList> = attempts
+        .flatMapLatest {
+            jobs.jobs.map<List<JobSnapshot>, JobList> { JobList.Loaded(it) }.catch { emit(JobList.Failed) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAY_MILLIS), JobList.Loading)
+
+    val notices: StateFlow<List<ActivityNotice>> = combine(
+        list,
+        jobs.conditions,
+        jobs.needsBackgroundHelp,
+        askForNotifications
+    ) { list, conditions, stopped, ask ->
+        val live = (list as? JobList.Loaded)?.jobs.orEmpty().map { it.job }.filter { it.state in liveStates }
+        buildList {
+            if (ask && live.isNotEmpty()) add(ActivityNotice.AskForNotifications)
+            if (stopped) add(ActivityNotice.StoppedByPhone)
+            if (conditions.network == NetworkState.None && live.any { it.kind == JobKind.Download }) {
+                add(ActivityNotice.Offline)
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAY_MILLIS), emptyList())
+
+    /** True when the phone stopped a job before. The strongest setting is only worth suggesting then. */
+    val hasBeenStopped: Boolean get() = jobs.hasBeenStopped
+
+    fun reload() = attempts.update { it + 1 }
+
+    /** Called after the user said yes, no or not now. The question does not come back. */
+    fun notificationsAnswered() {
+        preferences.edit { putBoolean(ASKED, true) }
+        askForNotifications.value = false
+    }
+
+    fun helpSeen() = jobs.backgroundHelpSeen()
+
+    /** Share and Help belong to the screen, and never get here. */
+    fun act(id: String, action: JobAction) {
+        viewModelScope.launch {
+            when (action) {
+                JobAction.Cancel -> jobs.cancel(id)
+                JobAction.Pause -> jobs.pause(id)
+                JobAction.Resume -> jobs.resume(id)
+                JobAction.Retry -> jobs.retry(id)
+                JobAction.UseMobileData -> jobs.useAnyNetwork(id)
+                JobAction.Share, JobAction.Help -> Unit
+            }
+        }
+    }
+
+    private fun mayAsk(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !preferences.getBoolean(ASKED, false) &&
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    private companion object {
+        const val ASKED = "asked_for_notifications"
+        const val STAY_MILLIS = 5_000L
+        val liveStates = setOf(JobState.Queued, JobState.Waiting, JobState.Running, JobState.Verifying)
+    }
+}

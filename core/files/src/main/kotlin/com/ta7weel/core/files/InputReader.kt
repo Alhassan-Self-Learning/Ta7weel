@@ -47,6 +47,17 @@ class InputReader(context: Context, private val io: CoroutineDispatcher = Dispat
         )
     }
 
+    /** False when the file is gone or its permission has ended. A long job asks before it starts again. */
+    suspend fun canRead(uri: Uri): Boolean = withContext(io) {
+        try {
+            refuseUnsafe(uri)
+            openStream(uri).close()
+            true
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     /** Another app could name one of Ta7weel's private files, to have it converted and saved in public. */
     private fun refuseUnsafe(uri: Uri) {
         val authority = uri.authority.orEmpty().substringAfterLast('@')

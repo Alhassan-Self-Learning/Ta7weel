@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The capsule of the app icon, at the size of the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:autoMirrored="true"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.367"
+        android:scaleY="0.367"
+        android:translateX="-7.8"
+        android:translateY="-7.8">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,39H39a15,15 0,0 0,0 30H50L58,54z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M55.5,39H69a15,15 0,0 1,0 30H55.5L63.5,54z" />
+    </group>
+</vector>

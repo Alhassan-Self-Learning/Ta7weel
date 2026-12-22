@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="test_jobs_title">Test tasks</string>
+    <string name="test_jobs_body">These tasks only count, and save a small text file. They show how Ta7weel works in the background.</string>
+    <string name="test_jobs_batch">Test tasks</string>
+    <string name="test_jobs_kind">Behaves like</string>
+    <string name="test_jobs_conversion">A conversion</string>
+    <string name="test_jobs_download">A download</string>
+    <string name="test_jobs_length">Length</string>
+    <plurals name="test_jobs_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <string name="test_jobs_custom">Minutes</string>
+    <string name="test_jobs_count">How many</string>
+    <string name="test_jobs_ending">Ending</string>
+    <string name="test_jobs_ending_good">Finishes</string>
+    <string name="test_jobs_ending_fails">Fails halfway</string>
+    <string name="test_jobs_ending_reconnects">Loses the connection twice</string>
+    <string name="test_jobs_start">Start</string>
+</resources>
