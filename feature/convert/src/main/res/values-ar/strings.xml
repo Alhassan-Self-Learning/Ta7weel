@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="convert_title">تحويل</string>
+    <string name="convert_choose_title">اختيار ملفات</string>
+    <string name="convert_choose_body">صور وفيديو وصوت ومستندات</string>
+    <string name="convert_link_label">رابط ملف</string>
+    <string name="convert_paste">لصق</string>
+    <string name="convert_offline">أنت غير متصل بالإنترنت. التحويل يعمل كالمعتاد، أما الروابط فتحتاج إلى اتصال.</string>
+    <string name="convert_recent">إعدادات استخدمتها مؤخرًا</string>
+    <string name="convert_recent_empty">تظهر هنا آخر عمليات التحويل لتكررها بلمسة واحدة.</string>
+    <string name="convert_error_title">تعذّر فتح إعداداتك المحفوظة</string>
+    <string name="convert_error_body">ما زال بإمكانك اختيار الملفات وتحويلها.</string>
+    <string name="convert_retry">إعادة المحاولة</string>
+    <string name="convert_to">التحويل إلى</string>
+    <string name="convert_quality">الجودة</string>
+    <string name="convert_quality_high">عالية</string>
+    <string name="convert_quality_balanced">متوازنة</string>
+    <string name="convert_quality_small">أصغر حجم</string>
+    <string name="convert_location">سيُزال الموقع الجغرافي من الصور</string>
+    <string name="convert_action">تحويل</string>
+    <plurals name="convert_photos">
+        <item quantity="zero">لا صور</item>
+        <item quantity="one">صورة واحدة</item>
+        <item quantity="two">صورتان</item>
+        <item quantity="few">%1$s صور</item>
+        <item quantity="many">%1$s صورة</item>
+        <item quantity="other">%1$s صورة</item>
+    </plurals>
+    <string name="convert_sample_from">%1$s، من معرض الصور</string>
+    <string name="convert_sample_video">فيديو بحجم مناسب لواتساب</string>
+    <string name="convert_sample_voice">رسالة صوتية إلى MP3</string>
+    <string name="convert_sample_pages">صور في ملف PDF واحد</string>
+</resources>

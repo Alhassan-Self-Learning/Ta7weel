@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder until Stage 1 draws the real icon: a capsule that is half copper, half verdigris. -->
+<!-- The format capsule: copper points at the green it becomes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
+    android:autoMirrored="true"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#B8693B"
-        android:pathData="M52,42H42a12,12 0,0 0,0 24H52z" />
-    <path
-        android:fillColor="#2F8F7A"
-        android:pathData="M56,42H66a12,12 0,0 1,0 24H56z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9"
+        android:scaleY="0.9">
+        <path
+            android:fillColor="#E9A27A"
+            android:pathData="M50,39H39a15,15 0,0 0,0 30H50L58,54z" />
+        <path
+            android:fillColor="#6FD0B8"
+            android:pathData="M55.5,39H69a15,15 0,0 1,0 30H55.5L63.5,54z" />
+    </group>
 </vector>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">المكتبة</string>
+    <string name="library_detail_title">الملف</string>
+    <string name="library_all">الكل</string>
+    <string name="library_photos">الصور</string>
+    <string name="library_videos">الفيديو</string>
+    <string name="library_audio">الصوت</string>
+    <string name="library_documents">المستندات</string>
+    <string name="library_today">اليوم</string>
+    <string name="library_this_week">هذا الأسبوع</string>
+    <string name="library_missing">نُقل أو حُذف</string>
+    <string name="library_empty_title">لا توجد ملفات بعد</string>
+    <string name="library_empty_body">يُحفظ هنا كل ما تحوّله أو تنزّله، مرتبًا حسب التاريخ.</string>
+    <string name="library_choose">اختيار ملفات</string>
+    <string name="library_none_title">لا توجد ملفات من هذا النوع</string>
+    <string name="library_none_body">اختر نوعًا آخر من الأعلى لترى بقية ملفاتك.</string>
+    <string name="library_error_title">تعذّر فتح المكتبة</string>
+    <string name="library_error_body">ملفاتك ما زالت في مجلداتها. أعد المحاولة.</string>
+    <string name="library_retry">إعادة المحاولة</string>
+    <string name="library_open">فتح</string>
+    <string name="library_share">مشاركة</string>
+    <string name="library_convert_again">تحويل مرة أخرى</string>
+    <string name="library_delete">حذف</string>
+    <string name="library_size_length">%1$s، %2$s</string>
+    <string name="library_fact_size">الحجم</string>
+    <string name="library_fact_length">المدة</string>
+    <string name="library_fact_folder">المجلد</string>
+    <string name="library_sample_contract">العقد النهائي.pdf</string>
+    <string name="library_sample_voice">رسالة صوتية.mp3</string>
+</resources>

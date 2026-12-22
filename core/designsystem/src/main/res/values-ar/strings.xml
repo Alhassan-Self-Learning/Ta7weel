@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_capsule">من %1$s إلى %2$s</string>
+    <string name="ds_capsule_done">تم التحويل من %1$s إلى %2$s</string>
+    <string name="ds_progress_spoken">اكتمل %1$s</string>
+    <string name="ds_loading">جارٍ التحميل</string>
+    <string name="ds_back">رجوع</string>
+    <string name="ds_sheet_handle">إغلاق</string>
+</resources>

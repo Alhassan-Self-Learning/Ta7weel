@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_title">Activity</string>
+    <string name="activity_detail_title">Details</string>
+    <string name="activity_live">In progress</string>
+    <string name="activity_finished">Finished</string>
+    <string name="activity_offline">You are offline. Downloads continue when the connection returns.</string>
+    <string name="activity_empty_title">Nothing is running</string>
+    <string name="activity_empty_body">Choose files, or share them to Ta7weel from another app. Their progress appears here.</string>
+    <string name="activity_choose">Choose files</string>
+    <string name="activity_error_title">The list could not be opened</string>
+    <string name="activity_error_body">Your files are safe. Try again, or restart Ta7weel.</string>
+    <string name="activity_retry">Try again</string>
+    <string name="activity_cancel">Cancel</string>
+    <string name="activity_share">Share</string>
+    <string name="activity_use_mobile_data">Use mobile data</string>
+    <string name="activity_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="activity_failed_damaged">The file ends early or is damaged</string>
+    <string name="activity_done">Done</string>
+    <!-- %1$s is a percentage. -->
+    <string name="activity_done_smaller">Done, %1$s smaller</string>
+    <string name="activity_fact_original">Original size</string>
+    <string name="activity_fact_result">New size</string>
+    <string name="activity_fact_folder">Folder</string>
+    <string name="activity_sample_link">Link</string>
+    <string name="activity_sample_lecture">Lecture 4.mkv</string>
+    <string name="activity_sample_voice">Voice note.ogg</string>
+    <string name="activity_sample_time_left">Less than a minute left</string>
+</resources>

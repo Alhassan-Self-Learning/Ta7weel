@@ -4,4 +4,7 @@ plugins {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:settings"))
+
+    testImplementation(project(":testing"))
 }

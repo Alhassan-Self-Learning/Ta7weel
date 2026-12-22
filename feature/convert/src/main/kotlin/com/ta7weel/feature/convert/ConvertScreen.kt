@@ -1,0 +1,140 @@
+package com.ta7weel.feature.convert
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
+import com.ta7weel.core.designsystem.R as DesignR
+import com.ta7weel.core.designsystem.component.ErrorState
+import com.ta7weel.core.designsystem.component.FormatCapsule
+import com.ta7weel.core.designsystem.component.LoadingState
+import com.ta7weel.core.designsystem.component.Notice
+import com.ta7weel.core.designsystem.component.ScreenLayout
+import com.ta7weel.core.designsystem.component.SectionTitle
+import com.ta7weel.core.designsystem.component.SourcePanel
+import com.ta7weel.core.designsystem.theme.Sizes
+import com.ta7weel.core.designsystem.theme.Spacing
+
+/** The home screen: choose files, paste a link, or repeat a recent conversion. */
+@Composable
+fun ConvertScreen(
+    state: ConvertUiState,
+    offline: Boolean,
+    onChooseFiles: () -> Unit,
+    onPaste: () -> Unit,
+    onPreset: (PresetUi) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    ScreenLayout(stringResource(R.string.convert_title), modifier, actions = actions) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = Sizes.readableWidth)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screen)
+                .padding(top = Spacing.s, bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+        ) {
+            SourcePanel(
+                title = stringResource(R.string.convert_choose_title),
+                supporting = stringResource(R.string.convert_choose_body),
+                icon = DesignR.drawable.ic_add_file,
+                onClick = onChooseFiles
+            )
+            LinkField(offline, onPaste)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                when (state) {
+                    ConvertUiState.Loading -> {
+                        SectionTitle(stringResource(R.string.convert_recent))
+                        LoadingState(rows = 3)
+                    }
+
+                    ConvertUiState.Failed -> ErrorState(
+                        title = stringResource(R.string.convert_error_title),
+                        body = stringResource(R.string.convert_error_body),
+                        actionLabel = stringResource(R.string.convert_retry),
+                        onAction = onRetry
+                    )
+
+                    is ConvertUiState.Ready -> {
+                        SectionTitle(stringResource(R.string.convert_recent))
+                        if (state.presets.isEmpty()) {
+                            Text(
+                                stringResource(R.string.convert_recent_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        state.presets.forEach { preset -> PresetRow(preset, onClick = { onPreset(preset) }) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkField(offline: Boolean, onPaste: () -> Unit) {
+    var link by rememberSaveable { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinedTextField(
+            value = link,
+            onValueChange = { link = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.convert_link_label)) },
+            leadingIcon = { Icon(painterResource(DesignR.drawable.ic_link), contentDescription = null) },
+            trailingIcon = {
+                TextButton(onPaste, Modifier.padding(end = Spacing.xs).heightIn(min = Sizes.touch)) {
+                    Text(stringResource(R.string.convert_paste), style = MaterialTheme.typography.labelLarge)
+                }
+            },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            // An address is written left to right, also in Arabic.
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+        )
+        if (offline) Notice(stringResource(R.string.convert_offline), DesignR.drawable.ic_offline)
+    }
+}
+
+@Composable
+private fun PresetRow(preset: PresetUi, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = Color.Transparent) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.mainButton).padding(vertical = Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(preset.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            FormatCapsule(preset.source, preset.target)
+        }
+    }
+}

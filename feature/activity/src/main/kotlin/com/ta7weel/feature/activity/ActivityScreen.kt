@@ -1,0 +1,119 @@
+package com.ta7weel.feature.activity
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.ta7weel.core.designsystem.R as DesignR
+import com.ta7weel.core.designsystem.component.EmptyState
+import com.ta7weel.core.designsystem.component.ErrorState
+import com.ta7weel.core.designsystem.component.JobRow
+import com.ta7weel.core.designsystem.component.LoadingState
+import com.ta7weel.core.designsystem.component.Notice
+import com.ta7weel.core.designsystem.component.RowAction
+import com.ta7weel.core.designsystem.component.ScreenLayout
+import com.ta7weel.core.designsystem.component.SectionTitle
+import com.ta7weel.core.designsystem.theme.Spacing
+
+/** Everything that is running, waiting or finished. */
+@Composable
+fun ActivityScreen(
+    state: ActivityUiState,
+    offline: Boolean,
+    onJob: (String) -> Unit,
+    onAction: (String, JobAction) -> Unit,
+    onChooseFiles: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectedJob: String? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    ScreenLayout(stringResource(R.string.activity_title), modifier, actions = actions) {
+        when {
+            state is ActivityUiState.Loading -> LoadingState(Modifier.padding(Spacing.s))
+
+            state is ActivityUiState.Failed -> ErrorState(
+                title = stringResource(R.string.activity_error_title),
+                body = stringResource(R.string.activity_error_body),
+                actionLabel = stringResource(R.string.activity_retry),
+                onAction = onRetry
+            )
+
+            state is ActivityUiState.Ready && state.live.isEmpty() && state.finished.isEmpty() -> EmptyState(
+                title = stringResource(R.string.activity_empty_title),
+                body = stringResource(R.string.activity_empty_body),
+                actionLabel = stringResource(R.string.activity_choose),
+                onAction = onChooseFiles
+            )
+
+            state is ActivityUiState.Ready -> LazyColumn(
+                contentPadding = PaddingValues(start = Spacing.s, end = Spacing.s, bottom = Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s)
+            ) {
+                if (offline) {
+                    item(key = "offline") {
+                        Notice(
+                            stringResource(R.string.activity_offline),
+                            DesignR.drawable.ic_offline,
+                            Modifier.padding(horizontal = Spacing.s)
+                        )
+                    }
+                }
+                jobs(R.string.activity_live, state.live, selectedJob, onJob, onAction)
+                jobs(R.string.activity_finished, state.finished, selectedJob, onJob, onAction)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.jobs(
+    title: Int,
+    jobs: List<JobUi>,
+    selected: String?,
+    onJob: (String) -> Unit,
+    onAction: (String, JobAction) -> Unit
+) {
+    if (jobs.isEmpty()) return
+    item(key = title) {
+        SectionTitle(
+            stringResource(title),
+            Modifier.padding(start = Spacing.m, end = Spacing.m, top = Spacing.m).padding(bottom = 2.dp)
+        )
+    }
+    items(jobs, key = { it.id }) { job ->
+        JobRow(
+            title = job.title,
+            source = job.source,
+            target = job.target,
+            status = job.status,
+            onClick = { onJob(job.id) },
+            selected = job.id == selected,
+            action = job.action?.let { action ->
+                RowAction(stringResource(action.label), action.icon) { onAction(job.id, action) }
+            }
+        )
+    }
+}
+
+internal val JobAction.label: Int
+    get() = when (this) {
+        JobAction.Cancel -> R.string.activity_cancel
+        JobAction.UseMobileData -> R.string.activity_use_mobile_data
+        JobAction.Share -> R.string.activity_share
+        JobAction.Retry -> R.string.activity_retry
+    }
+
+/** Short, familiar actions are icons. The others need their words. */
+internal val JobAction.icon: Int?
+    get() = when (this) {
+        JobAction.Cancel -> DesignR.drawable.ic_close
+        JobAction.Share -> DesignR.drawable.ic_share
+        JobAction.UseMobileData, JobAction.Retry -> null
+    }

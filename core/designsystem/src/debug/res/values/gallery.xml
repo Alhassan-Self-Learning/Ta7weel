@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_gallery_title">Component gallery</string>
+    <string name="ds_gallery_dark">Dark</string>
+    <string name="ds_gallery_large" formatted="false">200% text</string>
+    <string name="ds_sample_empty_title">No files yet</string>
+    <string name="ds_sample_empty_body">Files you convert or download appear here.</string>
+    <string name="ds_sample_choose">Choose files</string>
+    <string name="ds_sample_choose_body">Photos, video, audio and documents</string>
+    <string name="ds_sample_error_title">The file ends early or is damaged</string>
+    <string name="ds_sample_error_body">Your original file is still where it was.</string>
+    <string name="ds_sample_retry">Try again</string>
+    <string name="ds_sample_offline">You are offline. Converting still works.</string>
+    <string name="ds_sample_link">Link</string>
+    <string name="ds_sample_lecture">Lecture 4.mkv</string>
+    <string name="ds_sample_cancel">Cancel</string>
+    <string name="ds_sample_time_left">Less than a minute left</string>
+    <string name="ds_sample_reading">Reading the file</string>
+    <string name="ds_sample_waiting">Waiting for Wi-Fi</string>
+    <string name="ds_sample_use_data">Use mobile data</string>
+    <string name="ds_sample_paused">Paused</string>
+    <string name="ds_sample_resume">Resume</string>
+    <string name="ds_sample_smaller">Done, %1$s smaller</string>
+    <string name="ds_sample_share">Share</string>
+    <string name="ds_sample_cancelled">Cancelled</string>
+    <string name="ds_sample_contract">Contract merged.pdf</string>
+    <string name="ds_sample_missing">Moved or deleted</string>
+    <string name="ds_sample_high_quality">High quality</string>
+    <string name="ds_sample_convert">Convert</string>
+    <string name="ds_sample_fact_size">Size</string>
+    <string name="ds_sample_fact_folder">Saved in</string>
+    <string name="ds_sample_type">Change one form into another</string>
+</resources>
