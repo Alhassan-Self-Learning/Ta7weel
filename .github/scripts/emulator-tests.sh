@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the emulator tests, and fails if none ran.
 #
-# On a small CI machine, Android 17 can restart its system processes while Gradle is busy. The app
-# then cannot be installed, and Gradle passes without running a test. Only that case is tried again.
+# If Android restarts its system processes, the app cannot be installed for a while, and Gradle then
+# passes without running a test. Only that case is tried again.
 # A test that runs and fails is never repeated.
 set -euo pipefail
 
