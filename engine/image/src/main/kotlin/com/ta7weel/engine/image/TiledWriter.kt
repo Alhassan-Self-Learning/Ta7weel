@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
  *
  * Both formats are single frames of a video codec in a file of their own. AndroidX has a writer for them too, but it
  * keeps three more copies of the picture in memory, or loads all of it into the graphics chip, which has a limit of
- * its own. Here only one tile is open besides the picture. The settings for the encoder are the same.
+ * its own. Here only one tile is open besides the picture. The settings for the encoder are nearly the same.
  */
 internal class TiledWriter private constructor(
     private val codecType: String,
@@ -157,7 +157,7 @@ internal class TiledWriter private constructor(
             val index = codec.dequeueInputBuffer(0)
             if (index < 0) return
             movedAt = System.nanoTime()
-            val time = FIRST_FRAME_MICROS + sent * 1_000_000L / grid.tiles
+            val time = FIRST_FRAME_MICROS + sent * 1_000_000L / TILES_PER_SECOND
             if (sent < grid.tiles) {
                 pixels.load(picture, sent % grid.columns * grid.tileWidth, sent / grid.columns * grid.tileHeight)
                 pixels.copyTo(checkNotNull(codec.getInputImage(index)))
@@ -172,7 +172,7 @@ internal class TiledWriter private constructor(
         private fun codecFormat() = MediaFormat.createVideoFormat(codecType, grid.tileWidth, grid.tileHeight).apply {
             // Every tile is a picture of its own.
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 0)
-            setInteger(MediaFormat.KEY_FRAME_RATE, grid.tiles)
+            setInteger(MediaFormat.KEY_FRAME_RATE, TILES_PER_SECOND)
             setInteger(MediaFormat.KEY_OPERATING_RATE, if (grid.tiles > 1) 120 else 30)
             setInteger(MediaFormat.KEY_COLOR_FORMAT, CodecCapabilities.COLOR_FormatYUV420Flexible)
             setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT601_NTSC)
@@ -192,11 +192,8 @@ internal class TiledWriter private constructor(
                     MediaFormat.KEY_BITRATE_MODE,
                     if (constant) EncoderCapabilities.BITRATE_MODE_CBR else EncoderCapabilities.BITRATE_MODE_VBR
                 )
-                val bits = picture.width.toDouble() * picture.height * MOST_BITS_PER_PIXEL * quality / 100
-                setInteger(
-                    MediaFormat.KEY_BIT_RATE,
-                    video.bitrateRange.clamp(bits.coerceAtMost(Int.MAX_VALUE.toDouble()).toInt())
-                )
+                val bits = grid.tileWidth * grid.tileHeight * MOST_BITS_PER_PIXEL * quality / 100 * TILES_PER_SECOND
+                setInteger(MediaFormat.KEY_BIT_RATE, video.bitrateRange.clamp(bits.toInt()))
             }
         }
 
@@ -239,6 +236,13 @@ internal class TiledWriter private constructor(
 
         /** What the formats allow and AndroidX uses. */
         const val TILE = 512
+
+        /**
+         * Only a number for the encoder, which works as fast as it can. AndroidX passes the number of tiles, and the
+         * encoder of Android 14 refuses to start with the 192 of a large photo. With the same number for every size,
+         * what [PhoneCheck] finds out with a small picture also counts for a large one.
+         */
+        private const val TILES_PER_SECOND = 30
         private const val FIRST_FRAME_MICROS = 132L
         private const val WAIT_MICROS = 10_000L
         private const val STUCK_NANOS = 10_000_000_000L

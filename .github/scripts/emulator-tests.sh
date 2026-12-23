@@ -32,7 +32,8 @@ show_failures() {
   echo '::endgroup::'
   echo '::group::What the app and the codecs logged'
   grep -rhaE 'Ta7weel(Timing|Images)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif)' \
-    app/build/outputs engine/image/build/outputs --include='*.txt' 2> /dev/null | cut -c1-400 | sort -u | tail -300 || true
+    app/build/outputs engine/image/build/outputs --include='*.txt' 2> /dev/null |
+    grep -v 'Stop() called but track is not started' | cut -c1-400 | sort -u | tail -300 || true
   echo '::endgroup::'
 }
 
