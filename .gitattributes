@@ -12,3 +12,10 @@
 *.avif binary
 *.gif binary
 *.bmp binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.odt binary
+*.ods binary
+# Their lines end the way Excel ends them.
+engine/office/src/test/expected/*.csv -text

@@ -87,6 +87,7 @@ internal fun ConvertOptions(
     ) {
         if (files.note != null) Notice(files.note, DesignR.drawable.ic_document)
         if (choices.moving) Notice(stringResource(R.string.convert_moving), DesignR.drawable.ic_image)
+        choices.textOnly?.let { Notice(stringResource(it), DesignR.drawable.ic_document) }
         FormatCapsule(files.source, selection.target.label, size = CapsuleSize.Large)
         Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
             actions.onChoose(selection.copy(target = it))

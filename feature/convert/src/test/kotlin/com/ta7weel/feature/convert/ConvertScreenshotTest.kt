@@ -97,6 +97,12 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
         Merge("convert_pdf_merge", content = { Sheet(pdfs, merge) }),
         PdfToPictures("convert_pdf_pictures", content = { Sheet(pdfs.take(1), pdfToPictures) }),
         TextToPdf("convert_pdf_text", content = { Sheet(listOf(file("ملاحظات.txt", FileFormat.Txt)), textToPdf) }),
+        OfficeText("convert_office_text", content = {
+            Sheet(listOf(file("تقرير الميناء.docx", FileFormat.Docx)), officeText)
+        }),
+        OfficeTable("convert_office_table", content = {
+            Sheet(listOf(file("Sales 2026.xlsx", FileFormat.Xlsx)), officeTable)
+        }),
         Locked("convert_pdf_locked", content = { Sheet(pdfs, pdfChoices(locked(wrong = false))) }),
         WrongPassword("convert_pdf_wrong", content = { Sheet(pdfs, pdfChoices(locked(wrong = true))) }),
         Restricted("convert_pdf_restricted", content = {
@@ -259,6 +265,16 @@ private val textToPdf = Choices.Ready(
     targets = listOf(FileFormat.Pdf),
     selection = Selection(FileFormat.Pdf, ConversionOptions()),
     sources = listOf(FileFormat.Txt)
+)
+private val officeText = Choices.Ready(
+    targets = listOf(FileFormat.Txt, FileFormat.Html),
+    selection = Selection(FileFormat.Txt, ConversionOptions()),
+    sources = listOf(FileFormat.Docx)
+)
+private val officeTable = Choices.Ready(
+    targets = listOf(FileFormat.Csv),
+    selection = Selection(FileFormat.Csv, ConversionOptions()),
+    sources = listOf(FileFormat.Xlsx)
 )
 private val arranged = PageList.of(List(7) { PagePick(0, it) })
     .toggle(4).startFileAtSelected().selectAll(false)

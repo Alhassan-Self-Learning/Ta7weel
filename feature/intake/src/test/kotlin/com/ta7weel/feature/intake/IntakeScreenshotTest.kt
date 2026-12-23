@@ -27,6 +27,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
         FirstLink("link_first", IntakeState.Download(link("https://files.example.org/lecture.mp3"), null)),
         HttpLink("link_http", IntakeState.Download(link("http://files.example.org/lecture.mp3"), null)),
         LinkToConvert("link_convert", IntakeState.Download(link("https://files.example.org/IMG_2041.heic"), null)),
+        LinkToText("link_text_only", IntakeState.Download(link("https://files.example.org/report.docx"), null)),
         SwitchedOff("switched_off", IntakeState.SwitchedOff(archive)),
         Unreadable("unreadable", IntakeState.Refused(IntakeProblem.UnreadableFiles, 1)),
         Unsupported("unsupported", IntakeState.Refused(IntakeProblem.UnsupportedFiles, 3)),
@@ -58,7 +59,11 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
                                 showsRights =
                                     case == Case.FirstLink || case == Case.HttpLink,
                                 onStart = { _, _ -> },
-                                targets = if (case == Case.LinkToConvert) pictures else emptyList()
+                                targets = when (case) {
+                                    Case.LinkToConvert -> pictures
+                                    Case.LinkToText -> listOf(FileFormat.Txt, FileFormat.Html)
+                                    else -> emptyList()
+                                }
                             )
                         }
                     ) { _, _ -> error("No files here") }

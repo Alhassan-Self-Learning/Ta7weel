@@ -1,0 +1,29 @@
+Leave out the readers of Visio, Microsoft Works and old Macintosh files, and the writer of EPUB.
+
+Ta7weel opens Word, Excel, PowerPoint and OpenDocument files only. These readers take in formats that few people
+test, and nothing in the app needs them. What is not named here is left out of the finished library.
+
+diff --git a/solenv/bin/native-code.py b/solenv/bin/native-code.py
+index b75a22b37..9f5f97a0e 100755
+--- a/solenv/bin/native-code.py
++++ b/solenv/bin/native-code.py
+@@ -702,8 +702,6 @@ draw_constructor_list = [
+     "css_comp_Impress_oox_PowerPointExport",
+ # sd/util/sdd.component
+     "com_sun_star_comp_draw_FormatDetector_get_implementation",
+-# writerperfect/source/draw/wpftdraw.component
+-    "com_sun_star_comp_Draw_VisioImportFilter_get_implementation",
+ # sdext/source/pdfimport/pdfimport.component
+     ("sdext_PDFIHybridAdaptor_get_implementation", "#if HAVE_FEATURE_PDFIMPORT"),
+     ("sdext_PDFIRawAdaptor_Writer_get_implementation", "#if HAVE_FEATURE_PDFIMPORT"),
+@@ -736,10 +734,6 @@ writer_constructor_list = [
+ # sw/util/sw_writerfilter.component
+     "com_sun_star_comp_Writer_RtfFilter_get_implementation",
+     "com_sun_star_comp_Writer_WriterFilter_get_implementation",
+-# writerperfect/source/writer/wpftwriter.component
+-    "com_sun_star_comp_Writer_EPUBExportFilter_get_implementation",
+-    "com_sun_star_comp_Writer_MSWorksImportFilter_get_implementation",
+-    "com_sun_star_comp_Writer_MWAWImportFilter_get_implementation",
+ # sw/util/swui.component
+     ("com_sun_star_text_DialogFactoryService_get_implementation", "#if !ENABLE_FUZZERS"),
+     ]

@@ -97,6 +97,8 @@
     <string name="activity_problem_password">يحتاج ملف PDF هذا إلى كلمة مروره. اختر الملف مرة أخرى وأدخلها.</string>
     <string name="activity_problem_not_allowed">لا يسمح صاحب ملف PDF هذا بذلك</string>
     <string name="activity_problem_no_text">لا يوجد نص في ملف PDF هذا. صفحاته صور فقط، كالتي تأتي من الماسح الضوئي.</string>
+    <string name="activity_problem_password_office">هذا الملف مقفل بكلمة مرور. احفظه من دونها في التطبيق الذي أُنشئ فيه، ثم أعد المحاولة.</string>
+    <string name="activity_problem_no_text_office">لا يوجد نص في هذا الملف</string>
     <string name="activity_problem_unknown">حدث خطأ في تحويل</string>
     <string name="activity_folder_access">حُفظ هنا لأن تحويل لم يعد مسموحًا له باستخدام المجلد الذي اخترته.</string>
     <string name="activity_folder_missing">حُفظ هنا لأن المجلد الذي اخترته غير موجود.</string>

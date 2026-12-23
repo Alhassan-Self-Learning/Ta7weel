@@ -1,0 +1,35 @@
+# Options of LibreOffice's configure script, one a line. build.sh adds the ones that differ
+# between the processors and the paths of the machine.
+
+--enable-release-build
+--with-vendor=Ta7weel
+--enable-ccache
+
+# No way to the internet, no macros, no programs inside a document.
+--disable-curl
+--disable-libcmis
+--disable-scripting
+--disable-extensions
+--disable-extension-integration
+--disable-extension-update
+--disable-online-update
+--without-java
+
+# Not needed to draw a document as pages.
+--disable-avmedia
+--disable-pdfimport
+--disable-pdfium
+--disable-skia
+--disable-opencl
+--disable-zxing
+--disable-ldap
+--disable-gpgmepp
+--disable-eot
+--disable-sdremote
+--disable-report-builder
+--disable-database-connectivity
+--without-galleries
+--without-templates
+--without-help
+--without-myspell-dicts
+--without-doxygen

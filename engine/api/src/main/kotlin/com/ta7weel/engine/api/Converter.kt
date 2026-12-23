@@ -8,7 +8,7 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 
 /** The database stores these names with what each engine can do on this phone. */
-enum class EngineId { Image, Media, Document }
+enum class EngineId { Image, Media, Document, Office }
 
 /**
  * Turns a file into another format. Some targets take several files at once, and some become several: see [joins].
@@ -106,7 +106,9 @@ sealed interface EngineEvent {
         val durationMs: Long? = null,
         val note: ResultNote? = null,
         /** All results in their order, when there are several. The request's own output is then not used. */
-        val parts: List<File> = emptyList()
+        val parts: List<File> = emptyList(),
+        /** What each of the [parts] is called in the input, such as the sheets of a table. Empty when they have no names. */
+        val partNames: List<String> = emptyList()
     ) : EngineEvent
 
     /** [message] is for the log and must not hold the name of a file. */
