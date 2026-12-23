@@ -28,6 +28,8 @@ open class Ta7weelApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // LibreOffice has a process of its own, which must not touch the jobs.
+        if (getProcessName() != packageName) return
         // Whatever started the process, jobs that were cut off go back into the queue.
         jobSystem.start()
         // After an installation or an update this takes a moment, and nobody should wait for it in the share sheet.

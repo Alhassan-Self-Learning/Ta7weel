@@ -72,8 +72,8 @@ enum class FileFormat(
     ;
 
     companion object {
-        /** Files that become text or tables, and lose their looks on the way. */
-        val office = setOf(Docx, Pptx, Odt, Xlsx, Ods)
+        /** Files of Word, PowerPoint, Excel and their relatives. As text or tables they lose their looks. */
+        val office = setOf(Docx, Pptx, Odt, Xlsx, Ods, Doc, Ppt, Xls)
 
         /** The format a name claims to be. The content decides what a file really is. */
         fun fromName(name: String): FileFormat? {

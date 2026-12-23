@@ -71,7 +71,7 @@ internal class XmlPart(input: InputStream, private val checkStop: () -> Unit) {
         if (++events and 0xFFF == 0) checkStop()
         val event = guarded { parser.nextToken() }
         when {
-            event == XmlPullParser.DOCDECL && '[' in (parser.text ?: "[") -> throw damaged("A part declares entities")
+            event == XmlPullParser.DOCDECL && '[' in (parser.text ?: "[") -> throw damaged(ENTITIES)
             event == XmlPullParser.END_DOCUMENT -> throw damaged("A part ends early")
             parser.depth > DEEPEST -> throw damaged("A part is nested too deeply")
         }
@@ -92,8 +92,10 @@ internal class XmlPart(input: InputStream, private val checkStop: () -> Unit) {
 
     private fun damaged(message: String, cause: Throwable? = null) = FileProblem(ErrorCode.DamagedFile, message, cause)
 
-    private companion object {
+    companion object {
+        const val ENTITIES = "A part declares entities"
+
         /** Tables inside tables inside text boxes stay below 100. The thread has room for this many calls. */
-        const val DEEPEST = 256
+        private const val DEEPEST = 256
     }
 }

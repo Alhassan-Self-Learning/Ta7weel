@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 13
+        versionName = "0.13.0"
     }
 
     // Stands for the media storage of Android.
@@ -30,6 +30,9 @@ android {
             keyPassword = "android"
         }
     }
+
+    // LibreOffice is 190 MB large. Packed, the download is half as big, and Android unpacks it when it installs the app.
+    packaging.jniLibs.useLegacyPackaging = true
 
     // The small streams that the tests of the engine use as well.
     sourceSets.getByName("androidTest").assets.srcDir("../engine/download/src/test/resources/streams")

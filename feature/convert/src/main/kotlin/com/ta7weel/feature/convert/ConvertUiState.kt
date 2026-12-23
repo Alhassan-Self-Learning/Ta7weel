@@ -81,6 +81,7 @@ internal fun Choices.Ready.hasQuality() = when (selection.target) {
 @get:StringRes
 internal val Choices.Ready.textOnly: Int?
     get() = when {
+        selection.target == FileFormat.Pdf -> null
         sources.any { it in officeTables } -> R.string.convert_values_only
         sources.any { it in officeTexts } -> R.string.convert_text_only
         else -> null

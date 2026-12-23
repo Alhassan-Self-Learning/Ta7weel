@@ -139,7 +139,9 @@ class ConvertViewModelTest {
         override suspend fun capabilities(): Set<Capability> = setOf(
             Capability(id, FileFormat.Html, texts),
             Capability(id, FileFormat.Txt, texts),
-            Capability(id, FileFormat.Csv, setOf(FileFormat.Xlsx))
+            Capability(id, FileFormat.Csv, setOf(FileFormat.Xlsx)),
+            // Like the ODT of a phone without LibreOffice.
+            Capability(id, FileFormat.Pdf, setOf(FileFormat.Docx, FileFormat.Doc, FileFormat.Xlsx))
         )
 
         override suspend fun probe(input: InputRef): MediaInfo? = null
@@ -535,19 +537,33 @@ class ConvertViewModelTest {
     }
 
     @Test
-    fun `an office file says that only its text is kept, and any other file does not`() = runBlocking {
+    fun `an office file becomes a PDF first, and as text it says what is lost`() = runBlocking {
+        val report = lookReady(FileFormat.Docx)
+        assertEquals(listOf(FileFormat.Pdf, FileFormat.Txt, FileFormat.Html), report.targets)
+        assertEquals(FileFormat.Pdf, report.selection.target)
+        assertNull("A PDF keeps the looks", report.textOnly)
+        assertFalse(report.hasQuality())
+        assertTrue(report.canStart)
+        fun Choices.Ready.with(target: FileFormat) = copy(selection = selection.copy(target = target))
+        assertEquals(R.string.convert_text_only, report.with(FileFormat.Html).textOnly)
+        val table = lookReady(FileFormat.Xlsx)
+        assertEquals(listOf(FileFormat.Pdf, FileFormat.Csv), table.targets)
+        assertEquals(R.string.convert_values_only, table.with(FileFormat.Csv).textOnly)
+        assertEquals(listOf(FileFormat.Pdf), lookReady(FileFormat.Doc).targets)
+        assertEquals(
+            "A report and a table",
+            listOf(FileFormat.Pdf),
+            lookReady(FileFormat.Docx, FileFormat.Xlsx).targets
+        )
+    }
+
+    @Test
+    fun `without LibreOffice an office file says at once that only its text is kept`() = runBlocking {
         val report = lookReady(FileFormat.Docx, FileFormat.Odt)
         assertEquals(listOf(FileFormat.Txt, FileFormat.Html), report.targets)
-        assertEquals(FileFormat.Txt, report.selection.target)
         assertEquals(R.string.convert_text_only, report.textOnly)
-        assertFalse(report.hasQuality())
-        val table = lookReady(FileFormat.Xlsx)
-        assertEquals(listOf(FileFormat.Csv), table.targets)
-        assertEquals(R.string.convert_values_only, table.textOnly)
-        assertTrue(table.canStart)
         assertNull(lookReady(FileFormat.Txt).textOnly)
-        assertEquals("With a PDF", R.string.convert_text_only, lookReady(FileFormat.Docx, FileFormat.Pdf).textOnly)
-        assertEquals(Choices.Mixed, look(FileFormat.Docx, FileFormat.Xlsx))
+        assertEquals(Choices.Mixed, look(FileFormat.Odt, FileFormat.Xlsx))
     }
 
     @Test

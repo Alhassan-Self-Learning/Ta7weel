@@ -47,7 +47,8 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `app/.../ConversionWork.kt` and `EngineModule.kt`: connect the engines to the jobs. A new engine goes there.
 - `feature/convert/.../PresetStore.kt`: built-in presets, own ones, and the last choice for each kind of file.
 - `engine/office/`: own readers for Word, PowerPoint, Excel and OpenDocument. `OfficeArchive` and `XmlPart` hold the limits against hostile files. Approved results are in `src/test/expected/`, new ones of each run in `build/results/`.
-- `libreoffice/`: builds LibreOffice from its official source, in `libreoffice.yml` on GitHub, only when these files change. A run takes hours, so change them rarely. Not in the app yet.
+- `libreoffice/`: builds LibreOffice from its official source, in `libreoffice.yml` on GitHub, only when these files change. A run takes hours, so change them rarely. Its README says how a build gets into the app.
+- `engine/office/.../pages/`: Office to PDF. `OfficeProcess` asks `OfficePageService`, which runs LibreOffice in the process `:office`, one document each. For the emulators build with `-PlibreOfficeProcessor=x86_64`. It never runs in Robolectric, so changes are only proven in `OfficePagesOnDeviceTest`.
 - `testing/samples/`: `make_samples.py` makes every sample picture, `make_media_samples.py` every video and sound (ffmpeg), `make_documents.py` every document and `make_office.py` every Office file. They need Python packages, which the build does not.
 - `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
 - `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.

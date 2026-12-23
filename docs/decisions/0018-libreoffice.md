@@ -1,0 +1,19 @@
+# 0018: Choices made while building Office to PDF with LibreOffice
+
+The yes to LibreOffice and its conditions are in [0017](0017-office-documents.md).
+
+**Our own build.** The LibreOffice project publishes no Android library, only a viewer app, and the known wrappers contain binaries of single persons. So `libreoffice/` builds release 26.8.3.1 from the official source, on GitHub, with every setting in this repository. The finished files are in a release of this repository, and Gradle checks them with a fixed checksum like every other library.
+
+**What is switched off:** the code for the internet (curl), macros and scripts, Java, extensions, databases, the import of PDF, and the readers of rare formats. A document cannot open links to other files or addresses. A test on the emulators gives LibreOffice a document that tries both.
+
+**A process of its own, `:office`,** and not the shared `:engine` of the blueprint. LibreOffice cannot be stopped in the middle of a document, so cancelling ends its process, and a video that FFmpeg converts at that moment must not end with it. The process takes one document and ends. Nothing a document did to it reaches the next one. One document runs at a time, for ten minutes at most.
+
+**The user's settings stay out.** Every document gets a fresh LibreOffice. Where a document leaves it open, dates have the day first and the paper is A4.
+
+**Arabic letters.** Many Arabic documents ask for Traditional Arabic or fonts like it, which no phone has. The free font Scheherazade 2.100 stands in for them, because it is as wide, and the pages break where they should. It adds 0.4 MB.
+
+**DOC, XLS and PPT** can be converted now, to PDF only. Text and tables still come from our own readers, and those read the new formats only.
+
+**One kind of processor for each APK.** LibreOffice takes about 80 MB for each, so it is packed for `arm64-v8a`, which all test phones and nearly all phones with Android 10 or later have. On another phone the app works and offers no PDF for Office files. The library is packed inside of the APK. Android unpacks it at the installation, so the installed app takes about 190 MB more.
+
+**Not done yet:** Google Play can hand out LibreOffice only to those who want it, as a module on demand. That needs Google's library for it, which is not in the plan so far, and an account. It belongs to the store stage. Until then every APK has LibreOffice inside.

@@ -24,6 +24,19 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // LibreOffice, as our own workflow built it from the official source. See libreoffice/README.md.
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/Alhassan-Self-Learning/Ta7weel/releases/download") {
+                    patternLayout {
+                        artifact("[module]-[revision]/[module]-[revision]-[classifier].[ext]")
+                        ivy("[module]-[revision]/[module]-[revision].ivy.xml")
+                    }
+                    metadataSources { ivyDescriptor() }
+                }
+            }
+            filter { includeModule("com.ta7weel.libreoffice", "libreoffice") }
+        }
     }
 }
 

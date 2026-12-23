@@ -162,9 +162,10 @@ internal class ConvertViewModel @Inject constructor(
             is Offer.Unreadable -> Choices.Unsupported(offer.formats)
 
             is Offer.Targets -> {
+                val pdfFirst = sources.all { it in FileFormat.office }
                 val targets = offer.formats.filter {
                     (kind != null || it == FileFormat.Pdf) && (media == null || media.canBecome(it))
-                }.sortedBy { order.indexOf(it) }
+                }.sortedBy { if (pdfFirst && it == FileFormat.Pdf) -1 else order.indexOf(it) }
                 if (targets.isEmpty()) return if (kind == null) Choices.Mixed else Choices.Unsupported(sources)
                 val preset = presetId?.let { presets.find(it) }?.takeIf { it.selection.target in targets }
                 val selection =
@@ -314,7 +315,7 @@ internal class ConvertViewModel @Inject constructor(
     private companion object {
         const val MOST_LOOKS = 10
 
-        /** What opens everywhere comes first. */
+        /** What opens everywhere comes first. For Office files that is a PDF, which keeps their looks. */
         val order = listOf(
             FileFormat.Jpeg,
             FileFormat.WebP,
