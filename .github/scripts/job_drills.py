@@ -175,31 +175,46 @@ def flight_mode(on):
             shell("svc wifi enable")
 
 
+def connection():
+    """What Android itself says about the network, to tell a fault of the emulator from one of the app."""
+    network = shell("dumpsys connectivity | grep -m1 'Active default network'", check=False)
+    data = shell("dumpsys telephony.registry | grep -m1 mDataConnectionState", check=False)
+    return f"{network}. Mobile: {data.strip()} (2 is connected)"
+
+
 def drill_network():
+    shell("svc data enable")
     start("Download", 60)
     job = jobs()[0]["id"]
     wait_for_percent(job, 10, 60)
-    shell("svc wifi disable")
-    time.sleep(8)
-    state = jobs()[0]
-    expect(state["state"] in ("Running", "Waiting", "Queued"), "Mobile data ended the job")
-    print(f"  On mobile data after 8 s: {state['state']}")
-    wait_for_percent(job, 30, 60)
-    flight_mode(True)
-    wait_for_states(["Waiting"], 30)
-    expect(jobs()[0]["error_code"] == "NoConnection", "The wrong reason")
-    expect(not visible_files(), "A file was visible before the job was done")
-    go_home()
-    before = staged_bytes(job)
-    expect(before > 0, "The first part is lost")
-    flight_mode(False)
-    shell("svc wifi enable")
+    try:
+        shell("svc wifi disable")
+        time.sleep(8)
+        state = jobs()[0]
+        expect(state["state"] in ("Running", "Waiting", "Queued"), "Mobile data ended the job")
+        print(f"  On mobile data after 8 s: {state['state']}")
+        wait_for_percent(job, 30, 60)
+        flight_mode(True)
+        wait_for_states(["Waiting"], 30)
+        expect(jobs()[0]["error_code"] == "NoConnection", "The wrong reason")
+        expect(not visible_files(), "A file was visible before the job was done")
+        go_home()
+        before = staged_bytes(job)
+        expect(before > 0, "The first part is lost")
+    except DrillFailed:
+        print(f"  {connection()}")
+        raise
+    finally:
+        # The drills after this one need the network too.
+        flight_mode(False)
+        shell("svc wifi enable")
     try:
         # Nobody opens the app. Android has to start the download again by itself.
         wait_for_states(["Done"], 240)
         print("  Continued by itself when the connection was back")
     finally:
         if jobs()[0]["state"] != "Done":
+            print(f"  {connection()}")
             print(shell(f"dumpsys jobscheduler {APP} | head -120", check=False))
     expect_complete(60)
 

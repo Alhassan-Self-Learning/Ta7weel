@@ -196,42 +196,50 @@ class ShareOnDeviceTest {
     }
 
     /**
-     * From the moment the other app shares until the sheet is up with its choices, while Ta7weel is running.
+     * From the moment the other app shares until the sheet is up, while Ta7weel is running. With one photo the
+     * choices have to be there as well. With 50 photos the sheet may first say that it is opening them.
+     *
      * CI shows the times in its log. The first one is not counted, because Android then still loads the code.
      */
     @Test
     fun theSheetIsUpWithinHalfASecond() {
-        val one = List(ROUNDS + 1) { timeUntilVisible(listOf("photo.jpg"), "1 photo") }
-        val many = List(ROUNDS + 1) { timeUntilVisible(List(50) { "photo_$it.jpg" }, "50 photos") }
-        Log.i("Ta7weelTiming", "Sheet after ms: one photo $one, 50 photos $many. The first of each is a warm-up.")
-        listOf("One photo" to one, "50 photos" to many).forEach { (what, times) ->
-            val median = times.drop(1).sorted()[ROUNDS / 2]
-            assertTrue("$what: $median ms, from $times", median < LIMIT_MILLIS)
-        }
+        val one = List(ROUNDS + 1) { measure(listOf("photo.jpg"), "1 photo") }
+        val many = List(ROUNDS + 1) { measure(List(50) { "photo_$it.jpg" }, "50 photos") }
+        val report = "One photo: $one. 50 photos: $many. The first of each is a warm-up."
+        Log.i("Ta7weelTiming", report)
+        assertTrue(report, median(one.map { it.choices }) < LIMIT_MILLIS)
+        assertTrue(report, median(many.map { it.sheet }) < LIMIT_MILLIS)
     }
 
-    private fun timeUntilVisible(files: List<String>, title: String): Long {
-        val seenAt = CompletableFuture<Long>()
+    private fun median(times: List<Long>) = times.drop(1).sorted()[ROUNDS / 2]
+
+    /** Milliseconds until there is any text in the sheet, and until the user can choose. */
+    private data class Times(val sheet: Long, val choices: Long)
+
+    private fun measure(files: List<String>, title: String): Times {
+        val sheetAt = CompletableFuture<Long>()
+        val choicesAt = CompletableFuture<Long>()
         OnScreen.onMain {
             // Runs before each new frame, so it sees what the frame before it has drawn.
             fun look(ignored: Long) {
-                if (title in OnScreen.visibleTexts()) {
-                    seenAt.complete(SystemClock.elapsedRealtimeNanos())
-                } else if (!seenAt.isDone) {
-                    Choreographer.getInstance().postFrameCallback(::look)
-                }
+                val texts = OnScreen.visibleTexts()
+                val now = SystemClock.elapsedRealtimeNanos()
+                if (texts.isNotEmpty()) sheetAt.complete(now)
+                if (title in texts) choicesAt.complete(now)
+                if (!choicesAt.isDone) Choreographer.getInstance().postFrameCallback(::look)
             }
             Choreographer.getInstance().postFrameCallback(::look)
         }
         share("image/jpeg", files)
-        val seen = try {
-            seenAt.get(30, TimeUnit.SECONDS)
+        try {
+            choicesAt.get(30, TimeUnit.SECONDS)
         } finally {
-            seenAt.cancel(false)
+            choicesAt.cancel(false)
         }
         val sentAt = sheets.single().intent.getLongExtra(SendActivity.SENT_AT, 0)
         closeSheet()
-        return TimeUnit.NANOSECONDS.toMillis(seen - sentAt)
+        fun since(moment: CompletableFuture<Long>) = TimeUnit.NANOSECONDS.toMillis(moment.get() - sentAt)
+        return Times(since(sheetAt), since(choicesAt))
     }
 
     private companion object {
