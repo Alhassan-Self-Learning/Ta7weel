@@ -145,6 +145,9 @@ internal class XlsxReader(
                 if (formula.isNullOrBlank()) NO_RESULT else "=$formula"
             }
 
+            // Some programs leave the place of an empty text empty.
+            found.isNullOrBlank() && type != "str" -> ""
+
             found == null -> ""
 
             else -> when (type) {

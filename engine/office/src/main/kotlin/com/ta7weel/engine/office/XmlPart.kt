@@ -11,8 +11,8 @@ import org.xmlpull.v1.XmlPullParserException
 /**
  * Reads one part from its start to its end, without keeping it in memory.
  *
- * Office files never declare a document type, so a part that does is refused. Nothing can then name an outside file or
- * an entity that grows.
+ * A document type that declares anything of its own is refused, so nothing can name an outside file or an entity that
+ * grows. Old OpenOffice files only give the name of theirs. That is harmless, because nothing is ever loaded.
  */
 internal class XmlPart(input: InputStream, private val checkStop: () -> Unit) {
     private val parser: XmlPullParser = Xml.newPullParser()
@@ -71,7 +71,7 @@ internal class XmlPart(input: InputStream, private val checkStop: () -> Unit) {
         if (++events and 0xFFF == 0) checkStop()
         val event = guarded { parser.nextToken() }
         when {
-            event == XmlPullParser.DOCDECL -> throw damaged("A part declares a document type")
+            event == XmlPullParser.DOCDECL && '[' in (parser.text ?: "[") -> throw damaged("A part declares entities")
             event == XmlPullParser.END_DOCUMENT -> throw damaged("A part ends early")
             parser.depth > DEEPEST -> throw damaged("A part is nested too deeply")
         }

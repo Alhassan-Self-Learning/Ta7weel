@@ -44,7 +44,8 @@ class DetailsTest {
             "word/numbering.xml" to "<w:numbering ${MadeFiles.WORD}><w:abstractNum w:abstractNumId=\"1\">" +
                 "<w:lvl w:ilvl=\"0\"><w:start w:val=\"4\"/><w:numFmt w:val=\"upperRoman\"/>" +
                 "<w:lvlText w:val=\"Part %1\"/><w:pStyle w:val=\"H1\"/></w:lvl>" +
-                "<w:lvl w:ilvl=\"1\"><w:numFmt w:val=\"arabicAbjad\"/><w:lvlText w:val=\"%1.%2)\"/><w:isLgl/>" +
+                "<w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"arabicAbjad\"/>" +
+                "<w:lvlText w:val=\"%1.%2)\"/><w:isLgl/>" +
                 "<w:pStyle w:val=\"H2\"/></w:lvl>" +
                 "</w:abstractNum><w:num w:numId=\"5\"><w:abstractNumId w:val=\"1\"/></w:num></w:numbering>"
         )
@@ -65,7 +66,9 @@ class DetailsTest {
             item(1) + item(1) + item(2) + item(3) + item(3) + item(0),
             "word/_rels/document.xml.rels" to relations("b" to "numbering:/word/numbering.xml"),
             "word/numbering.xml" to "<w:numbering ${MadeFiles.WORD}><w:abstractNum w:abstractNumId=\"1\">" +
-                "<w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1-\"/></w:lvl></w:abstractNum>" +
+                "<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/>" +
+                "<w:lvlText w:val=\"%1-\"/></w:lvl>" +
+                "</w:abstractNum>" +
                 "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"1\"/></w:num>" +
                 "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>" +
                 "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"1\"/><w:lvlOverride w:ilvl=\"0\">" +
@@ -73,6 +76,31 @@ class DetailsTest {
                 "</w:lvlOverride></w:num></w:numbering>"
         )
         assertEquals("1- x\n2- x\n3- x\n7- x\n8- x\nx\n", files.text(file))
+    }
+
+    /** The three rules come from a public test file that says beside each item which number Word shows. */
+    @Test
+    fun listsWithUnusualRules() {
+        fun item(level: Int) =
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"$level\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>" +
+                "<w:r><w:t>x</w:t></w:r></w:p>"
+
+        fun level(at: Int, format: String, text: String, more: String) =
+            "<w:lvl w:ilvl=\"$at\">$more<w:numFmt w:val=\"$format\"/><w:lvlText w:val=\"$text\"/></w:lvl>"
+        val one = "<w:start w:val=\"1\"/>"
+        val file = files.word(
+            listOf(0, 0, 1, 2, 2, 1, 2, 0, 2, 1).joinToString("", transform = ::item),
+            "word/_rels/document.xml.rels" to relations("b" to "numbering:/word/numbering.xml"),
+            "word/numbering.xml" to "<w:numbering ${MadeFiles.WORD}><w:abstractNum w:abstractNumId=\"1\">" +
+                level(0, "ordinal", "%1", "") + level(1, "lowerLetter", "%1.%2", one) +
+                level(2, "upperRoman", "%2.%3", "$one<w:lvlRestart w:val=\"0\"/>") +
+                "</w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"1\"/></w:num></w:numbering>"
+        )
+        assertEquals(
+            // Without a start it is 0, the third level never starts again, and a level left out has begun.
+            listOf("0th", "1st", "1st.a", "a.I", "a.II", "1st.b", "b.III", "2nd", "a.IV", "2nd.b"),
+            files.text(file).trim().lines().map { it.trim().substringBefore(' ') }
+        )
     }
 
     @Test
@@ -141,8 +169,12 @@ class DetailsTest {
             "<text:p>So <draw:frame>" +
             "<draw:object xlink:href=\"./Object 1\"/></draw:frame></text:p></office:text></office:body>" +
             "</office:document-content>"
-        val file = files.zip("content.xml" to body, "Object 1/content.xml" to math)
-        assertEquals("So (a+b)/2=c^2\n", files.text(file, FileFormat.Odt))
+        // Old OpenOffice names a document type, and declares nothing in it.
+        val named = "<!DOCTYPE math:math PUBLIC \"-//OpenOffice.org//DTD Modified W3C MathML 1.01//EN\" \"math.dtd\">"
+        for (start in listOf("", named)) {
+            val file = files.zip("content.xml" to body, "Object 1/content.xml" to start + math)
+            assertEquals("So (a+b)/2=c^2\n", files.text(file, FileFormat.Odt))
+        }
     }
 
     @Test
@@ -156,6 +188,22 @@ class DetailsTest {
             "\uFEFF,,,,,,\r\n,\"one\ntwoA\",TRUE,,,#REF!,2026-07-15 14:30:00\r\n7,,,,,,\r\n",
             files.text(files.sheet(rows), FileFormat.Xlsx, FileFormat.Csv)
         )
+    }
+
+    /** Seen in real files, which Excel opens. */
+    @Test
+    fun tablesOfCarelessPrograms() {
+        val file = files.zip(
+            "xl\\workbook.xml" to
+                "<workbook ${MadeFiles.RELATION_IDS}><sheets><sheet name=\"a\" r:id=\"s\"/></sheets>" +
+                "</workbook>",
+            "xl\\_rels\\workbook.xml.rels" to
+                relations("s" to "worksheet:worksheets/One.xml", "t" to "sharedStrings:sharedStrings.xml"),
+            "xl\\sharedstrings.xml" to "<sst><si><t>text</t></si></sst>",
+            "xl\\worksheets\\one.xml" to "<worksheet><sheetData><row><c t=\"s\"><v>0</v></c><c t=\"s\"><v/></c>" +
+                "<c><v> </v></c><c><v>3</v></c></row></sheetData></worksheet>"
+        )
+        assertEquals("\uFEFFtext,,,3\r\n", files.text(file, FileFormat.Xlsx, FileFormat.Csv))
     }
 
     @Test

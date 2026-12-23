@@ -38,6 +38,9 @@ internal class OfficeArchive(file: File, private val checkStop: () -> Unit, priv
     }
     private var unpacked = 0L
 
+    /** Some programs write `xl\sharedstrings.xml` for `xl/sharedStrings.xml`, and Office opens their files. */
+    private val otherNames by lazy { zip.entries().asSequence().associateBy { plain(it.name) } }
+
     init {
         if (zip.size() > limits.parts) {
             zip.close()
@@ -45,14 +48,18 @@ internal class OfficeArchive(file: File, private val checkStop: () -> Unit, priv
         }
     }
 
-    operator fun contains(name: String) = zip.getEntry(name) != null
+    private fun plain(name: String) = name.replace('\\', '/').lowercase()
+
+    private fun entry(name: String): ZipEntry? = zip.getEntry(name) ?: otherNames[plain(name)]
+
+    operator fun contains(name: String) = entry(name) != null
 
     /**
      * Gives the part to [block], or returns null when there is none with this name. [onShare] hears from 0 to 1 how
      * much of it has been read.
      */
     fun <T> read(name: String, isTable: Boolean = false, onShare: (Float) -> Unit = {}, block: (XmlPart) -> T): T? {
-        val entry = zip.getEntry(name) ?: return null
+        val entry = entry(name) ?: return null
         val most = if (isTable) limits.tableBytes else limits.textBytes
         // What the archive says about itself is not to be trusted. LimitedStream counts again.
         if (entry.size > most) throw tooLarge()

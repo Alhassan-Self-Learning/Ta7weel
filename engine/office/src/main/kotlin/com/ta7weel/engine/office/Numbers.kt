@@ -9,6 +9,15 @@ internal object Numbers {
     private const val ARABIC_ALPHABET = "أبتثجحخدذرزسشصضطظعغفقكلمنهوي"
     private const val ARABIC_ABJAD = "أبجدهوزحطيكلمنسعفصقرشتثخذضظغ"
 
+    /** Always in English. Word uses the language of the paragraph. */
+    fun ordinal(number: Int): String = number.toString() + when {
+        number % 100 in 11..13 -> "th"
+        number % 10 == 1 -> "st"
+        number % 10 == 2 -> "nd"
+        number % 10 == 3 -> "rd"
+        else -> "th"
+    }
+
     fun lowerRoman(number: Int): String {
         if (number !in 1..4999) return number.toString()
         var rest = number

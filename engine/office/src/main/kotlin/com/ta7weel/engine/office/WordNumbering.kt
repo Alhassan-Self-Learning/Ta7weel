@@ -2,7 +2,15 @@ package com.ta7weel.engine.office
 
 /** Counts the lists of a DOCX file. The numbers are nowhere in its text, and a contract without them is worth little. */
 internal class WordNumbering(archive: OfficeArchive, part: String?, private val styles: WordStyles) {
-    private class Level(val start: Int, val format: String, val text: String, val style: String?, val isPlain: Boolean)
+    private class Level(
+        val start: Int,
+        /** The level counts anew after one that is as high as this, from 1. With 0 it never does. */
+        val restart: Int,
+        val format: String,
+        val text: String,
+        val style: String?,
+        val isPlain: Boolean
+    )
 
     private class Kind(val levels: Map<Int, Level>, val otherStyle: String?)
 
@@ -41,14 +49,18 @@ internal class WordNumbering(archive: OfficeArchive, part: String?, private val 
 
     private fun readLevel(xml: XmlPart, levels: MutableMap<Int, Level>) {
         val place = xml.attribute("ilvl")?.toIntOrNull()?.takeIf { it in 0 until LEVELS } ?: return
-        var start = 1
+        // What Word does when nothing is said.
+        var start = 0
+        var restart = LEVELS
         var format = "decimal"
         var text = ""
         var style: String? = null
         var isPlain = false
         xml.read { name ->
             when (name) {
-                "start" -> start = xml.attribute("val")?.toIntOrNull() ?: 1
+                "start" -> start = xml.attribute("val")?.toIntOrNull() ?: 0
+
+                "lvlRestart" -> restart = xml.attribute("val")?.toIntOrNull() ?: LEVELS
 
                 "numFmt" -> format = xml.attribute("val").orEmpty()
 
@@ -66,7 +78,7 @@ internal class WordNumbering(archive: OfficeArchive, part: String?, private val 
                 "isLgl" -> isPlain = xml.isOn()
             }
         }
-        levels[place] = Level(start, format, text, style, isPlain)
+        levels[place] = Level(start, restart, format, text, style, isPlain)
     }
 
     private fun readList(xml: XmlPart) {
@@ -111,7 +123,11 @@ internal class WordNumbering(archive: OfficeArchive, part: String?, private val 
         if (begun.add(id)) list.starts.keys.forEach { counter[it] = null }
         fun startOf(at: Int) = list.starts[at] ?: levels[at]?.start ?: 1
         counter[place] = counter[place]?.plus(1) ?: startOf(place)
-        for (deeper in place + 1 until LEVELS) counter[deeper] = null
+        // A level that was left out counts as begun.
+        for (higher in 0 until place) counter[higher] = counter[higher] ?: startOf(higher)
+        for (deeper in place + 1 until LEVELS) {
+            if (place < (levels[deeper]?.restart ?: LEVELS)) counter[deeper] = null
+        }
         val label = when (level.format) {
             "bullet" -> "•"
 
@@ -135,6 +151,7 @@ internal class WordNumbering(archive: OfficeArchive, part: String?, private val 
         "lowerRoman" -> Numbers.lowerRoman(number)
         "upperLetter" -> Numbers.letters(number).uppercase()
         "lowerLetter" -> Numbers.letters(number)
+        "ordinal" -> Numbers.ordinal(number)
         "arabicAlpha" -> Numbers.arabicLetters(number)
         "arabicAbjad" -> Numbers.abjad(number)
         else -> number.toString()
