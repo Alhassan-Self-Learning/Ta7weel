@@ -1,0 +1,16 @@
+Hands configure.options to FFmpeg's configure script, after everything the kit chooses itself.
+
+diff --git a/scripts/android/ffmpeg.sh b/scripts/android/ffmpeg.sh
+index da177b8..ccc3514 100755
+--- a/scripts/android/ffmpeg.sh
++++ b/scripts/android/ffmpeg.sh
+@@ -493,7 +493,8 @@ fi
+   --disable-nvenc \
+   --disable-vaapi \
+   --disable-vdpau \
+-  ${CONFIGURE_POSTFIX} 1>>"${BASEDIR}"/build.log 2>&1
++  ${CONFIGURE_POSTFIX} \
++  ${TA7WEEL_FFMPEG_OPTIONS} 1>>"${BASEDIR}"/build.log 2>&1
+ 
+ if [[ $? -ne 0 ]]; then
+   exit 1
