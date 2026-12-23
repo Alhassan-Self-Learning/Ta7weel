@@ -13,6 +13,7 @@ import com.ta7weel.core.jobs.JobSettings
 import com.ta7weel.core.jobs.JobSystem
 import com.ta7weel.core.settings.LanguageSettings
 import com.ta7weel.core.settings.SettingsStore
+import com.ta7weel.engine.api.ConversionPlanner
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,15 +34,15 @@ object JobsModule {
         staging: StagingArea,
         publisher: Publisher,
         inputs: InputReader,
-        settings: SettingsStore
+        settings: SettingsStore,
+        planner: ConversionPlanner
     ): JobSystem = JobSystem.create(
         context = context,
         database = database,
         staging = staging,
         publisher = publisher,
         inputs = inputs,
-        // The engines come here, one for each stage from 5 on.
-        works = testWorks(context),
+        works = testWorks() + ConversionWork(planner),
         environment = AppJobEnvironment(context, settings)
     )
 }

@@ -69,7 +69,7 @@ class ShareActivityTest {
         SharingApp.install()
         open(shareFiles(SharingApp.photos))
         compose.awaitText("3 photos").assertIsDisplayed()
-        compose.onNodeWithText("Convert").performSemanticsAction(SemanticsActions.OnClick)
+        compose.awaitText("Convert").performSemanticsAction(SemanticsActions.OnClick)
         var finishing = false
         compose.waitUntil(10_000) {
             sheet.onActivity { finishing = it.isFinishing }

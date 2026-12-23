@@ -3,3 +3,9 @@
 *.jar binary
 *.png binary
 *.keystore binary
+*.jpg binary
+*.webp binary
+*.heic binary
+*.avif binary
+*.gif binary
+*.bmp binary

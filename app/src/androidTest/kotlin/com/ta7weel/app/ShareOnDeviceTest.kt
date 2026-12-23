@@ -3,6 +3,8 @@ package com.ta7weel.app
 import android.app.Activity
 import android.app.Application.ActivityLifecycleCallbacks
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -12,8 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobState
-import java.security.MessageDigest
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -91,21 +93,30 @@ class ShareOnDeviceTest {
         application.startActivity(sender)
     }
 
-    /** Taps Convert, and checks that every byte of every file arrived although the permission has ended. */
-    private fun convertAndCheck(files: List<String>) = runBlocking {
+    /**
+     * Taps Convert, and checks that every photo arrived whole although the permission has ended. The result has the
+     * colour of the photo it was made from, so that none can take the place of another.
+     */
+    private fun convertAndCheck(files: List<String>, damaged: List<String> = emptyList()) = runBlocking {
         val before = jobs.jobs.first().map { it.job.id }.toSet()
+        OnScreen.waitFor("Convert to")
         OnScreen.click("Convert")
         waitUntilClosed()
         val address = SharedFiles.address(files.last())
         OnScreen.waitUntil("The permission has ended", 20) { !canOpen(address) }
-        val done = withTimeout(5.minutes) {
+        val ended = withTimeout(5.minutes) {
             jobs.jobs.first { all ->
                 val new = all.filter { it.job.id !in before }
                 new.size == files.size && new.all { it.job.state in ENDED }
             }.filter { it.job.id !in before }
         }
-        done.filter { it.job.state != JobState.Done }.let { assertTrue("${it.map(JobSnapshot::job)}", it.isEmpty()) }
-        assertEquals(files.map(::expected).sorted(), done.map { takeResult(it) }.sorted())
+        val (done, failed) = ended.partition { it.job.state == JobState.Done }
+        assertEquals(
+            damaged.map { it to ErrorCode.DamagedFile },
+            failed.map { it.job.inputName to it.job.errorCode }
+        )
+        assertEquals((files - damaged.toSet()).sorted(), done.map { it.job.inputName }.sorted())
+        done.forEach(::checkAndDelete)
     }
 
     private fun canOpen(address: Uri) = try {
@@ -115,17 +126,26 @@ class ShareOnDeviceTest {
         false
     }
 
-    private fun expected(name: String): String {
-        val content = SharedFiles.content(name)
-        val digest = MessageDigest.getInstance("SHA-256").digest(content)
-        return SampleConversion.describe(content.size.toLong(), digest.joinToString("") { "%02x".format(it) })
-    }
-
-    private fun takeResult(job: JobSnapshot): String {
-        val file = Uri.parse(job.outputs.single().uri)
-        val text = checkNotNull(application.contentResolver.openInputStream(file)).use { it.readBytes() }
-        application.contentResolver.delete(file, null, null)
-        return text.decodeToString()
+    private fun checkAndDelete(job: JobSnapshot) {
+        val name = job.job.inputName
+        val result = job.outputs.single()
+        // JPEG becomes WebP, unless something else is chosen.
+        assertEquals(name, "image/webp" to name.replace(".jpg", ".webp"), result.mimeType to result.name)
+        val address = Uri.parse(result.uri)
+        val picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(application.contentResolver, address)) {
+                decoder,
+                _,
+                _
+            ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        assertEquals(name, SharedFiles.WIDTH to SharedFiles.HEIGHT, picture.width to picture.height)
+        val expected = SharedFiles.color(name)
+        val found = picture.getPixel(SharedFiles.WIDTH / 2, SharedFiles.HEIGHT / 2)
+        listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).forEach {
+            assertEquals(name, it(expected).toDouble(), it(found).toDouble(), 5.0)
+        }
+        application.contentResolver.delete(address, null, null)
     }
 
     /** Without this the other tests could pass because the files are open to everyone. */
@@ -144,19 +164,20 @@ class ShareOnDeviceTest {
         convertAndCheck(listOf(SharedFiles.BIG_PHOTO))
     }
 
+    /** One failure never stops the rest. */
     @Test
-    fun fiftyPhotos() {
-        val photos = List(50) { "photo_$it.jpg" }
-        share("image/*", photos)
+    fun fiftyPhotosWithOneDamaged() {
+        val photos = List(49) { "photo_$it.jpg" }
+        val all = photos.take(20) + SharedFiles.DAMAGED_PHOTO + photos.drop(20)
+        share("image/*", all)
         OnScreen.waitFor("50 photos")
-        convertAndCheck(photos)
+        convertAndCheck(all, damaged = listOf(SharedFiles.DAMAGED_PHOTO))
     }
 
     @Test
     fun aPdf() {
         share("application/pdf", listOf("report.pdf"))
-        OnScreen.waitFor("1 document")
-        convertAndCheck(listOf("report.pdf"))
+        OnScreen.waitFor("PDF cannot be converted yet")
     }
 
     @Test
@@ -230,7 +251,7 @@ class ShareOnDeviceTest {
                 val texts = OnScreen.visibleTexts()
                 val now = SystemClock.elapsedRealtimeNanos()
                 if (texts.isNotEmpty()) sheetAt.complete(now)
-                if (title in texts) choicesAt.complete(now)
+                if (title in texts && "Convert to" in texts) choicesAt.complete(now)
                 if (!choicesAt.isDone) Choreographer.getInstance().postFrameCallback(::look)
             }
             Choreographer.getInstance().postFrameCallback(::look)

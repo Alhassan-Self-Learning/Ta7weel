@@ -81,7 +81,33 @@ class JobTextsTest {
         assertEquals(JobAction.Resume, first(JobState.Paused, ErrorCode.StoppedByPhone))
         assertEquals(JobAction.Retry, first(JobState.Failed, ErrorCode.NotEnoughSpace))
         assertEquals("Another try gives the same answer", null, first(JobState.Failed, ErrorCode.UnsupportedFormat))
+        assertEquals("The size has to change first", null, first(JobState.Failed, ErrorCode.TooLarge))
         assertEquals(JobAction.Retry, first(JobState.Cancelled))
+    }
+
+    @Test
+    fun aPhotoCanBeSharedOpenedAndConvertedAgain() {
+        val photo = job("a", "a.heic", FileFormat.Heic, FileFormat.Jpeg, 2).done("a.jpg", 1, "Pictures/Ta7weel")
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(photo).actions)
+        val film = video().done("a.mp4", 1, "Movies/Ta7weel")
+        assertEquals("No engine reads it yet", listOf(JobAction.Share, JobAction.Open), texts.job(film).actions)
+    }
+
+    @Test
+    fun theLastBatchCanBeSharedAsAWhole() {
+        fun member(id: String, batch: String?, finished: Long) = job(id, id, null, FileFormat.Jpeg, 2)
+            .done("$id.jpg", 1, "Pictures/Ta7weel")
+            .change { copy(batchId = batch, finishedAt = finished) }
+        val old = listOf(member("a", "old", 1), member("b", "old", 2))
+        val new = listOf(member("c", "new", 3), member("d", "new", 4))
+        val damaged = member("e", "new", 5).copy(outputs = emptyList())
+            .change { copy(state = JobState.Failed, errorCode = ErrorCode.DamagedFile) }
+        assertEquals(ReadyFiles("new", "2 files are ready"), texts.list(old + new + damaged).ready)
+        assertEquals(listOf("c-output", "d-output"), resultsOf(old + new + damaged, "new").map { it.id })
+        val running = member("f", "new", 0).change { copy(state = JobState.Running, finishedAt = null) }
+        assertEquals("Not all of it is there", null, texts.list(old + new + running).ready)
+        assertEquals("One file has its own button", null, texts.list(old + member("g", null, 9)).ready)
+        assertEquals(null, texts.list(emptyList()).ready)
     }
 
     @Test

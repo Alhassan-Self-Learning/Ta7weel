@@ -5,29 +5,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import com.ta7weel.core.designsystem.component.OptionChip
 import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.ScreenLayout
 import com.ta7weel.core.designsystem.component.SectionTitle
+import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
 import com.ta7weel.core.settings.AppLanguage
@@ -114,29 +109,12 @@ private fun <T> Choices(options: List<T>, selected: T, label: (T) -> Int, onSele
 }
 
 @Composable
-private fun WallpaperSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(checked, role = Role.Switch, onValueChange = onChange)
-                .heightIn(min = Sizes.mainButton)
-                .padding(horizontal = Spacing.l, vertical = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.l),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_wallpaper), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.settings_wallpaper_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(checked = checked, onCheckedChange = null)
-        }
-    }
-}
+private fun WallpaperSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(
+    stringResource(R.string.settings_wallpaper),
+    stringResource(R.string.settings_wallpaper_body),
+    checked,
+    onChange
+)
 
 private val AppLanguage.label: Int
     get() = when (this) {

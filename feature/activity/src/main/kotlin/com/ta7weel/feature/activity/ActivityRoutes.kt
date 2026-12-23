@@ -5,7 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.RowScope
@@ -25,6 +27,7 @@ import com.ta7weel.core.database.OutputEntity
 fun ActivityRoute(
     onJob: (String) -> Unit,
     onChooseFiles: () -> Unit,
+    onConvertAgain: (List<Uri>) -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
     selectedJob: String? = null,
@@ -33,7 +36,8 @@ fun ActivityRoute(
     val model: ActivityViewModel = hiltViewModel()
     val list by model.list.collectAsStateWithLifecycle()
     val notices by model.notices.collectAsStateWithLifecycle()
-    val onAction = rememberJobActions(model, list, onHelp)
+    val context = LocalContext.current
+    val onAction = rememberJobActions(model, list, onConvertAgain, onHelp)
     // Whatever the answer is, the jobs go on.
     val permission = rememberLauncherForActivityResult(RequestPermission()) { model.notificationsAnswered() }
     ActivityScreen(
@@ -55,16 +59,17 @@ fun ActivityRoute(
         onRetry = model::reload,
         modifier = modifier,
         selectedJob = selectedJob,
+        onShareBatch = { batch -> (list as? JobList.Loaded)?.let { context.share(resultsOf(it.jobs, batch)) } },
         actions = actions
     )
 }
 
 /** One job in full. Shows nothing when the job is gone from the history. */
 @Composable
-fun JobDetailRoute(id: String, onBack: (() -> Unit)?, onHelp: () -> Unit) {
+fun JobDetailRoute(id: String, onBack: (() -> Unit)?, onConvertAgain: (List<Uri>) -> Unit, onHelp: () -> Unit) {
     val model: ActivityViewModel = hiltViewModel()
     val list by model.list.collectAsStateWithLifecycle()
-    val onAction = rememberJobActions(model, list, onHelp)
+    val onAction = rememberJobActions(model, list, onConvertAgain, onHelp)
     val job = (rememberUiState(list) as? ActivityUiState.Ready)?.job(id) ?: return
     JobDetailScreen(job, onBack, onAction = { onAction(id, it) })
 }
@@ -98,19 +103,31 @@ private fun rememberUiState(list: JobList): ActivityUiState {
 private fun rememberJobActions(
     model: ActivityViewModel,
     list: JobList,
+    onConvertAgain: (List<Uri>) -> Unit,
     onHelp: () -> Unit
 ): (String, JobAction) -> Unit {
     val context = LocalContext.current
     return { id, action ->
+        val results = (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.outputs.orEmpty()
         when (action) {
-            JobAction.Share -> (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.let {
-                context.share(it.outputs)
-            }
-
+            JobAction.Share -> context.share(results)
+            JobAction.Open -> results.firstOrNull()?.let(context::open)
+            JobAction.ConvertAgain -> if (results.isNotEmpty()) onConvertAgain(results.map { it.uri.toUri() })
             JobAction.Help -> onHelp()
-
             else -> model.act(id, action)
         }
+    }
+}
+
+/** The first tap on a phone asks which app should open this kind of file. */
+private fun Context.open(output: OutputEntity) {
+    val view = Intent(Intent.ACTION_VIEW)
+        .setDataAndType(output.uri.toUri(), output.mimeType)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        startActivity(view)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.activity_open_nothing, Toast.LENGTH_LONG).show()
     }
 }
 

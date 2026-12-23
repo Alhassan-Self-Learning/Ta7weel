@@ -19,7 +19,7 @@ import com.ta7weel.core.model.MediaKind
 
 /**
  * The choices for the user's own files. [onStarted] gets the title of the batch, and is called when the screen
- * may close. [note] is shown with the choices.
+ * may close. [note] is shown with the choices. The choices start with [preset], if the files allow it.
  */
 @Composable
 fun ConvertRoute(
@@ -27,9 +27,12 @@ fun ConvertRoute(
     note: String?,
     onStarted: (String) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    preset: String? = null
 ) {
     val model: ConvertViewModel = hiltViewModel()
+    LaunchedEffect(files, preset) { model.look(files, preset) }
+    val choices by model.choices.collectAsStateWithLifecycle()
     val starting by model.starting.collectAsStateWithLifecycle()
     val started by rememberUpdatedState(onStarted)
     LaunchedEffect(starting) {
@@ -38,47 +41,87 @@ fun ConvertRoute(
             started(it.title)
         }
     }
-    val options = rememberConvertOptions(files, note)
-    if (options.formats.isEmpty()) {
-        MixedFiles(onClose, modifier)
-    } else {
-        ConvertOptions(
-            options = options,
-            onConvert = { target, quality -> model.start(options.title, files, target, ConversionOptions(quality)) },
-            modifier = modifier,
-            busy = starting != Starting.NotYet
-        )
-    }
+    val shown = rememberFiles(files, note)
+    ConvertSheet(
+        files = shown,
+        choices = choices,
+        actions = ConvertActions(
+            onChoose = model::choose,
+            onSavePreset = model::savePreset,
+            onDeletePreset = model::deletePreset,
+            onConvert = { model.start(shown.title, files) },
+            onClose = onClose
+        ),
+        modifier = modifier,
+        busy = starting != Starting.NotYet
+    )
 }
 
-/** Nothing suits all of the files. */
+internal class ConvertActions(
+    val onChoose: (Selection) -> Unit = {},
+    val onSavePreset: (String) -> Unit = {},
+    val onDeletePreset: () -> Unit = {},
+    val onConvert: () -> Unit = {},
+    val onClose: () -> Unit = {}
+)
+
 @Composable
-internal fun MixedFiles(onClose: () -> Unit, modifier: Modifier = Modifier) = ErrorState(
-    title = stringResource(R.string.convert_mixed_title),
-    body = stringResource(R.string.convert_mixed_body),
+internal fun ConvertSheet(
+    files: FilesUi,
+    choices: Choices,
+    actions: ConvertActions,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false
+) = when (choices) {
+    Choices.Loading -> ConvertLoading(files, modifier)
+
+    Choices.Mixed -> Problem(
+        stringResource(R.string.convert_mixed_title),
+        stringResource(R.string.convert_mixed_body),
+        actions.onClose,
+        modifier
+    )
+
+    is Choices.Unsupported -> Problem(
+        stringResource(R.string.convert_unsupported_title, choices.formats.first().label),
+        stringResource(
+            if (choices.formats.first().kind == MediaKind.Image) {
+                R.string.convert_unsupported_picture
+            } else {
+                R.string.convert_unsupported_body
+            }
+        ),
+        actions.onClose,
+        modifier
+    )
+
+    is Choices.Ready -> ConvertOptions(files, choices, actions, modifier, busy)
+}
+
+@Composable
+private fun Problem(title: String, body: String, onClose: () -> Unit, modifier: Modifier) = ErrorState(
+    title = title,
+    body = body,
     modifier = modifier.verticalScroll(rememberScrollState()),
     actionLabel = stringResource(R.string.convert_close),
     onAction = onClose
 )
 
 @Composable
-internal fun rememberConvertOptions(files: List<InputFile>, note: String?): ConvertOptionsUi {
+internal fun rememberFiles(files: List<InputFile>, note: String?): FilesUi {
     val format = rememberValueFormatter()
     val formats = files.mapNotNull { it.format }
     val kind = formats.map(FileFormat::kind).distinct().singleOrNull()
     val size = files.map { it.size }.takeIf { null !in it }?.sumOf { it ?: 0 }?.let(format::fileSize)
     // The name keeps its own direction inside the sentence.
     val name = files.singleOrNull()?.let { "\u2068${it.name}\u2069" }
-    return ConvertOptionsUi(
+    return FilesUi(
         title = pluralStringResource(titleOf(kind), files.size, format.count(files.size)),
         supporting = when {
             name != null && size != null -> stringResource(R.string.convert_name_and_size, name, size)
             else -> name ?: size.orEmpty()
         },
         source = formats.distinct().singleOrNull()?.label ?: stringResource(R.string.convert_mixed_source),
-        formats = targetsFor(formats),
-        hasQuality = kind != MediaKind.Document,
-        removesLocation = kind == MediaKind.Image,
         note = note
     )
 }

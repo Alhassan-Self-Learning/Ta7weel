@@ -13,6 +13,11 @@
     <string name="activity_retry">إعادة المحاولة</string>
     <string name="activity_cancel">إلغاء</string>
     <string name="activity_share">مشاركة</string>
+    <string name="activity_share_all">مشاركة الكل</string>
+    <string name="activity_open">فتح</string>
+    <string name="activity_open_nothing">لا يوجد على هذا الهاتف تطبيق يفتح هذا النوع من الملفات</string>
+    <string name="activity_convert_again">تحويل مرة أخرى</string>
+    <string name="activity_problem_large">الصورة كبيرة جدًا. اختر حجمًا أصغر وأعد المحاولة.</string>
     <string name="activity_use_mobile_data">استخدام بيانات الهاتف</string>
     <string name="activity_waiting_wifi">في انتظار شبكة Wi-Fi</string>
     <string name="activity_failed_damaged">الملف ناقص أو تالف</string>
@@ -75,6 +80,14 @@
     <string name="activity_help_unrestricted_body">ضمن البطارية، اختر «غير مقيّد».</string>
     <string name="activity_help_optimization">إذا استمر التوقف</string>
     <string name="activity_help_optimization_body">اعرض كل التطبيقات في القائمة، وابحث عن تحويل، واختر «عدم التحسين». قد تستهلك العمليات بطارية أكثر عندها.</string>
+    <plurals name="activity_batch_ready">
+        <item quantity="zero">لا ملفات جاهزة</item>
+        <item quantity="one">ملف واحد جاهز</item>
+        <item quantity="two">ملفان جاهزان</item>
+        <item quantity="few">%1$s ملفات جاهزة</item>
+        <item quantity="many">%1$s ملفًا جاهزًا</item>
+        <item quantity="other">%1$s ملف جاهز</item>
+    </plurals>
     <plurals name="activity_left_minutes">
         <item quantity="zero">بقي نحو %1$s دقيقة</item>
         <item quantity="one">بقيت نحو دقيقة</item>

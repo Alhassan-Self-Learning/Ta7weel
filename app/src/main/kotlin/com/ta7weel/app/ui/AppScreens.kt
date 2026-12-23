@@ -1,10 +1,12 @@
 package com.ta7weel.app.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,8 +27,7 @@ import com.ta7weel.feature.activity.ActivityRoute
 import com.ta7weel.feature.activity.BackgroundHelpRoute
 import com.ta7weel.feature.activity.JobDetailRoute
 import com.ta7weel.feature.convert.ConvertRoute
-import com.ta7weel.feature.convert.ConvertSamples
-import com.ta7weel.feature.convert.ConvertScreen
+import com.ta7weel.feature.convert.HomeRoute
 import com.ta7weel.feature.intake.FilePickers
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeSheet
@@ -48,7 +49,7 @@ class SettingsActions(
 )
 
 /**
- * Connects each route to its screen. The presets and the library are made up until later stages bring the real ones.
+ * Connects each route to its screen. The library is made up until a later stage brings the real one.
  *
  * Navigation 3 keeps the entries for as long as the back stack stays the same. Anything that can change
  * meanwhile is therefore passed as a function and read inside the screen. A plain value would go stale.
@@ -60,15 +61,17 @@ internal class AppScreens(
     private val settingsActions: SettingsActions,
     private val intake: IntakeViewModel,
     private val pickers: () -> FilePickers,
-    private val onNotReady: () -> Unit
+    private val onNotReady: () -> Unit,
+    /** The preset the user tapped, while a picker is open. It has to outlive the app, because Android may close it. */
+    private val pickingFor: MutableState<String?>
 ) {
     fun entry(route: Route): NavEntry<Route> = when (route) {
         Route.Convert -> NavEntry(route, metadata = TwoPaneSceneStrategy.listPane()) { Convert() }
 
-        Route.Intake -> NavEntry(
+        is Route.Intake -> NavEntry(
             route,
             metadata = BottomSheetSceneStrategy.sheet() + TwoPaneSceneStrategy.detailPane()
-        ) { Received() }
+        ) { Received(route.preset) }
 
         Route.Activity -> NavEntry(
             route,
@@ -92,29 +95,41 @@ internal class AppScreens(
     /** In two panes the list stays visible, so its detail needs no way back. */
     private val detailBack: (() -> Unit)? get() = if (wide()) null else navigator::back
 
-    private fun chooseFiles() = pickers().chooseFiles()
+    private fun chooseFiles() {
+        pickingFor.value = null
+        pickers().chooseFiles()
+    }
+
+    private fun choosePhotos(preset: String? = null) {
+        pickingFor.value = preset
+        pickers().choosePhotos()
+    }
+
+    private fun convertAgain(files: List<Uri>) {
+        pickingFor.value = null
+        receive(Incoming.Files(files))
+    }
 
     /** Opens the sheet for something the user picked or pasted. */
     fun receive(incoming: Incoming) {
         intake.open(incoming)
         navigator.select(Destination.Convert)
-        navigator.open(Route.Intake)
+        navigator.open(Route.Intake(pickingFor.value.takeIf { incoming is Incoming.Files }))
+        pickingFor.value = null
     }
 
     @Composable
-    private fun Convert() = ConvertScreen(
-        state = ConvertSamples.ready(),
+    private fun Convert() = HomeRoute(
         offline = false,
         onChooseFiles = ::chooseFiles,
-        onChoosePhotos = { pickers().choosePhotos() },
+        onChoosePhotos = { choosePhotos() },
         onLink = { receive(Incoming.Text(it)) },
-        onPreset = { chooseFiles() },
-        onRetry = {},
+        onPreset = ::choosePhotos,
         actions = { SettingsButton(navigator) }
     )
 
     @Composable
-    private fun Received() {
+    private fun Received(preset: String?) {
         val state by intake.state.collectAsStateWithLifecycle()
         // Android closed the app in the background, and the permission for the files went with it.
         LaunchedEffect(state) { if (state == IntakeState.Empty) navigator.back() }
@@ -131,7 +146,8 @@ internal class AppScreens(
                     navigator.back()
                     navigator.select(Destination.Activity)
                 },
-                onClose = navigator::back
+                onClose = navigator::back,
+                preset = preset
             )
         }
     }
@@ -142,13 +158,14 @@ internal class AppScreens(
     private fun Activity() = ActivityRoute(
         onJob = { navigator.open(Route.JobDetail(it)) },
         onChooseFiles = ::chooseFiles,
+        onConvertAgain = ::convertAgain,
         onHelp = ::openHelp,
         selectedJob = (navigator.backStack.last() as? Route.JobDetail)?.id?.takeIf { wide() },
         actions = { SettingsButton(navigator) }
     )
 
     @Composable
-    private fun Job(id: String) = JobDetailRoute(id, detailBack, ::openHelp)
+    private fun Job(id: String) = JobDetailRoute(id, detailBack, ::convertAgain, ::openHelp)
 
     @Composable
     private fun Library() = LibraryScreen(

@@ -33,11 +33,15 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun home() = capture("home")
+    fun home() {
+        awaitPresets()
+        capture("home")
+    }
 
     @Test
     fun convertSheet() {
         SharingApp.install()
+        awaitPresets()
         click(ConvertR.string.convert_choose_title)
         compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
         compose.awaitText(compose.activity.getString(ConvertR.string.convert_to))
@@ -65,6 +69,9 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.nav_settings)).choose()
         capture("settings")
     }
+
+    /** They come from the database, and stay in sight beside or behind the sheet. */
+    private fun awaitPresets() = compose.awaitText(compose.activity.getString(ConvertR.string.convert_preset_jpeg))
 
     private fun click(text: Int) = compose.onNodeWithText(compose.activity.getString(text)).choose()
 
