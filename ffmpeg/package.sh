@@ -86,22 +86,20 @@ done <<< "$LIBRARIES"
 tar -C "$work/source" -cJf "$result/$name-source.tar.xz" "$name-source"
 
 # Tells Gradle that the library needs no others.
-cat > "$result/$name.pom" <<END
+cat > "$result/$name.ivy.xml" <<END
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>com.ta7weel</groupId>
-  <artifactId>ffmpeg</artifactId>
-  <version>$PACKAGE_VERSION</version>
-  <packaging>aar</packaging>
-  <licenses>
-    <license>
-      <name>LGPL-3.0-only</name>
-      <url>https://www.gnu.org/licenses/lgpl-3.0.html</url>
-    </license>
-  </licenses>
-</project>
+<ivy-module version="2.0">
+  <info organisation="com.ta7weel" module="ffmpeg" revision="$PACKAGE_VERSION">
+    <license name="LGPL-3.0" url="https://www.gnu.org/licenses/lgpl-3.0.html"/>
+  </info>
+  <configurations>
+    <conf name="default"/>
+  </configurations>
+  <publications>
+    <artifact name="ffmpeg" type="aar" ext="aar" conf="default"/>
+  </publications>
+</ivy-module>
 END
 
 # The app's checksum list holds the same values, so nobody can swap a file later.
-(cd "$result" && sha256sum "$name.aar" "$name.pom" "$name-source.tar.xz" | tee "$name.sha256")
+(cd "$result" && sha256sum "$name.aar" "$name.ivy.xml" "$name-source.tar.xz" | tee "$name.sha256")
