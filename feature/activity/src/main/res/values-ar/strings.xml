@@ -17,7 +17,7 @@
     <string name="activity_open">فتح</string>
     <string name="activity_open_nothing">لا يوجد على هذا الهاتف تطبيق يفتح هذا النوع من الملفات</string>
     <string name="activity_convert_again">تحويل مرة أخرى</string>
-    <string name="activity_problem_large">الصورة كبيرة جدًا. اختر حجمًا أصغر وأعد المحاولة.</string>
+    <string name="activity_problem_large">الحجم أكبر مما يحتمله هذا الهاتف. اختر حجمًا أو ملفًا أصغر وأعد المحاولة.</string>
     <string name="activity_use_mobile_data">استخدام بيانات الهاتف</string>
     <string name="activity_waiting_wifi">في انتظار شبكة Wi-Fi</string>
     <string name="activity_failed_damaged">الملف ناقص أو تالف</string>
@@ -66,6 +66,9 @@
     <string name="activity_problem_unsafe">هذا تطبيق أو برنامج، وتحويل لا ينزّل البرامج.</string>
     <string name="activity_problem_live">ما زال هذا البث مستمرًا. حاول مرة أخرى بعد انتهائه.</string>
     <string name="activity_restarted">تغيّر الملف في الموقع، لذلك بدأ التنزيل من جديد.</string>
+    <string name="activity_problem_password">يحتاج ملف PDF هذا إلى كلمة مروره. اختر الملف مرة أخرى وأدخلها.</string>
+    <string name="activity_problem_not_allowed">لا يسمح صاحب ملف PDF هذا بذلك</string>
+    <string name="activity_problem_no_text">لا يوجد نص في ملف PDF هذا. صفحاته صور فقط، كالتي تأتي من الماسح الضوئي.</string>
     <string name="activity_problem_unknown">حدث خطأ في تحويل</string>
     <string name="activity_folder_access">حُفظ هنا لأن تحويل لم يعد مسموحًا له باستخدام المجلد الذي اخترته.</string>
     <string name="activity_folder_missing">حُفظ هنا لأن المجلد الذي اخترته غير موجود.</string>

@@ -1,5 +1,9 @@
 package com.ta7weel.feature.convert
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.net.Uri
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -7,8 +11,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.files.InputFile
+import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.PagePick
 import com.ta7weel.engine.api.Turn
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
@@ -53,7 +59,22 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
         UnsupportedPicture("convert_unsupported_picture", content = {
             Sheet(listOf(file("scan.tiff", FileFormat.Tiff)), Choices.Unsupported(listOf(FileFormat.Tiff)))
         }),
-        Mixed("convert_mixed", content = { Sheet(photos, Choices.Mixed) })
+        Mixed("convert_mixed", content = { Sheet(photos, Choices.Mixed) }),
+        PhotosToPdf("convert_pdf_photos", WindowSize.Component, { Sheet(photos, photosToPdf) }),
+        Merge("convert_pdf_merge", content = { Sheet(pdfs, merge) }),
+        PdfToPictures("convert_pdf_pictures", content = { Sheet(pdfs.take(1), pdfToPictures) }),
+        TextToPdf("convert_pdf_text", content = { Sheet(listOf(file("ملاحظات.txt", FileFormat.Txt)), textToPdf) }),
+        Locked("convert_pdf_locked", content = { Sheet(pdfs, pdfChoices(locked(wrong = false))) }),
+        WrongPassword("convert_pdf_wrong", content = { Sheet(pdfs, pdfChoices(locked(wrong = true))) }),
+        Restricted("convert_pdf_restricted", content = {
+            Sheet(pdfs.take(1), pdfChoices(DocumentState(sources(1)).with(0, FileState.Open(9, mayChange = false))))
+        }),
+        Opening("convert_pdf_opening", content = { Sheet(pdfs, pdfChoices(DocumentState(sources(2)))) }),
+        Damaged("convert_pdf_damaged", content = {
+            Sheet(pdfs.take(1), pdfChoices(DocumentState(sources(1)).with(0, FileState.Failed(ErrorCode.DamagedFile))))
+        }),
+        Arrange("convert_pages", content = { Pages(arranged) }),
+        ArrangeNothing("convert_pages_first", content = { Pages(PageList.of(List(7) { PagePick(0, it) })) })
     }
 
     @get:Rule(order = 0)
@@ -125,14 +146,68 @@ private fun ready(
 
 private val moving = ready(sources = listOf(FileFormat.Gif, FileFormat.WebP)).copy(moving = true)
 
+private val photos = List(3) { file("IMG_$it.HEIC", FileFormat.Heic) }
+
+private val pdfs = listOf(file("Contract.pdf", FileFormat.Pdf), file("العقد الجديد.pdf", FileFormat.Pdf))
+
+private fun sources(count: Int) = pdfs.take(count).map { SourceFile(it.name, FileFormat.Pdf) }
+
+private fun pdfChoices(document: DocumentState, target: FileFormat = FileFormat.Pdf) = Choices.Ready(
+    targets = listOf(FileFormat.Jpeg, FileFormat.Png, FileFormat.Txt, FileFormat.Pdf),
+    selection = Selection(target, ConversionOptions()),
+    sources = listOf(FileFormat.Pdf),
+    document = document
+)
+
+private fun locked(wrong: Boolean) =
+    DocumentState(sources(2)).with(0, FileState.Open(3)).with(1, FileState.Locked(wrong))
+
+/** One had a password, and one is damaged. */
+private val merge = pdfChoices(
+    DocumentState(sources(2) + SourceFile("Annex.pdf", FileFormat.Pdf))
+        .with(0, FileState.Open(3))
+        .with(1, FileState.Open(9, hadPassword = true))
+        .with(2, FileState.Failed(ErrorCode.DamagedFile))
+)
+private val pdfToPictures = pdfChoices(DocumentState(sources(1)).with(0, FileState.Open(12)), FileFormat.Jpeg)
+    .let { ready -> ready.copy(document = ready.document?.run { copy(pages = pages.toggle(3).removeSelected()) }) }
+private val photosToPdf = ready(target = FileFormat.Pdf).copy(
+    targets = listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Pdf),
+    document = photos.foldIndexed(DocumentState(photos.map { SourceFile(it.name, FileFormat.Heic) })) { index, all, _ ->
+        all.with(index, FileState.Open(1))
+    }
+)
+private val textToPdf = Choices.Ready(
+    targets = listOf(FileFormat.Pdf),
+    selection = Selection(FileFormat.Pdf, ConversionOptions()),
+    sources = listOf(FileFormat.Txt)
+)
+private val arranged = PageList.of(List(7) { PagePick(0, it) })
+    .toggle(4).startFileAtSelected().selectAll(false)
+    .toggle(1).turnSelected().toggle(5).move(6, 0)
+
+@Composable
+private fun Pages(pages: PageList) =
+    ArrangePages(pages, canStartFiles = true, onChange = {}, picture = ::page, onDone = {})
+
+/** A page with a heading and some lines, each one a little different. */
+@Suppress("RedundantSuspendModifier")
+private suspend fun page(pick: PagePick, width: Int): Bitmap {
+    val page = Bitmap.createBitmap(width, width * 842 / 595, Bitmap.Config.ARGB_8888)
+    page.eraseColor(Color.WHITE)
+    val canvas = Canvas(page).apply { scale(width / 100f, width / 100f) }
+    val ink = Paint().apply { color = Color.rgb(0x33, 0x55, 0x66 + pick.page * 16) }
+    canvas.drawRect(12f, 12f, 40f + pick.page * 6, 20f, ink)
+    repeat(4 + pick.page) { line -> canvas.drawRect(12f, 30f + line * 10, 88f - line * 7 % 30, 33f + line * 10, ink) }
+    return page
+}
+
 /** The text comes from :feature:intake, which this module cannot see. */
 @Composable
 private fun leftOut() = when (LocalConfiguration.current.locales[0].language) {
     "ar" -> "استُبعد ملفان لأن تحويل لا يستطيع فتحهما أو استخدامهما."
     else -> "2 files are left out, because Ta7weel cannot open or use them."
 }
-
-private val photos = List(3) { file("IMG_$it.HEIC", FileFormat.Heic) }
 
 private fun file(name: String, format: FileFormat) =
     InputFile(Uri.EMPTY, name, 4_733_000, format) { error("Nothing is read here") }

@@ -74,6 +74,8 @@ data class NewJob(
      * Leave it out for a file that Ta7weel can always read, such as one of its own results.
      */
     val copyOf: InputFile? = null,
+    /** What goes into the same result after [copyOf]. These are always copied. */
+    val joined: List<InputFile> = emptyList(),
     /** Leaves nothing in the history or the library. */
     val isPrivate: Boolean = false
 )
