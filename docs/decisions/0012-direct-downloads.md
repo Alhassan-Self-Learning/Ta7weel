@@ -40,4 +40,6 @@
 
 The tests use a server name that only debug builds know, because a test server has a private address and the engine refuses those. Release builds have no such exception.
 
+On API 37 the test server is reached through adb, because apps there need a permission for addresses in the home network. That connection does not break when Wi-Fi goes off, so on API 37 the network drill proves only the waiting and the resuming, and not the move from Wi-Fi to mobile data itself. API 29 and 34 prove that too.
+
 Nothing here has run on a Samsung phone. Its battery settings may stop a long download while the screen is off.
