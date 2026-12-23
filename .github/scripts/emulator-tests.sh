@@ -58,7 +58,6 @@ for attempt in 1 2 3; do
     ./gradlew --stop > /dev/null
     wait_until_apps_install
     python3 .github/scripts/job_drills.py
-    python3 .github/scripts/job_drills.py network network network network
     exit 0
   fi
   explain_device

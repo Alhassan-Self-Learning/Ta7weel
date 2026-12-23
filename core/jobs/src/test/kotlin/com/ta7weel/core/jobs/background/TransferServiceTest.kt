@@ -1,0 +1,107 @@
+package com.ta7weel.core.jobs.background
+
+import android.app.job.JobParameters
+import android.content.ClipData
+import android.content.Intent
+import android.net.Network
+import android.net.Uri
+import android.os.Binder
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Looper
+import android.os.PersistableBundle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ta7weel.core.jobs.CountingOptions
+import com.ta7weel.core.jobs.NetworkNeed
+import com.ta7weel.core.jobs.TestPhone
+import com.ta7weel.core.jobs.countingJob
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.JobState
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+/** What the transfer service does when Android starts and stops its runs. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = OwnerApplication::class)
+class TransferServiceTest {
+    private val phone = TestPhone()
+    private val service = Robolectric.buildService(TransferService::class.java).create().get()
+    private lateinit var id: String
+
+    @Before
+    fun startADownload() {
+        ApplicationProvider.getApplicationContext<OwnerApplication>().phone = phone
+        phone.hostsAvailable = false
+        phone.startApp()
+        id = phone.submit(countingJob(JobKind.Download, "a.mp4", CountingOptions(3600))).single()
+        service.onBind(Intent())
+    }
+
+    @After
+    fun close() = phone.close()
+
+    @Test
+    fun aStoppedRunPutsTheDownloadBackInTheQueue() {
+        val run = run("first")
+        service.onStartJob(run)
+        waitFor(JobState.Running)
+        assertEquals("Android has to start it again", true, service.onStopJob(run))
+        waitFor(JobState.Queued)
+    }
+
+    /** Asking for a run while another one starts replaces it. Android can start the new one before it stops the old. */
+    @Test
+    fun stoppingAReplacedRunLeavesTheNewOneAlone() {
+        val old = run("old")
+        val new = run("new")
+        service.onStartJob(old)
+        service.onStartJob(new)
+        waitFor(JobState.Running)
+        service.onStopJob(old)
+        waitFor(JobState.Running)
+        service.onStopJob(new)
+        waitFor(JobState.Queued)
+    }
+
+    private fun waitFor(state: JobState) {
+        val end = System.nanoTime() + 5_000_000_000
+        do {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        } while (phone.job(id).state != state && System.nanoTime() < end)
+        assertEquals(state, phone.job(id).state)
+    }
+
+    /** Only Android can make these, so there is no public way. */
+    private fun run(name: String): JobParameters {
+        val extras = PersistableBundle().apply {
+            putString(TransferService.NEED, NetworkNeed.Any.name)
+            putString(TransferService.RUN, name)
+        }
+        return ReflectionHelpers.callConstructor(
+            JobParameters::class.java,
+            ClassParameter.from(IBinder::class.java, Binder()),
+            ClassParameter.from(String::class.java, null),
+            ClassParameter.from(Int::class.javaPrimitiveType, 7001),
+            ClassParameter.from(PersistableBundle::class.java, extras),
+            ClassParameter.from(Bundle::class.java, null),
+            ClassParameter.from(ClipData::class.java, null),
+            ClassParameter.from(Int::class.javaPrimitiveType, 0),
+            ClassParameter.from(Boolean::class.javaPrimitiveType, false),
+            ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+            ClassParameter.from(Boolean::class.javaPrimitiveType, false),
+            ClassParameter.from(Array<Uri>::class.java, null),
+            ClassParameter.from(Array<String>::class.java, null),
+            ClassParameter.from(Network::class.java, null)
+        )
+    }
+}

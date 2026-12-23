@@ -39,6 +39,9 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+      - name: Say which screenshots differ
+        if: failure()
+        run: python3 .github/scripts/screenshot_changes.py
       - name: Attach reports when something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
