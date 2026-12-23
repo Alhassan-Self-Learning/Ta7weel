@@ -1,5 +1,6 @@
 package com.ta7weel.engine.image
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.media.Image
 import android.media.MediaCodec
@@ -207,6 +208,7 @@ internal class TiledWriter private constructor(
             setInteger(MediaFormat.KEY_GRID_COLUMNS, grid.columns)
         }
 
+        @SuppressLint("WrongConstant") // Lint does not know DETAILS_FLAG, see there.
         private fun MediaMuxer.addDetails(track: Int, details: ByteArray) {
             val buffer = ByteBuffer.allocateDirect(details.size).put(details).apply { flip() }
             writeSampleData(track, buffer, MediaCodec.BufferInfo().apply { set(0, details.size, 0, DETAILS_FLAG) })
@@ -234,7 +236,10 @@ internal class TiledWriter private constructor(
         private const val STUCK_NANOS = 10_000_000_000L
         private const val MOST_BITS_PER_PIXEL = 3.0
 
-        /** Marks data for the file that is not part of a picture. Android has had it longer than its name. */
+        /**
+         * Marks data for the file that is not part of a picture. The muxer has read it since Android 9, but the name is
+         * missing in the public list of flags. AndroidX uses the number as well.
+         */
         private const val DETAILS_FLAG = 16
 
         private val CodecCapabilities.hasConstantQuality
