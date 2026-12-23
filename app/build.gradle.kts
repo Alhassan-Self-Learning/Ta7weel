@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.8.0"
     }
 
     androidResources {

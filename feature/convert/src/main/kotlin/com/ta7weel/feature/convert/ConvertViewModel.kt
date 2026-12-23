@@ -7,10 +7,13 @@ import com.ta7weel.core.jobs.JobSystem
 import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.core.settings.SettingsStore
 import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.ConversionPlanner
+import com.ta7weel.engine.api.Estimate
 import com.ta7weel.engine.api.InputRef
+import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.Offer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -50,6 +53,7 @@ internal class ConvertViewModel @Inject constructor(
 
     private var files: List<InputFile>? = null
     private var look: Job? = null
+    private var estimating: Job? = null
 
     /** Finds out what [files] can become. The same files again change nothing, as after turning the phone. */
     fun look(files: List<InputFile>, presetId: String?) {
@@ -58,13 +62,50 @@ internal class ConvertViewModel @Inject constructor(
         look?.cancel()
         offered.value = Choices.Loading
         look = viewModelScope.launch {
-            val choices = choicesFor(files.mapNotNull { it.format }.distinct(), presetId)
-            offered.value = choices
-            if (choices is Choices.Ready && anyMoves(files)) changeReady { it.copy(moving = true) }
+            val sources = files.mapNotNull { it.format }.distinct()
+            val isMedia = sources.any { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }
+            val infos = if (isMedia) lookInto(files) else emptyList()
+            offered.value = choicesFor(sources, presetId, infos.singleOrNull()?.takeIf { files.size == 1 })
+            when {
+                isMedia -> {
+                    changeReady { it.copy(hdr = infos.any(MediaInfo::hdr)) }
+                    estimate()
+                }
+
+                offered.value is Choices.Ready && anyMoves(files) -> changeReady { it.copy(moving = true) }
+            }
         }
     }
 
-    private suspend fun choicesFor(sources: List<FileFormat>, presetId: String?): Choices {
+    /** A few files are enough. What it finds is only advice for all of them. */
+    private suspend fun lookInto(files: List<InputFile>): List<MediaInfo> =
+        files.take(MOST_LOOKS).mapNotNull { file -> file.format?.let { planner.probe(InputRef(file.uri, it)) } }
+
+    /** Only for a few files. Nobody waits for a hundred videos to be opened, and a wrong number helps nobody. */
+    private fun estimate() {
+        estimating?.cancel()
+        val files = files?.takeIf { it.size <= MOST_LOOKS } ?: return
+        val ready = offered.value as? Choices.Ready ?: return
+        if (ready.sources.first().kind !in setOf(MediaKind.Video, MediaKind.Audio)) return
+        estimating = viewModelScope.launch {
+            val (target, options) = ready.selection.relevant()
+            val each = files.map { file ->
+                file.format?.let { planner.estimate(InputRef(file.uri, it), target, options) }
+            }
+            val sum = Estimate(each.sumOf { it?.bytes ?: 0 }, each.any { it?.losesQuality == true })
+            changeReady {
+                if (it.selection ==
+                    ready.selection
+                ) {
+                    it.copy(estimate = sum.takeIf { null !in each })
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    private suspend fun choicesFor(sources: List<FileFormat>, presetId: String?, media: MediaInfo?): Choices {
         val kind = sources.map { it.kind }.distinct().singleOrNull() ?: return Choices.Mixed
         return when (val offer = planner.offer(sources)) {
             Offer.NothingInCommon -> Choices.Mixed
@@ -72,12 +113,23 @@ internal class ConvertViewModel @Inject constructor(
             is Offer.Unreadable -> Choices.Unsupported(offer.formats)
 
             is Offer.Targets -> {
-                val targets = offer.formats.sortedBy { order.indexOf(it) }
+                val targets = offer.formats.filter {
+                    media == null || media.canBecome(it)
+                }.sortedBy { order.indexOf(it) }
+                if (targets.isEmpty()) return Choices.Unsupported(sources)
                 val preset = presetId?.let { presets.find(it) }?.takeIf { it.selection.target in targets }
                 val selection = preset?.selection ?: startWith(targets, sources, presets.lastChoice(kind))
-                Choices.Ready(targets, selection, sources, preset)
+                val codecs = planner.videoCodecs(FileFormat.Mp4)
+                Choices.Ready(targets, selection, sources, preset, media = media, videoCodecs = codecs)
             }
         }
+    }
+
+    /** There is no sound to take out of a silent video, and no picture in a video file that only has sound. */
+    private fun MediaInfo.canBecome(target: FileFormat) = when (target.kind) {
+        MediaKind.Audio -> hasSound
+        MediaKind.Video -> hasPicture
+        else -> true
     }
 
     /** The last choice, unless the files have that format already. Then something new is the better guess. */
@@ -94,13 +146,20 @@ internal class ConvertViewModel @Inject constructor(
         .take(MOST_LOOKS)
         .any { file -> file.format?.let { planner.probe(InputRef(file.uri, it)) }?.moving == true }
 
-    fun choose(selection: Selection) = changeReady {
-        it.copy(selection = selection, preset = it.preset?.takeIf { preset -> preset.selection == selection })
+    fun choose(selection: Selection) {
+        changeReady {
+            it.copy(
+                selection = selection,
+                preset = it.preset?.takeIf { preset -> preset.selection == selection.forAnyFile() },
+                estimate = null
+            )
+        }
+        estimate()
     }
 
     fun savePreset(name: String) = withReady { ready ->
-        val preset = presets.save(name.trim(), ready.selection)
-        changeReady { if (it.selection == preset.selection) it.copy(preset = preset) else it }
+        val preset = presets.save(name.trim(), ready.selection.forAnyFile())
+        changeReady { if (it.selection.forAnyFile() == preset.selection) it.copy(preset = preset) else it }
     }
 
     fun deletePreset() = withReady { ready ->
@@ -110,6 +169,7 @@ internal class ConvertViewModel @Inject constructor(
 
     /** A second tap while the first is being handled does nothing. */
     fun start(title: String, files: List<InputFile>) = withReady { ready ->
+        val (target, options) = ready.selection.relevant()
         if (current.value != Starting.NotYet) return@withReady
         current.value = Starting.Busy
         jobs.submit(
@@ -120,8 +180,8 @@ internal class ConvertViewModel @Inject constructor(
                     inputName = it.name,
                     inputSize = it.size,
                     sourceFormat = it.format,
-                    targetFormat = ready.selection.target,
-                    options = ready.selection.options.toJson(),
+                    targetFormat = target,
+                    options = options.toJson(),
                     copyOf = it
                 )
             }
@@ -151,7 +211,16 @@ internal class ConvertViewModel @Inject constructor(
         const val MOST_LOOKS = 10
 
         /** What opens everywhere comes first. */
-        val order = listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Png, FileFormat.Heic, FileFormat.Avif)
+        val order = listOf(
+            FileFormat.Jpeg,
+            FileFormat.WebP,
+            FileFormat.Png,
+            FileFormat.Heic,
+            FileFormat.Avif,
+            FileFormat.Mp4,
+            FileFormat.M4a,
+            FileFormat.Wav
+        )
         val canMove = setOf(FileFormat.Gif, FileFormat.WebP, FileFormat.Avif)
     }
 }

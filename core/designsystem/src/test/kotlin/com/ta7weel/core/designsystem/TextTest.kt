@@ -55,6 +55,10 @@ class TextTest {
         }
         assertEquals("1:02:09", arabic.duration(3729))
         assertEquals("3:05", english.duration(185))
+        assertEquals(
+            listOf("0:00.0", "0:12.3", "1:02:09.9"),
+            listOf(49L, 12_399L, 3_729_999L).map(english::exactDuration)
+        )
     }
 
     @Test

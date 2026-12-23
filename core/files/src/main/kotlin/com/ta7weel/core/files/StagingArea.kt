@@ -77,6 +77,11 @@ class StagingArea(
         fun newFile(format: FileFormat?): File =
             File(directory, "${UUID.randomUUID()}.${format?.extension ?: "bin"}").apply { createNewFile() }
 
+        /** For work that begins anew: deletes what an earlier run wrote, and keeps the copied input. */
+        fun clearResults() {
+            directory.listFiles().orEmpty().filterNot { it.name.startsWith(INPUT) }.forEach { it.deleteRecursively() }
+        }
+
         /**
          * Copies the input of the job here, for [inputOf] to find. Leaves nothing behind when it fails.
          *

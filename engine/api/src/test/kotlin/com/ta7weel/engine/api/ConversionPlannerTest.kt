@@ -29,11 +29,19 @@ class ConversionPlannerTest {
             return setOf(
                 Capability(id, FileFormat.Jpeg, photos),
                 Capability(id, FileFormat.WebP, photos),
-                Capability(id, FileFormat.Mp4, setOf(FileFormat.Gif))
+                Capability(
+                    id,
+                    FileFormat.Mp4,
+                    setOf(FileFormat.Gif),
+                    videoCodecs = setOf(VideoCodec.Hevc, VideoCodec.H264)
+                )
             )
         }
 
         override suspend fun probe(input: InputRef) = MediaInfo(4, 3)
+        override suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions) =
+            Estimate(options.maxBytes ?: 5, losesQuality = target == FileFormat.Jpeg)
+
         override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
     }
 
@@ -90,5 +98,11 @@ class ConversionPlannerTest {
         assertNull(planner.converterFor(FileFormat.Heic, FileFormat.Avif))
         assertEquals(MediaInfo(4, 3), planner.probe(InputRef(Uri.EMPTY, FileFormat.Gif)))
         assertNull(planner.probe(InputRef(Uri.EMPTY, FileFormat.Pdf)))
+        assertEquals(listOf(VideoCodec.H264, VideoCodec.Hevc), planner.videoCodecs(FileFormat.Mp4))
+        assertEquals(emptyList<VideoCodec>(), planner.videoCodecs(FileFormat.Jpeg))
+        val gif = InputRef(Uri.EMPTY, FileFormat.Gif)
+        val options = ConversionOptions(maxBytes = 20_000)
+        assertEquals(Estimate(20_000, losesQuality = true), planner.estimate(gif, FileFormat.Jpeg, options))
+        assertNull("Nothing makes it", planner.estimate(gif, FileFormat.Avif, options))
     }
 }

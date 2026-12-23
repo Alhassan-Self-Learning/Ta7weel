@@ -95,8 +95,8 @@ internal class AppScreens(
     /** In two panes the list stays visible, so its detail needs no way back. */
     private val detailBack: (() -> Unit)? get() = if (wide()) null else navigator::back
 
-    private fun chooseFiles() {
-        pickingFor.value = null
+    private fun chooseFiles(preset: String? = null) {
+        pickingFor.value = preset
         pickers().chooseFiles()
     }
 
@@ -121,10 +121,10 @@ internal class AppScreens(
     @Composable
     private fun Convert() = HomeRoute(
         offline = false,
-        onChooseFiles = ::chooseFiles,
+        onChooseFiles = { chooseFiles() },
         onChoosePhotos = { choosePhotos() },
         onLink = { receive(Incoming.Text(it)) },
-        onPreset = ::choosePhotos,
+        onPreset = { id, anyFile -> if (anyFile) chooseFiles(id) else choosePhotos(id) },
         actions = { SettingsButton(navigator) }
     )
 
@@ -157,7 +157,7 @@ internal class AppScreens(
     @Composable
     private fun Activity() = ActivityRoute(
         onJob = { navigator.open(Route.JobDetail(it)) },
-        onChooseFiles = ::chooseFiles,
+        onChooseFiles = { chooseFiles() },
         onConvertAgain = ::convertAgain,
         onHelp = ::openHelp,
         selectedJob = (navigator.backStack.last() as? Route.JobDetail)?.id?.takeIf { wide() },
@@ -171,7 +171,7 @@ internal class AppScreens(
     private fun Library() = LibraryScreen(
         state = LibrarySamples.ready(),
         onFile = { navigator.open(Route.FileDetail(it)) },
-        onChooseFiles = ::chooseFiles,
+        onChooseFiles = { chooseFiles() },
         onRetry = {},
         selectedFile = (navigator.backStack.last() as? Route.FileDetail)?.id?.takeIf { wide() },
         actions = { SettingsButton(navigator) }

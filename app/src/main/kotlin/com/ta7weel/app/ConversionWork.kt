@@ -24,6 +24,8 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
         val converter = task.job.sourceFormat?.let { planner.converterFor(it, target) }
             ?: throw FileProblem(ErrorCode.UnsupportedFormat, "No engine makes $target from ${task.job.sourceFormat}")
         val source = InputRef(input, checkNotNull(task.job.sourceFormat))
+        // Nothing can be added to half a video, so a job that was interrupted starts over.
+        task.folder.clearResults()
         val output = task.folder.newFile(target)
         var end: EngineEvent.Output? = null
         converter.convert(ConvertRequest(source, target, options, output)).collect { event ->
@@ -35,7 +37,14 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
         }
         val result = checkNotNull(end) { "The engine ended without a result" }
         return listOf(
-            ProducedFile(output, target, width = result.width, height = result.height, durationMs = result.durationMs)
+            ProducedFile(
+                output,
+                target,
+                width = result.width,
+                height = result.height,
+                durationMs = result.durationMs,
+                note = result.note
+            )
         )
     }
 }

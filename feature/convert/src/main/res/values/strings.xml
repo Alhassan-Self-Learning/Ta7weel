@@ -79,7 +79,8 @@
     <string name="convert_moving">Only the first picture of a moving image is used.</string>
     <!-- %1$s is a format such as MP4. -->
     <string name="convert_unsupported_title">%1$s cannot be converted yet</string>
-    <string name="convert_unsupported_body">For now Ta7weel converts photos. Video, audio and documents follow in later versions.</string>
+    <string name="convert_unsupported_body">Ta7weel cannot convert documents yet. They follow in a later version.</string>
+    <string name="convert_unsupported_media">Ta7weel does not open this kind of video or sound yet. More of them follow in a later version.</string>
     <string name="convert_unsupported_picture">Ta7weel or this phone cannot read this kind of picture.</string>
     <string name="convert_save_preset">Save as preset</string>
     <!-- %1$s is a name the user typed. -->
@@ -87,4 +88,52 @@
     <string name="convert_preset_name">Name</string>
     <string name="convert_save">Save</string>
     <string name="convert_cancel">Cancel</string>
+    <string name="convert_preset_videos">Videos</string>
+    <!-- Stands where a format would be, on a preset for any video or sound. -->
+    <string name="convert_preset_sounds">Sounds</string>
+    <!-- %1$s is a file size such as 16 MB. -->
+    <string name="convert_preset_video_messages">Videos for messages, up to %1$s</string>
+    <string name="convert_preset_video_1080">Videos in 1080p</string>
+    <string name="convert_preset_video_720">Videos in 720p</string>
+    <string name="convert_preset_video_sound">Only the sound of videos</string>
+    <string name="convert_resolution">Resolution</string>
+    <string name="convert_mute">Without sound</string>
+    <string name="convert_mute_body">The result is a silent video.</string>
+    <!-- How the picture of a video is stored, such as H.264. -->
+    <string name="convert_codec">Video format</string>
+    <string name="convert_codec_automatic">Automatic</string>
+    <string name="convert_codec_body">H.264 plays everywhere. The others need less space, but older devices cannot play them.</string>
+    <string name="convert_keep_hdr">Keep HDR</string>
+    <string name="convert_keep_hdr_body">The video looks right only on screens and in apps that show HDR.</string>
+    <string name="convert_hdr_standard">HDR colours become standard ones, which look right on every screen</string>
+    <string name="convert_keep_location_video">Some apps and Android\'s photo picker remove it before Ta7weel gets the video.</string>
+    <string name="convert_keep_date">Keep the date</string>
+    <string name="convert_keep_date_body">When the video was recorded.</string>
+    <string name="convert_video_details_none">The location and the date of recording will be removed</string>
+    <string name="convert_video_details_date">The location will be removed. The date of recording stays.</string>
+    <string name="convert_video_details_location">The location stays in the file. The date of recording will be removed.</string>
+    <string name="convert_video_details_all">The location and the date of recording stay in the file</string>
+    <string name="convert_no_tags">The title, artist and cover will be left out</string>
+    <!-- Android has no way to write MP3. Stage 7 brings one and removes this. -->
+    <string name="convert_no_mp3">There is no MP3 here yet, because Android itself cannot make it. M4A plays on nearly every device, and MP3 follows in a later version.</string>
+    <!-- %1$s is a file size. -->
+    <string name="convert_estimate_copied">About %1$s. Nothing is encoded again, so the quality stays the same.</string>
+    <!-- %1$s is a file size. -->
+    <string name="convert_estimate_encoded">About %1$s. It is encoded again, which costs a little quality.</string>
+    <!-- %1$s is a file size. -->
+    <string name="convert_estimate_samples">About %1$s. WAV is large, and loses nothing.</string>
+    <!-- Opens the part where a video or sound is cut. -->
+    <string name="convert_trim_open">Cut</string>
+    <string name="convert_trim">Part to keep</string>
+    <!-- Times such as 0:12.3: from, to, and how long that is. -->
+    <string name="convert_trim_part">%1$s to %2$s, %3$s long</string>
+    <!-- Uses the moment that is shown as the start of the part. -->
+    <string name="convert_trim_start">Start here</string>
+    <string name="convert_trim_end">End here</string>
+    <string name="convert_trim_all">Keep everything</string>
+    <string name="convert_play">Play</string>
+    <string name="convert_pause">Pause</string>
+    <!-- Times such as 0:12.3: where the player is, and the whole length. -->
+    <string name="convert_position">%1$s of %2$s</string>
+    <string name="convert_no_preview">This phone cannot play the file here. Cutting it still works.</string>
 </resources>

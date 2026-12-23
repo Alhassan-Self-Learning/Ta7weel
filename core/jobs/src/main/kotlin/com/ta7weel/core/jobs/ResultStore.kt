@@ -38,7 +38,8 @@ internal class ResultStore(
                     durationMs = produced.durationMs,
                     createdAt = now(),
                     folder = published.folder,
-                    folderProblem = published.folderProblem
+                    folderProblem = published.folderProblem,
+                    note = produced.note
                 )
             )
         }

@@ -6,6 +6,7 @@ import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.StagingArea
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.ResultNote
 import java.io.File
 import kotlin.time.Duration
 
@@ -57,7 +58,9 @@ data class ProducedFile(
     val preset: String? = null,
     val width: Int? = null,
     val height: Int? = null,
-    val durationMs: Long? = null
+    val durationMs: Long? = null,
+    /** What is not as it was asked for. */
+    val note: ResultNote? = null
 )
 
 /** This try failed, and another one can succeed. [after] is what the other side asked for, if it did. */

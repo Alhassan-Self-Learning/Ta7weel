@@ -14,6 +14,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.core.model.ResultNote
 
 /** Turns the state of a job into words and actions, in the language on screen. */
 internal class JobTexts(private val resources: Resources, private val format: ValueFormatter) {
@@ -61,6 +62,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ),
             actions = actions(snapshot),
             note = outputs.firstNotNullOfOrNull { it.folderProblem }?.let(::folderProblem)
+                ?: outputs.firstNotNullOfOrNull { it.note }?.let(::resultNote)
         )
     }
 
@@ -141,7 +143,16 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.TooHot -> R.string.activity_waiting_heat
             ErrorCode.TimeLimit -> R.string.activity_problem_limit
             ErrorCode.TooLarge -> R.string.activity_problem_large
+            ErrorCode.NoSound -> R.string.activity_problem_no_sound
             ErrorCode.Unknown -> R.string.activity_problem_unknown
+        }
+    )
+
+    fun resultNote(note: ResultNote): String = text(
+        when (note) {
+            ResultNote.SavedAsH264 -> R.string.activity_note_h264
+            ResultNote.StandardColors -> R.string.activity_note_colors
+            ResultNote.SmallerPicture -> R.string.activity_note_smaller
         }
     )
 
@@ -175,7 +186,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             JobState.Done -> when {
                 snapshot.outputs.isEmpty() -> emptyList()
 
-                job.targetFormat?.kind == MediaKind.Image -> listOf(
+                job.targetFormat?.kind in convertible -> listOf(
                     JobAction.Share,
                     JobAction.Open,
                     JobAction.ConvertAgain
@@ -195,6 +206,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     private fun counted(plural: Int, count: Int) = resources.getQuantityString(plural, count, format.count(count))
 
     private companion object {
+        /** What Ta7weel makes and can read again. */
+        val convertible = setOf(MediaKind.Image, MediaKind.Video, MediaKind.Audio)
+
         const val LONGEST_GUESS_HOURS = 24
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
 
@@ -203,7 +217,8 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.UnsupportedFormat,
             ErrorCode.RestrictedPlatform,
             ErrorCode.ProtectedStream,
-            ErrorCode.TooLarge
+            ErrorCode.TooLarge,
+            ErrorCode.NoSound
         )
     }
 }

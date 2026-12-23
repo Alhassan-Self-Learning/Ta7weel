@@ -3,11 +3,12 @@ package com.ta7weel.engine.api
 import android.net.Uri
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.ResultNote
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 
 /** The database stores these names with what each engine can do on this phone. */
-enum class EngineId { Image }
+enum class EngineId { Image, Media }
 
 /**
  * Turns one file into another format.
@@ -24,6 +25,9 @@ interface Converter {
     /** Reads only the start of the file. Null when that is not enough to know, or the file is damaged. */
     suspend fun probe(input: InputRef): MediaInfo?
 
+    /** What [convert] would make of the file. Null when there is no good guess. */
+    suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate? = null
+
     /** Ends with [EngineEvent.Output] or [EngineEvent.Failed], and with nothing after it. */
     fun convert(request: ConvertRequest): Flow<EngineEvent>
 }
@@ -32,14 +36,37 @@ interface Converter {
 data class InputRef(val uri: Uri, val format: FileFormat)
 
 /** What a file holds, as it is meant to be seen. A photo that was taken upright is higher than wide. */
-data class MediaInfo(val width: Int, val height: Int, val moving: Boolean = false)
+data class MediaInfo(
+    /** Both are zero when there is only sound. */
+    val width: Int,
+    val height: Int,
+    /** A picture that moves, such as a GIF. */
+    val moving: Boolean = false,
+    /** Of a video or sound. Null when only playing it to the end would tell. */
+    val durationMs: Long? = null,
+    /** A part can be taken out of it. */
+    val canTrim: Boolean = false,
+    val hasSound: Boolean = false,
+    /** A video with more brightness and colours than most screens show. */
+    val hdr: Boolean = false
+) {
+    val hasPicture get() = width > 0 && height > 0
+}
+
+data class Estimate(
+    val bytes: Long,
+    /** Something is encoded again and gets a little worse. */
+    val losesQuality: Boolean
+)
 
 /** One format that an engine can write on this phone, and what it can make it from. */
 data class Capability(
     val engine: EngineId,
     val target: FileFormat,
     val sources: Set<FileFormat>,
-    val route: Route = Route.PhoneCodec
+    val route: Route = Route.PhoneCodec,
+    /** What a video can be stored as. Empty for everything else. */
+    val videoCodecs: Set<VideoCodec> = emptySet()
 )
 
 /** How a result is made, the cheapest first. */
@@ -67,7 +94,12 @@ sealed interface EngineEvent {
     data class Progress(val percent: Int) : EngineEvent
 
     /** The file is complete, and the engine has opened it again to be sure. */
-    data class Output(val width: Int? = null, val height: Int? = null, val durationMs: Long? = null) : EngineEvent
+    data class Output(
+        val width: Int? = null,
+        val height: Int? = null,
+        val durationMs: Long? = null,
+        val note: ResultNote? = null
+    ) : EngineEvent
 
     /** [message] is for the log and must not hold the name of a file. */
     data class Failed(val code: ErrorCode, val message: String) : EngineEvent

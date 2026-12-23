@@ -34,7 +34,22 @@ enum class ErrorCode {
     TimeLimit,
 
     /** The picture has more pixels than this phone or the new format can take. A smaller size works. */
-    TooLarge
+    TooLarge,
+
+    /** Only the sound was asked for, and there is none. */
+    NoSound
+}
+
+/** Something about a finished file that is not what was asked for. The file itself is fine. */
+enum class ResultNote {
+    /** The phone could not write the chosen video format, so this one is H.264. */
+    SavedAsH264,
+
+    /** The phone could not write HDR, so the colours are in the standard range. */
+    StandardColors,
+
+    /** The phone cannot write a video this large, so this one has fewer pixels. */
+    SmallerPicture
 }
 
 /** Why a file could not go to the folder the user picked. */

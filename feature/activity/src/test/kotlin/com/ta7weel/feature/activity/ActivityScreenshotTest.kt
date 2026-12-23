@@ -12,6 +12,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.testing.SampleJobs
 import com.ta7weel.testing.SampleJobs.Companion.change
 import com.ta7weel.testing.SampleJobs.Companion.done
@@ -44,6 +45,7 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         Finished("job_finished", { Detail("photos") }),
         Stopped("job_stopped", { Detail("stopped", otherStates) }),
         OtherFolder("job_other_folder", { Detail("folder", otherStates) }),
+        OtherCodec("job_other_codec", { Detail("codec", listOf(otherCodec)) }),
         HelpXiaomi("help_xiaomi", { Help(PhoneMaker.Xiaomi, offerStrongest = true) }),
         HelpSamsung("help_samsung", { Help(PhoneMaker.Samsung) }),
         HelpOther("help_other", { Help(PhoneMaker.Other) })
@@ -88,6 +90,10 @@ private val otherStates = listOf(
         .done("plan.webp", 1_000_000, "Pictures/Ta7weel")
         .run { copy(outputs = outputs.map { it.copy(folderProblem = FolderProblem.AccessLost) }) }
 )
+
+private val otherCodec = job("codec", "VID_2041.MOV", FileFormat.Mov, FileFormat.Mp4, 412_000_000)
+    .done("VID_2041.mp4", 96_000_000, "Movies/Ta7weel")
+    .run { copy(outputs = outputs.map { it.copy(note = ResultNote.SavedAsH264) }) }
 
 private val batch = List(3) {
     job("photo-$it", "IMG_204$it.HEIC", FileFormat.Heic, FileFormat.Jpeg, 4_700_000)

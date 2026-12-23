@@ -4,6 +4,7 @@ import android.content.Context
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.engine.api.ConversionPlanner
 import com.ta7weel.engine.image.ImageConverter
+import com.ta7weel.engine.media.MediaConverter
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,7 +19,7 @@ object EngineModule {
     @Provides
     @Singleton
     fun conversionPlanner(@ApplicationContext context: Context, database: HistoryDatabase) = ConversionPlanner(
-        converters = listOf(ImageConverter.create(context)),
+        converters = listOf(ImageConverter.create(context), MediaConverter(context)),
         cache = StoredCapabilities(database.encoderCapabilities(), StoredCapabilities.versionOf(context))
     )
 }

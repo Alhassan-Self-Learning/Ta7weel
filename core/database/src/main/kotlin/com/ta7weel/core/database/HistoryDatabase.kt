@@ -23,7 +23,7 @@ import androidx.sqlite.execSQL
         OutputEntity::class,
         EncoderCapabilityEntity::class
     ],
-    version = 2
+    version = 3
 )
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun jobs(): JobDao
@@ -36,7 +36,7 @@ abstract class HistoryDatabase : RoomDatabase() {
         const val FILE_NAME = "history.db"
 
         /** One for every version after the first. A missing one stops the app instead of deleting the history. */
-        internal val migrations = listOf(jobSystemColumns)
+        internal val migrations = listOf(jobSystemColumns, noteColumn)
 
         fun open(context: Context): HistoryDatabase = Room
             .databaseBuilder<HistoryDatabase>(context, FILE_NAME)
@@ -59,5 +59,12 @@ private val jobSystemColumns = object : Migration(1, 2) {
             "output ADD COLUMN folder TEXT",
             "output ADD COLUMN folder_problem TEXT"
         ).forEach { connection.execSQL("ALTER TABLE $it") }
+    }
+}
+
+/** What an engine has to say about its result. */
+private val noteColumn = object : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE output ADD COLUMN note TEXT")
     }
 }

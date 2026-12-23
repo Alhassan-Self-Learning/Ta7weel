@@ -13,6 +13,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.testing.SampleJobs.Companion.change
 import com.ta7weel.testing.SampleJobs.Companion.done
 import com.ta7weel.testing.SampleJobs.Companion.job
@@ -45,6 +46,8 @@ class JobTextsTest {
         val arabic = texts("ar")
         ErrorCode.entries.forEach { assertNotEquals("$it", texts.problem(it), arabic.problem(it)) }
         assertEquals(ErrorCode.entries.size, ErrorCode.entries.map(texts::problem).distinct().size)
+        ResultNote.entries.forEach { assertNotEquals("$it", texts.resultNote(it), arabic.resultNote(it)) }
+        assertEquals(ResultNote.entries.size, ResultNote.entries.map(texts::resultNote).distinct().size)
     }
 
     @Test
@@ -86,11 +89,13 @@ class JobTextsTest {
     }
 
     @Test
-    fun aPhotoCanBeSharedOpenedAndConvertedAgain() {
+    fun aResultCanBeSharedOpenedAndConvertedAgain() {
         val photo = job("a", "a.heic", FileFormat.Heic, FileFormat.Jpeg, 2).done("a.jpg", 1, "Pictures/Ta7weel")
         assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(photo).actions)
         val film = video().done("a.mp4", 1, "Movies/Ta7weel")
-        assertEquals("No engine reads it yet", listOf(JobAction.Share, JobAction.Open), texts.job(film).actions)
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(film).actions)
+        val document = job("a", "a.docx", FileFormat.Docx, FileFormat.Pdf, 2).done("a.pdf", 1, "Documents/Ta7weel")
+        assertEquals("No engine reads it yet", listOf(JobAction.Share, JobAction.Open), texts.job(document).actions)
     }
 
     @Test

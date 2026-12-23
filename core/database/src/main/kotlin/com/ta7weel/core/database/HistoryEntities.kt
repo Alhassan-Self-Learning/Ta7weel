@@ -12,6 +12,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.core.model.SearchText
 
 // Times are milliseconds since 1970. The search columns fill themselves in. Changing any table needs a new
@@ -142,7 +143,9 @@ data class OutputEntity(
     /** Where it was saved, to be shown. [uri] is what opens it. */
     val folder: String? = null,
     /** Why it is not in the folder the user picked. */
-    @ColumnInfo(name = "folder_problem") val folderProblem: FolderProblem? = null
+    @ColumnInfo(name = "folder_problem") val folderProblem: FolderProblem? = null,
+    /** What is not as it was asked for. */
+    val note: ResultNote? = null
 )
 
 /** What this phone can encode. A cache, rebuilt when [systemBuild] is no longer the running system. */

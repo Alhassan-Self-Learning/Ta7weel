@@ -53,7 +53,8 @@ fun ConvertRoute(
             onClose = onClose
         ),
         modifier = modifier,
-        busy = starting != Starting.NotYet
+        busy = starting != Starting.NotYet,
+        playback = files.singleOrNull()?.let { file -> { rememberPlayback(file.uri) } }
     )
 }
 
@@ -71,7 +72,8 @@ internal fun ConvertSheet(
     choices: Choices,
     actions: ConvertActions,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    playback: (@Composable () -> Playback)? = null
 ) = when (choices) {
     Choices.Loading -> ConvertLoading(files, modifier)
 
@@ -85,17 +87,17 @@ internal fun ConvertSheet(
     is Choices.Unsupported -> Problem(
         stringResource(R.string.convert_unsupported_title, choices.formats.first().label),
         stringResource(
-            if (choices.formats.first().kind == MediaKind.Image) {
-                R.string.convert_unsupported_picture
-            } else {
-                R.string.convert_unsupported_body
+            when (choices.formats.first().kind) {
+                MediaKind.Image -> R.string.convert_unsupported_picture
+                MediaKind.Video, MediaKind.Audio -> R.string.convert_unsupported_media
+                MediaKind.Document -> R.string.convert_unsupported_body
             }
         ),
         actions.onClose,
         modifier
     )
 
-    is Choices.Ready -> ConvertOptions(files, choices, actions, modifier, busy)
+    is Choices.Ready -> ConvertOptions(files, choices, actions, modifier, busy, playback)
 }
 
 @Composable

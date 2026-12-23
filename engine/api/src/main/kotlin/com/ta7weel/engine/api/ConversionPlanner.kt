@@ -58,6 +58,14 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
         .minByOrNull { it.route }
         ?.let { converters[it.engine] }
 
+    /** What a video can be stored as in [target], on this phone. */
+    suspend fun videoCodecs(target: FileFormat): List<VideoCodec> =
+        capabilities().filter { it.target == target }.flatMap { it.videoCodecs }.distinct().sorted()
+
+    /** Null when nobody can tell before it is done. */
+    suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate? =
+        converterFor(input.format, target)?.estimate(input, target, options)
+
     /** Null when no engine can look into the file. */
     suspend fun probe(input: InputRef): MediaInfo? = capabilities()
         .firstOrNull { input.format in it.sources }

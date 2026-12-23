@@ -15,10 +15,14 @@ import com.ta7weel.core.jobs.CountingOptions
 import com.ta7weel.core.jobs.CountingWork
 import com.ta7weel.core.jobs.JobSystemOwner
 import com.ta7weel.core.jobs.JobWork
+import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.jobs.countingJob
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.settings.LanguageSettings
+import com.ta7weel.engine.api.ConversionOptions
+import java.io.File
 import kotlinx.coroutines.launch
 
 internal fun testJobsOpener(context: Context): (() -> Unit)? =
@@ -52,7 +56,7 @@ data class TestJobs(
 }
 
 /**
- * Starts jobs that only count, to try the job system before there is anything real to do.
+ * Starts jobs that only count, to try the job system without waiting for anything real, and one real conversion.
  *
  * The failure drills in .github/scripts/job_drills.py start it with the values already filled in. Only adb and the
  * app itself can open it, because the manifest asks callers for a permission that other apps never get.
@@ -75,12 +79,29 @@ class TestJobsActivity : ComponentActivity() {
                 )
             )
         }
+        if (savedInstanceState == null) intent.getStringExtra(VIDEO)?.let(::convert)
         setContent { Ta7weelTheme { TestJobsScreen(onBack = ::finish, onStart = ::start) } }
     }
 
-    private fun start(jobs: TestJobs) {
+    private fun start(jobs: TestJobs) = submit(jobs.jobs())
+
+    /** A real conversion that takes a while, of a video that the drill has put into the private folder of the app. */
+    private fun convert(video: String) = submit(
+        listOf(
+            NewJob(
+                kind = JobKind.Conversion,
+                inputName = "${intent.getStringExtra(NAME)}.mp4",
+                inputUri = Uri.fromFile(File(filesDir, video)),
+                sourceFormat = FileFormat.Mp4,
+                targetFormat = FileFormat.Mp4,
+                options = ConversionOptions(shortestSide = 480).toJson()
+            )
+        )
+    )
+
+    private fun submit(jobs: List<NewJob>) {
         lifecycleScope.launch {
-            (application as JobSystemOwner).jobSystem.submit(getString(R.string.test_jobs_batch), jobs.jobs())
+            (application as JobSystemOwner).jobSystem.submit(getString(R.string.test_jobs_batch), jobs)
             startActivity(MainActivity.showJobs(this@TestJobsActivity))
             finish()
         }
@@ -99,5 +120,6 @@ class TestJobsActivity : ComponentActivity() {
         const val COUNT = "count"
         const val INPUT = "input"
         const val NAME = "name"
+        const val VIDEO = "video"
     }
 }

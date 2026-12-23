@@ -70,6 +70,16 @@ class StagingAreaTest {
     }
 
     @Test
+    fun beginningAnewKeepsOnlyTheInput() = runBlocking {
+        val copy = copyIn("job-1", input(ByteArray(10).inputStream()))
+        val folder = staging.folder("job-1")
+        folder.newFile(FileFormat.Mp4).writeText("half a video")
+        File(folder.directory, "frames").apply { mkdir() }.resolve("1").writeText("a picture")
+        folder.clearResults()
+        assertEquals(listOf(copy), folder.directory.listFiles().orEmpty().toList())
+    }
+
+    @Test
     fun aHalfCopyIsNeverTakenForTheInput() = runBlocking {
         val seen = mutableListOf<File?>()
         copyIn("a", input(Endless(MB) { seen += staging.inputOf("a") }))

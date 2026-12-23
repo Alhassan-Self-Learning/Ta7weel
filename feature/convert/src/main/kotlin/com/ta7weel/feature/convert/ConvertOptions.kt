@@ -34,6 +34,7 @@ import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.Quality
 import com.ta7weel.engine.api.Turn
@@ -45,13 +46,15 @@ internal fun ConvertOptions(
     choices: Choices.Ready,
     actions: ConvertActions,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    playback: (@Composable () -> Playback)? = null
 ) {
     val selection = choices.selection
     val options = selection.options
     fun change(new: ConversionOptions) = actions.onChoose(selection.copy(options = new))
+    val isMedia = choices.sources.any { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }
     // Whatever a preset or the last time set is never hidden.
-    var more by rememberSaveable { mutableStateOf(options.copy(quality = Quality.High) != ConversionOptions()) }
+    var more by rememberSaveable { mutableStateOf(options.hasMore(isMedia)) }
     SheetLayout(
         title = files.title,
         supporting = files.supporting,
@@ -71,18 +74,24 @@ internal fun ConvertOptions(
         Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
             actions.onChoose(selection.copy(target = it))
         }
-        if (selection.target.hasQuality && options.maxBytes == null) {
+        if (selection.target.hasQuality && (options.maxBytes == null || selection.target.kind == MediaKind.Audio)) {
             Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
                 change(options.copy(quality = it))
             }
         }
+        if (isMedia) MediaOptions(choices, playback, ::change)
         if (more) {
-            MoreOptions(choices.preset, options, ::change, actions)
+            when {
+                !isMedia -> MorePictureOptions(options, ::change)
+                selection.target.kind == MediaKind.Video -> MoreVideoOptions(choices, ::change)
+            }
+            PresetButton(choices.preset, actions)
         } else {
             QuietButton(stringResource(R.string.convert_more), { more = true })
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Details(options)
+            EstimateText(choices)
+            if (isMedia) MediaDetails(choices) else PictureDetails(options)
             if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
                 Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
             }
@@ -99,13 +108,18 @@ internal fun ConvertLoading(files: FilesUi, modifier: Modifier = Modifier) = She
     action = {}
 ) { LoadingState(rows = 2) }
 
+/** Something is chosen that only the part behind "More options" shows. */
+private fun ConversionOptions.hasMore(isMedia: Boolean): Boolean {
+    val shown = copy(quality = Quality.High)
+    return if (isMedia) {
+        shown.copy(shortestSide = null, mute = false, trim = null) != ConversionOptions()
+    } else {
+        shown != ConversionOptions()
+    }
+}
+
 @Composable
-private fun MoreOptions(
-    preset: Preset?,
-    options: ConversionOptions,
-    onChange: (ConversionOptions) -> Unit,
-    actions: ConvertActions
-) {
+private fun MorePictureOptions(options: ConversionOptions, onChange: (ConversionOptions) -> Unit) {
     val format = rememberValueFormatter()
     Options(
         R.string.convert_longest_side,
@@ -139,6 +153,11 @@ private fun MoreOptions(
             { onChange(options.copy(keepDetails = it)) }
         )
     }
+}
+
+/** Saves the choices, or deletes the user's own preset that they came from. */
+@Composable
+private fun PresetButton(preset: Preset?, actions: ConvertActions) {
     if (preset?.name != null) {
         QuietButton(
             stringResource(R.string.convert_delete_preset, "\u2068${preset.name}\u2069"),
@@ -162,17 +181,22 @@ private fun MoreOptions(
 
 /** Says in every case what happens to the place, the date and the camera. */
 @Composable
-private fun Details(options: ConversionOptions) = Row(
-    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    val icon = if (options.keepLocation) DesignR.drawable.ic_location else DesignR.drawable.ic_location_off
-    val text = when {
+private fun PictureDetails(options: ConversionOptions) = Details(
+    options.keepLocation,
+    when {
         options.keepLocation && options.keepDetails -> R.string.convert_details_all
         options.keepLocation -> R.string.convert_details_location
         options.keepDetails -> R.string.convert_details_camera
         else -> R.string.convert_details_none
     }
+)
+
+@Composable
+internal fun Details(keepsLocation: Boolean, @StringRes text: Int) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val icon = if (keepsLocation) DesignR.drawable.ic_location else DesignR.drawable.ic_location_off
     Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
 }
@@ -181,7 +205,7 @@ private val sides = listOf(null, 3840, 2560, 1600, 1080)
 private val fileSizes = listOf(null, 2_000_000L, 1_000_000L, 500_000L, 200_000L)
 
 /** A preset can hold a value that is not in the list. */
-private fun <T : Comparable<T>> withCurrent(values: List<T?>, current: T?): List<T?> = if (current in
+internal fun <T : Comparable<T>> withCurrent(values: List<T?>, current: T?): List<T?> = if (current in
     values
 ) {
     values
@@ -205,7 +229,7 @@ private val Turn.label: Int
     }
 
 @Composable
-private fun <T> Options(
+internal fun <T> Options(
     @StringRes title: Int,
     options: List<T>,
     selected: T,

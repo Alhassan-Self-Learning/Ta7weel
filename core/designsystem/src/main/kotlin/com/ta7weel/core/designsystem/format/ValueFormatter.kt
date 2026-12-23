@@ -1,5 +1,6 @@
 package com.ta7weel.core.designsystem.format
 
+import android.icu.text.DecimalFormatSymbols
 import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
 import android.icu.util.Measure
@@ -48,6 +49,13 @@ class ValueFormatter(locale: Locale) {
         } else {
             String.format(locale, "%d:%02d", minutes, seconds)
         }
+    }
+
+    /** The same with tenths of a second, such as 0:12.3, to say where a video is cut. */
+    fun exactDuration(millis: Long): String {
+        val tenths = millis / 100
+        val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        return duration(tenths / 10) + separator + String.format(locale, "%d", tenths % 10)
     }
 
     private companion object {
