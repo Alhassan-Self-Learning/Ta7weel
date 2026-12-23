@@ -14,6 +14,8 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.ResultNote
+import com.ta7weel.engine.api.DownloadOptions
+import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.testing.SampleJobs.Companion.change
 import com.ta7weel.testing.SampleJobs.Companion.done
 import com.ta7weel.testing.SampleJobs.Companion.job
@@ -137,6 +139,16 @@ class JobTextsTest {
 
     private fun download() = job("a", "a.mp3", null, FileFormat.Mp3, 1_000, JobKind.Download)
         .change { copy(sourceLink = "https://files.example.org/a.mp3?key=secret") }
+
+    @Test
+    fun aFileFromAPostNamesItsAuthorAndLicence() {
+        fun facts(picked: PickedFile) = texts.job(
+            download().change { copy(options = DownloadOptions(picked = picked).toJson()) }
+        ).facts.associate { it.label to it.value.trim('\u2068', '\u2069') }
+        val both = facts(PickedFile("Ann", "CC BY-SA 4.0"))
+        assertEquals("Ann" to "CC BY-SA 4.0", both["Author"] to both["Licence"])
+        assertEquals(setOf("Site", "Size"), facts(PickedFile()).keys)
+    }
 
     @Test
     fun aDownloadComesFromALinkAndHasOneSize() {

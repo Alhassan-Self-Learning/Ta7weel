@@ -106,8 +106,10 @@ class LinkClassifierTest {
             """{"id":"a","name":{"en":"A","ar":"أ"},"route":"$route","hosts":["$host"]}"""
         assertThrows(IllegalArgumentException::class.java) { LinkClassifier.parse(list(entry("maybe", "a.org"))) }
         assertThrows(IllegalArgumentException::class.java) {
-            LinkClassifier.parse(list(entry("open", "a.org"), entry("handoff", "a.org")))
+            LinkClassifier.parse(list(entry("open", "a.org"), entry("direct", "a.org")))
         }
+        // Without a guide, the user would only hear that it does not work.
+        assertThrows(IllegalArgumentException::class.java) { LinkClassifier.parse(list(entry("handoff", "a.org"))) }
     }
 
     /** A host that is not written the way [Link] writes it would never match, and nobody would notice. */

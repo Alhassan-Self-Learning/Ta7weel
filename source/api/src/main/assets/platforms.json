@@ -12,7 +12,30 @@
         "youtubekids.com",
         "googlevideo.com",
         "ytimg.com"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.google.android.youtube"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Is it your own video? Open YouTube Studio, on studio.youtube.com.",
+            "Choose Content. Open the menu beside the video, and choose Download.",
+            "Share the saved file with Ta7weel."
+          ],
+          "ar": [
+            "هل الفيديو لك؟ افتح استوديو YouTube على studio.youtube.com.",
+            "اختر المحتوى، وافتح القائمة بجانب الفيديو، ثم اختر تنزيل.",
+            "شارك الملف المحفوظ مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "YouTube only gives a file to the owner of a video. What you download in the YouTube app stays inside that app.",
+          "ar": "لا يعطي يوتيوب ملفًا إلا لصاحب الفيديو. وما تنزّله داخل تطبيق يوتيوب يبقى فيه."
+        }
+      }
     },
     {
       "id": "tiktok",
@@ -28,7 +51,31 @@
         "ttwstatic.com",
         "muscdn.com",
         "musical.ly"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.zhiliaoapp.musically",
+          "com.ss.android.ugc.trill"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the video in TikTok and tap Share.",
+            "Tap Save video.",
+            "Open the video in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الفيديو في تيك توك واضغط مشاركة.",
+            "اضغط حفظ الفيديو.",
+            "افتح الفيديو في معرض الصور وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "When Save video is missing or grey, the author does not allow it.",
+          "ar": "إذا كان حفظ الفيديو غير موجود أو رماديًا، فصاحب الفيديو لا يسمح بذلك."
+        }
+      }
     },
     {
       "id": "instagram",
@@ -39,7 +86,30 @@
         "instagr.am",
         "ig.me",
         "cdninstagram.com"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.instagram.android"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the reel in Instagram and tap the paper plane.",
+            "Tap Download.",
+            "Open the video in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الريل في إنستغرام واضغط الطائرة الورقية.",
+            "اضغط تنزيل.",
+            "افتح الفيديو في معرض الصور وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "Instagram offers this for reels of public accounts, unless the author has turned it off.",
+          "ar": "يتيح إنستغرام ذلك لمقاطع الريلز في الحسابات العامة، ما لم يوقفه صاحب المقطع."
+        }
+      }
     },
     {
       "id": "threads",
@@ -48,7 +118,30 @@
       "hosts": [
         "threads.com",
         "threads.net"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.instagram.barcelona"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Is it your own post? Open Settings in Threads, then Account.",
+            "Choose Download your information, and wait for the copy.",
+            "Open the photo or video from it and share it with Ta7weel."
+          ],
+          "ar": [
+            "هل المنشور لك؟ افتح الإعدادات في ثريدز، ثم الحساب.",
+            "اختر تنزيل معلوماتك، وانتظر النسخة.",
+            "افتح الصورة أو الفيديو منها وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "Threads has no button that saves what other people post.",
+          "ar": "لا يوجد في ثريدز زر لحفظ ما ينشره الآخرون."
+        }
+      }
     },
     {
       "id": "facebook",
@@ -65,7 +158,30 @@
         "fbsbx.com",
         "messenger.com",
         "m.me"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.facebook.katana"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the photo in Facebook, so that it fills the screen.",
+            "Tap the three dots, then Save to phone.",
+            "Open the photo in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الصورة في فيسبوك حتى تملأ الشاشة.",
+            "اضغط النقاط الثلاث، ثم حفظ على الهاتف.",
+            "افتح الصورة في معرض الصور وشاركها مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "This is for photos. For your own videos, ask Facebook for a copy of your information in its settings.",
+          "ar": "هذا للصور. أما فيديوهاتك أنت، فاطلب من فيسبوك نسخة من معلوماتك في الإعدادات."
+        }
+      }
     },
     {
       "id": "snapchat",
@@ -76,7 +192,30 @@
         "snap.com",
         "sc-cdn.net",
         "snapkit.com"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.snapchat.android"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open Memories in Snapchat, and then your Snap.",
+            "Tap the three dots, then Export Snap, then Download.",
+            "Open the file in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الذكريات في سناب شات، ثم افتح السنابة.",
+            "اضغط النقاط الثلاث، ثم تصدير السناب، ثم تنزيل.",
+            "افتح الملف في معرض الصور وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "Snapchat gives you your own Snaps, and not those of other people.",
+          "ar": "يعطيك سناب شات سناباتك أنت، وليس سنابات الآخرين."
+        }
+      }
     },
     {
       "id": "x",
@@ -90,7 +229,30 @@
         "twitpic.com",
         "periscope.tv",
         "pscp.tv"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.twitter.android"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the photo in X, so that it fills the screen.",
+            "Tap the three dots, then Save.",
+            "Open the photo in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الصورة في إكس حتى تملأ الشاشة.",
+            "اضغط النقاط الثلاث، ثم حفظ.",
+            "افتح الصورة في معرض الصور وشاركها مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "X only saves videos for paying members, and only when the author allows it.",
+          "ar": "لا يحفظ إكس الفيديو إلا للمشتركين، وفقط إذا سمح صاحبه بذلك."
+        }
+      }
     },
     {
       "id": "reddit",
@@ -101,7 +263,30 @@
         "redd.it",
         "redditmedia.com",
         "redditstatic.com"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.reddit.frontpage"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the photo or video in Reddit, so that it fills the screen.",
+            "Tap the three dots, then Download.",
+            "Open the file in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الصورة أو الفيديو في ريديت حتى يملأ الشاشة.",
+            "اضغط النقاط الثلاث، ثم تنزيل.",
+            "افتح الملف في معرض الصور وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "When Download is missing, Reddit does not offer it for this post.",
+          "ar": "إذا لم تجد زر التنزيل، فريديت لا يتيحه لهذا المنشور."
+        }
+      }
     },
     {
       "id": "telegram",
@@ -113,7 +298,31 @@
         "telegram.dog",
         "t.me",
         "telesco.pe"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "org.telegram.messenger",
+          "org.telegram.messenger.web"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the photo or video in Telegram.",
+            "Tap the three dots, then Save to Gallery.",
+            "Open the file in your gallery and share it with Ta7weel."
+          ],
+          "ar": [
+            "افتح الصورة أو الفيديو في تيليجرام.",
+            "اضغط النقاط الثلاث، ثم الحفظ في المعرض.",
+            "افتح الملف في معرض الصور وشاركه مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "Some chats and channels do not allow saving. Then there is no such button.",
+          "ar": "بعض المحادثات والقنوات لا تسمح بالحفظ، وعندها لا يظهر هذا الزر."
+        }
+      }
     },
     {
       "id": "whatsapp",
@@ -123,7 +332,31 @@
         "whatsapp.com",
         "whatsapp.net",
         "wa.me"
-      ]
+      ],
+      "guide": {
+        "apps": [
+          "com.whatsapp",
+          "com.whatsapp.w4b"
+        ],
+        "checkedOn": "2026-12-23",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the chat in WhatsApp, and press and hold the photo, video, voice note or document.",
+            "Tap the three dots, then Share.",
+            "Choose Ta7weel."
+          ],
+          "ar": [
+            "افتح المحادثة في واتساب، واضغط مطولًا على الصورة أو الفيديو أو الرسالة الصوتية أو المستند.",
+            "اضغط النقاط الثلاث، ثم مشاركة.",
+            "اختر تحويل."
+          ]
+        },
+        "note": {
+          "en": "Photos and videos that can be viewed once cannot be shared.",
+          "ar": "الصور والفيديوهات التي تُعرض مرة واحدة لا يمكن مشاركتها."
+        }
+      }
     },
     {
       "id": "bluesky",
@@ -168,6 +401,12 @@
       "hosts": [
         "archive.org"
       ]
+    },
+    {
+      "id": "podcasts",
+      "name": { "en": "Podcast", "ar": "بودكاست" },
+      "route": "open",
+      "hosts": []
     },
     {
       "id": "discord-files",

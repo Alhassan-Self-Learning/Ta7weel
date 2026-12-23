@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+        <title>A propos de PeerTube</title>
+        <lastBuildDate>Wed, 23 Dec 2026 08:15:35 GMT</lastBuildDate>
+        <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+        <generator>PeerTube - https://framatube.org</generator>
+        <podcast:medium>video</podcast:medium>
+        <link>https://framatube.org/c/joinpeertube/videos</link>
+        <description>Un logiciel libre pour reprendre le contrôle de vos vidéos</description>
+        <language>cy</language>
+        <podcast:guid>5541af94-db5f-5df8-97e0-1b1324ea1ad4</podcast:guid>
+        <itunes:author>Framatube</itunes:author>
+        <podcast:person href="https://framatube.org/c/joinpeertube/videos" img="https://framatube.org/lazy-static/avatars/fec839ab-7693-4d41-a2e6-db7e1c3f2852.png">A propos de PeerTube</podcast:person>
+        <itunes:owner>
+            <itunes:name>A propos de PeerTube</itunes:name>
+            <itunes:email/>
+        </itunes:owner>
+        <itunes:image href="https://framatube.org/lazy-static/avatars/fec839ab-7693-4d41-a2e6-db7e1c3f2852.png"/>
+        <itunes:explicit>false</itunes:explicit>
+        <image>
+            <title>A propos de PeerTube</title>
+            <url>https://framatube.org/lazy-static/avatars/fec839ab-7693-4d41-a2e6-db7e1c3f2852.png</url>
+            <link>https://framatube.org/c/joinpeertube/videos</link>
+        </image>
+        <copyright>All rights reserved, unless otherwise specified in the terms specified at https://framatube.org/about and potential licenses granted by each content's rightholder.</copyright>
+        <category>Technology</category>
+        <itunes:category text="Technology"/>
+        <atom:link href="https://framatube.org/feeds/podcast/videos.xml?videoChannelId=2215" rel="self" type="application/rss+xml"/>
+        <podcast:txt purpose="p20url">https://framatube.org/feeds/podcast/videos.xml?videoChannelId=2215</podcast:txt>
+        <item>
+            <title><![CDATA[What is the Fediverse?]]></title>
+            <link>https://framatube.org/w/9dRFC6Ya11NCVeYKn8ZhiD</link>
+            <guid isPermaLink="true">https://framatube.org/videos/watch/4294a720-f263-4ea4-9392-cf9cea4d5277</guid>
+            <pubDate>Thu, 28 Apr 2022 11:51:16 GMT</pubDate>
+            <description><![CDATA[Help us translate the subtitles on our translation tool. Animation Produced by LILA - ZeMarmot Team **...]]></description>
+            <podcast:person href="https://framatube.org/a/framasoft/video-channels" img="https://framatube.org/lazy-static/avatars/5bcda318-5274-4682-9220-307f378f4382.png">Framasoft</podcast:person>
+            <category>Science &amp; Technology</category>
+            <podcast:tracker>https://framatube.org/tracker/announce</podcast:tracker>
+            <podcast:tracker>wss://framatube.org:443/tracker/socket</podcast:tracker>
+            <podcast:socialInteract uri="https://framatube.org/videos/watch/4294a720-f263-4ea4-9392-cf9cea4d5277" protocol="activitypub" accountUrl="https://framatube.org/a/framasoft/video-channels"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/d13a173e-63aa-4020-b141-6ffccb883737-ar.vtt" type="text/vtt" language="ar" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/22897d21-90d5-4d91-9923-db1db6da31df-ca.vtt" type="text/vtt" language="ca" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/4c4d5605-c045-43bb-91a7-5d5fdc3a2731-de.vtt" type="text/vtt" language="de" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/0a05636e-4639-4ee1-aa7c-a4c08f43efdf-el.vtt" type="text/vtt" language="el" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/4126b494-a285-4a97-bfec-1bd603479009-en.vtt" type="text/vtt" language="en" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/cc3bf231-bf74-46ca-b75d-59780f539423-es.vtt" type="text/vtt" language="es" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/b49b50d7-6024-48ac-9100-e7034de4103d-eu.vtt" type="text/vtt" language="eu" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/bf63130d-e211-4fcd-b14a-a873611a7249-fa.vtt" type="text/vtt" language="fa" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/f91b9aa6-54c0-46f2-8e29-bea833732564-fr.vtt" type="text/vtt" language="fr" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/02cbe3b0-b7aa-492c-abb0-64ed1bb14b81-gd.vtt" type="text/vtt" language="gd" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/5bc197b2-b570-41ec-be48-a543f1c49db1-he.vtt" type="text/vtt" language="he" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/050095b9-7661-4b3c-98a3-98f983f432eb-hr.vtt" type="text/vtt" language="hr" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/7095de64-cca4-4f66-9251-6e51f6ef56d8-hu.vtt" type="text/vtt" language="hu" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/fc0c2695-07e0-4759-a696-c92ab4af4e81-id.vtt" type="text/vtt" language="id" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/d23968b2-5236-4f5d-b5f4-1672230dd8dd-it.vtt" type="text/vtt" language="it" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/c81414b8-268a-4df3-a175-c781b02f93c0-ja.vtt" type="text/vtt" language="ja" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/6c8ffdb2-eeee-4048-a31f-20c53398778d-kab.vtt" type="text/vtt" language="kab" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/904a0fd9-8c86-4aea-8bff-81f038140a3c-nb.vtt" type="text/vtt" language="nb" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/eb290bae-7057-4e79-b45d-f723b429d932-oc.vtt" type="text/vtt" language="oc" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/4b970080-ed53-4041-86b3-e643013d029a-pl.vtt" type="text/vtt" language="pl" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/3c35edd7-7227-4e96-9545-a30827eaba66-pt.vtt" type="text/vtt" language="pt" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/611ec40e-31ee-4403-9187-ec857ad070c3-ru.vtt" type="text/vtt" language="ru" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/7afe4dae-745f-4769-9f17-9c3a079235cf-sh.vtt" type="text/vtt" language="sh" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/c78069ae-e9b7-4c71-8ba2-b4db901dc917-sv.vtt" type="text/vtt" language="sv" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/3f4425b3-6fbe-4311-acab-9a7c112b3e66-tr.vtt" type="text/vtt" language="tr" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/534c65a3-aeaa-42a4-a2af-bcc66717bc06-vi.vtt" type="text/vtt" language="vi" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/c7908fc0-6463-437f-aae0-169067dfef86-zh-Hans.vtt" type="text/vtt" language="zh-Hans" rel="captions"/>
+            <itunes:duration>98</itunes:duration>
+            <enclosure url="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.m4a?videoFileIds=1421493" length="3141179" type="audio/x-m4a"/>
+            <podcast:alternateEnclosure type="audio/x-m4a" length="3141179" lang="en" title="Audio only" default="true">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.m4a?videoFileIds=1421493"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="4861464" lang="en" title="240p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.mp4?videoFileIds=1421497"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="6133890" lang="en" title="360p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.mp4?videoFileIds=1421495"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="7398758" lang="en" title="480p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.mp4?videoFileIds=1421494"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="9939723" lang="en" title="720p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.mp4?videoFileIds=1421496"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="14653991" lang="en" title="1080p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/4294a720-f263-4ea4-9392-cf9cea4d5277.mp4?videoFileIds=1421492"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="application/x-mpegURL" lang="en" title="HLS" default="false">
+                <podcast:source uri="https://framatube.org/static/streaming-playlists/hls/4294a720-f263-4ea4-9392-cf9cea4d5277/adc259cb-06f7-496c-8a50-599e58358b29-master.m3u8"/>
+            </podcast:alternateEnclosure>
+            <itunes:image href="https://framatube.org/lazy-static/thumbnails/0ecae3c5-2eee-4991-a6ae-e66a08d7fe49.jpg"/>
+            <podcast:images srcset="https://framatube.org/lazy-static/thumbnails/0ecae3c5-2eee-4991-a6ae-e66a08d7fe49.jpg 1400w"/>
+            <itunes:explicit>false</itunes:explicit>
+        </item>
+        <item>
+            <title><![CDATA[Les coulisses de PeerTube (PeerTube, backstage)]]></title>
+            <link>https://framatube.org/w/hrg4zLAhJZ371toka596nS</link>
+            <guid isPermaLink="true">https://framatube.org/videos/watch/8519184e-b0c0-45f9-a005-4baddcd41f88</guid>
+            <pubDate>Thu, 07 Jan 2021 08:21:20 GMT</pubDate>
+            <description><![CDATA[(English subtitles available, EN description below) Learn more : https://framablog.org/2021/01/07/peertube-v3-its-a-live-a-liiiiive/ Toutes les infos : https://framablog.org/2021/01/07/peertube-v3-ca-part-en-live/ PeerTub...]]></description>
+            <podcast:person href="https://framatube.org/a/framasoft/video-channels" img="https://framatube.org/lazy-static/avatars/5bcda318-5274-4682-9220-307f378f4382.png">Framasoft</podcast:person>
+            <category>Education</category>
+            <podcast:tracker>https://framatube.org/tracker/announce</podcast:tracker>
+            <podcast:tracker>wss://framatube.org:443/tracker/socket</podcast:tracker>
+            <podcast:socialInteract uri="https://framatube.org/videos/watch/8519184e-b0c0-45f9-a005-4baddcd41f88" protocol="activitypub" accountUrl="https://framatube.org/a/framasoft/video-channels"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/0f6223ba-f3cc-4599-a197-3c4fced71c8e-cs.vtt" type="text/vtt" language="cs" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/8519184e-b0c0-45f9-a005-4baddcd41f88-en.vtt" type="text/vtt" language="en" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/8519184e-b0c0-45f9-a005-4baddcd41f88-es.vtt" type="text/vtt" language="es" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/8519184e-b0c0-45f9-a005-4baddcd41f88-fr.vtt" type="text/vtt" language="fr" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/8851d9d6-7ba5-4eda-83de-1b23932e33e0-pt.vtt" type="text/vtt" language="pt" rel="captions"/>
+            <podcast:transcript url="https://framatube.org/lazy-static/video-captions/10728d39-302d-4337-9820-8361a595469d-sq.vtt" type="text/vtt" language="sq" rel="captions"/>
+            <itunes:duration>909</itunes:duration>
+            <enclosure url="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359546" length="43101983" type="video/mp4"/>
+            <podcast:alternateEnclosure type="video/mp4" length="43101983" lang="fr" title="240p" default="true">
+                <podcast:source uri="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359546"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="74019643" lang="fr" title="360p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359544"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="112368780" lang="fr" title="480p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359543"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="222101540" lang="fr" title="720p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359545"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="video/mp4" length="913075459" lang="fr" title="1080p" default="false">
+                <podcast:source uri="https://framatube.org/download/videos/generate/8519184e-b0c0-45f9-a005-4baddcd41f88.mp4?videoFileIds=1359538"/>
+            </podcast:alternateEnclosure>
+            <podcast:alternateEnclosure type="application/x-mpegURL" lang="fr" title="HLS" default="false">
+                <podcast:source uri="https://framatube.org/static/streaming-playlists/hls/8519184e-b0c0-45f9-a005-4baddcd41f88/7dbd5383-85ba-48ce-89aa-a56cfb643321-master.m3u8"/>
+            </podcast:alternateEnclosure>
+            <itunes:image href="https://framatube.org/lazy-static/thumbnails/4b5d3564-27de-44f2-ba18-8493463f295c.jpg"/>
+            <podcast:images srcset="https://framatube.org/lazy-static/thumbnails/4b5d3564-27de-44f2-ba18-8493463f295c.jpg 1400w"/>
+            <itunes:explicit>false</itunes:explicit>
+        </item>
+    </channel>
+</rss>

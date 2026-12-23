@@ -30,6 +30,8 @@
     <string name="activity_fact_result">New size</string>
     <string name="activity_fact_size">Size</string>
     <string name="activity_fact_site">Site</string>
+    <string name="activity_fact_author">Author</string>
+    <string name="activity_fact_licence">Licence</string>
     <string name="activity_fact_folder">Folder</string>
     <string name="activity_queued">Waiting its turn</string>
     <string name="activity_waiting_connection">Waiting for a connection</string>

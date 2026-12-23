@@ -9,9 +9,11 @@ import com.ta7weel.core.designsystem.component.announcedPercent
 import com.ta7weel.core.designsystem.component.isolateLatinEnding
 import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.theme.pairedTypeface
+import java.time.LocalDate
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -59,6 +61,13 @@ class TextTest {
             listOf("0:00.0", "0:12.3", "1:02:09.9"),
             listOf(49L, 12_399L, 3_729_999L).map(english::exactDuration)
         )
+    }
+
+    @Test
+    fun aDayIsTheSameInEveryTimeZone() {
+        val day = LocalDate.of(2026, 12, 23)
+        assertEquals("Dec 23, 2026", english.date(day))
+        assertTrue(arabic.date(day), "23" in arabic.date(day) && "2026" in arabic.date(day))
     }
 
     @Test

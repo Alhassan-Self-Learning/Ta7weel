@@ -27,8 +27,7 @@ jobs:
             target: default
             cores: 2
             ram-size: 2560M
-          # Google's image for automated tests. The display service in the normal Android 17 images
-          # crashes on CI machines, which have no graphics card. See docs/decisions/0005.
+          # Google's image for automated tests. See docs/decisions/0005.
           - api-level: '37.0'
             target: aosp_atd
             cores: 4
