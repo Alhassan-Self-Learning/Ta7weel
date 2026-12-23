@@ -1,0 +1,61 @@
+name: Publish LibreOffice
+
+# Copies the two finished files of one run of libreoffice.yml into a release of this repository, where Gradle finds
+# them. It holds the library only, never the app. See libreoffice/README.md.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/libreoffice-release.env
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The only job that may write to the repository. It runs nothing that comes from the build.
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read which run it is
+        run: |
+          revision=$(sed -n 's/^REVISION=//p' .github/libreoffice-release.env)
+          run=$(sed -n 's/^RUN_ID=//p' .github/libreoffice-release.env)
+          if gh release view "libreoffice-$revision" > /dev/null 2>&1; then
+            echo "It is there already."
+            exit 0
+          fi
+          [[ "$revision" =~ ^[0-9.]+-[0-9]+$ && "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$run" --jq '"\(.path) \(.conclusion) \(.head_repository.full_name)"' |
+            grep -Fx ".github/workflows/libreoffice.yml success $GH_REPO"
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+          echo "RUN_ID=$run" >> "$GITHUB_ENV"
+      - name: Fetch and check the files
+        if: env.RUN_ID != ''
+        run: |
+          . libreoffice/versions.env
+          mkdir files
+          for processor in arm64-v8a x86_64; do
+            gh run download "$RUN_ID" --name "libreoffice-$processor" --dir "made/$processor"
+            (cd "made/$processor" && sha256sum --check ./*.sha256)
+            mv "made/$processor/libreoffice-${LO_TAG#libreoffice-}-$processor.zip" \
+              "files/libreoffice-$REVISION-$processor.zip"
+          done
+          (cd files && sha256sum ./*.zip | tee SHA256SUMS)
+      - name: Publish them
+        if: env.RUN_ID != ''
+        run: |
+          . libreoffice/versions.env
+          gh release create "libreoffice-$REVISION" files/* --prerelease --latest=false \
+            --title "LibreOffice $REVISION for the build of Ta7weel" \
+            --notes "A library for the build, not an app. LibreOffice ($LO_SOURCE, commit $LO_COMMIT) with the
+          changes in libreoffice/patches, built by run $RUN_ID. Mozilla Public License 2.0, the texts are inside."
