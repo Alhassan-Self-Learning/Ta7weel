@@ -35,6 +35,10 @@ while read -r folder repository tag commit; do
   fetch "$kit/$folder" "$LIBRARIES_SOURCE/$repository" "$commit" "$tag"
   if [ "$folder" = src/ffmpeg ]; then export version_ffmpeg=$tag; fi
 done <<< "$LIBRARIES"
+git -C "$kit/src/ffmpeg" checkout -q -- .
+for patch in "$here"/patches/ffmpeg/*.patch; do
+  git -C "$kit/src/ffmpeg" apply "$patch"
+done
 
 export ANDROID_SDK_ROOT=$sdk ANDROID_NDK_ROOT=$ndk
 TA7WEEL_FFMPEG_OPTIONS=$(grep -v '^#' "$here/configure.options" | tr '\n' ' ')
@@ -50,5 +54,10 @@ unused=(--disable-lib-{giflib,jpeg,libiconv,libpng,tiff})
   --enable-android-media-codec --enable-android-zlib \
   --enable-lame --enable-libvorbis --enable-libwebp --enable-opus "${unused[@]}") ||
   { tail -n 120 "$kit/build.log"; exit 1; }
+
+# FFmpegKitNext changes some files of FFmpeg too. Ours must still be there.
+for patch in "$here"/patches/ffmpeg/*.patch; do
+  git -C "$kit/src/ffmpeg" apply --reverse --check "$patch"
+done
 
 "$here/package.sh" "$work"
