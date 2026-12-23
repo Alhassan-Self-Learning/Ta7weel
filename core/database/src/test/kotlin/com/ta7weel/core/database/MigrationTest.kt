@@ -54,6 +54,7 @@ class MigrationTest {
         val job = checkNotNull(database.jobs().find("j"))
         assertEquals("a.heic", job.inputName)
         assertEquals(false to 0, job.anyNetwork to job.interruptions)
+        assertEquals(false to false, job.isPrivate to job.restarted)
         assertEquals("a.jpg", database.outputs().observeAll().first().single().name)
         database.close()
     }

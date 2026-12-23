@@ -2,14 +2,15 @@ package com.ta7weel.feature.intake
 
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
+import com.ta7weel.core.files.SafeName
 import com.ta7weel.source.api.Link
+import com.ta7weel.source.api.LinkNames
 import com.ta7weel.source.api.Platform
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +23,10 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
     enum class Case(val fileName: String, val state: IntakeState) {
         Reading("reading", IntakeState.Reading(50)),
         HandOff("handoff", IntakeState.HandOff(Platform("youtube", "YouTube", "يوتيوب"))),
-        ALink("link", IntakeState.Download(checkNotNull(Link.parse("https://files.example.org/a.mp4")), null)),
+        ALink("link", IntakeState.Download(link("https://files.example.org/clips/holiday%20in%20Salalah.mp4"), null)),
+        FirstLink("link_first", IntakeState.Download(link("https://files.example.org/lecture.mp3"), null)),
+        HttpLink("link_http", IntakeState.Download(link("http://files.example.org/lecture.mp3"), null)),
+        OpenPlatform("link_platform", IntakeState.Download(link("https://archive.org/details/a"), archive)),
         Unreadable("unreadable", IntakeState.Refused(IntakeProblem.UnreadableFiles, 1)),
         Unsupported("unsupported", IntakeState.Refused(IntakeProblem.UnsupportedFiles, 3)),
         Broken("broken_link", IntakeState.Refused(IntakeProblem.BrokenLink)),
@@ -40,9 +44,20 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent {
-            Ta7weelTheme { Surface { IntakeSheet(case.state, onClose = {}) { _, _ -> error("No files here") } } }
+            Ta7weelTheme {
+                Surface {
+                    IntakeSheet(
+                        case.state,
+                        onClose = {},
+                        download = {
+                            val name = SafeName.clean(LinkNames.of(it))
+                            DownloadSheet(name, it, showsRights = case != Case.ALink, onStart = {})
+                        }
+                    ) { _, _ -> error("No files here") }
+                }
+            }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/intake_${case.fileName}_${variant.suffix}.png")
+        compose.assertLooksLike("intake_${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }
 
@@ -52,3 +67,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
         fun parameters() = Case.entries.flatMap { case -> ScreenVariant.entries.map { arrayOf(case, it) } }
     }
 }
+
+private val archive = Platform("archive", "Internet Archive", "أرشيف الإنترنت")
+
+private fun link(address: String) = checkNotNull(Link.parse(address))

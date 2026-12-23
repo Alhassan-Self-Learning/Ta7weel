@@ -183,7 +183,8 @@ class ShareOnDeviceTest {
     @Test
     fun aLinkInsideASentence() {
         share("text/plain", text = "Look at this (https://files.example.org/film.mp4), it is great!")
-        OnScreen.waitFor("Link to files.example.org")
+        OnScreen.waitFor("From \u2068files.example.org\u2069")
+        OnScreen.waitFor("Download")
         closeSheet()
         share("text/plain", text = "Watch this! https://youtu.be/abc?si=1 so funny")
         OnScreen.waitFor("Save it in YouTube first")

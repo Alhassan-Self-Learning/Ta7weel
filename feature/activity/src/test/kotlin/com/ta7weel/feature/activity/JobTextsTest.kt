@@ -128,9 +128,28 @@ class JobTextsTest {
         assertEquals(listOf("late", "early"), list.finished.map { it.id })
     }
 
+    private fun download() = job("a", "a.mp3", null, FileFormat.Mp3, 1_000, JobKind.Download)
+        .change { copy(sourceLink = "https://files.example.org/a.mp3?key=secret") }
+
     @Test
-    fun aDownloadComesFromALink() {
-        assertEquals("Link", texts.job(job("a", "a.mp3", null, FileFormat.Mp3, 1, JobKind.Download)).source)
+    fun aDownloadComesFromALinkAndHasOneSize() {
+        fun facts(job: JobSnapshot) = texts.job(job).facts.map { it.label }
+        assertEquals("Link", texts.job(download()).source)
+        assertEquals("files.example.org", texts.job(download()).facts.first().value)
+        assertEquals(listOf("Site", "Size"), facts(download()))
+        val done = download().done("a.mp3", 900, "Music/Ta7weel")
+        assertEquals(listOf("Site", "Size", "Folder"), facts(done))
+        assertEquals("Done", (texts.status(done) as JobRowStatus.Done).detail)
+    }
+
+    @Test
+    fun withoutItsLinkADownloadCannotStartAgain() {
+        fun retry(state: JobState, link: String?) =
+            texts.job(download().change { copy(state = state, sourceLink = link) }).actions
+        listOf(JobState.Failed, JobState.Cancelled).forEach { state ->
+            assertEquals(listOf(JobAction.Retry), retry(state, "https://a.example/b"))
+            assertEquals(emptyList<JobAction>(), retry(state, null))
+        }
     }
 
     @Test

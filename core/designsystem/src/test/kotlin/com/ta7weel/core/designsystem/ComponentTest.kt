@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.gallery.Specimen
 import com.ta7weel.core.designsystem.gallery.specimens
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
@@ -15,6 +13,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +36,7 @@ class ComponentTest(private val specimen: Specimen, private val variant: ScreenV
                 Surface { Box(Modifier.padding(16.dp)) { specimen.content() } }
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/${specimen.name}_${variant.suffix}.png")
+        compose.assertLooksLike("${specimen.name}_${variant.suffix}")
         compose.assertAccessible()
     }
 

@@ -21,16 +21,19 @@ import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.component.LoadingState
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.source.api.Link
 
 /**
  * The inside of the sheet that opens for everything the user hands to Ta7weel, from the share menu as well as
- * from the app itself. [convert] shows the choices for files, with a note about files that are left out.
+ * from the app itself. [convert] shows the choices for files, with a note about files that are left out, and
+ * [download] the ones for a link to a file.
  */
 @Composable
 fun IntakeSheet(
     state: IntakeState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    download: @Composable (Link) -> Unit,
     convert: @Composable (IntakeState.Files, note: String?) -> Unit
 ) {
     Box(modifier) {
@@ -50,11 +53,16 @@ fun IntakeSheet(
                 )
             }
 
-            is IntakeState.Download -> Message(
-                stringResource(R.string.intake_link_title, state.platform?.name(language()) ?: state.link.host),
-                stringResource(R.string.intake_link_body),
-                onClose
-            )
+            is IntakeState.Download -> if (state.platform == null) {
+                download(state.link)
+            } else {
+                // Stage 10 brings the way to ask these platforms.
+                Message(
+                    stringResource(R.string.intake_link_title, state.platform.name(language())),
+                    stringResource(R.string.intake_link_body),
+                    onClose
+                )
+            }
 
             is IntakeState.Refused -> Problem(state, onClose)
         }

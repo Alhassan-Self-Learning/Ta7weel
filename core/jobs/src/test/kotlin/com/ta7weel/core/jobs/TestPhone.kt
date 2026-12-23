@@ -19,6 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -125,6 +127,8 @@ internal class TestPhone(
 
     fun close() {
         kill()
+        // What was in the middle of a step could otherwise still show a notice in the next test.
+        process.dispatcher.awaitEnd()
         database.close()
     }
 
@@ -238,11 +242,21 @@ internal class TestPhone(
         private var alive = true
 
         override fun dispatch(context: CoroutineContext, block: Runnable) {
-            if (alive) threads.execute { if (alive) block.run() }
+            if (!alive) return
+            try {
+                threads.execute { if (alive) block.run() }
+            } catch (_: RejectedExecutionException) {
+                // Killed at this very moment.
+            }
         }
 
         fun kill() {
             alive = false
+        }
+
+        fun awaitEnd() {
+            threads.shutdown()
+            threads.awaitTermination(5, TimeUnit.SECONDS)
         }
     }
 }
