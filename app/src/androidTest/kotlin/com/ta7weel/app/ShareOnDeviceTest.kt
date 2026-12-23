@@ -43,9 +43,14 @@ class ShareOnDeviceTest {
     private val jobs = application.jobSystem
     private val sheets = CopyOnWriteArrayList<ShareActivity>()
 
+    @Volatile
+    private var createdAt = 0L
+
     private val watcher = object : ActivityLifecycleCallbacks {
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-            if (activity is ShareActivity) sheets += activity
+            if (activity !is ShareActivity) return
+            createdAt = SystemClock.elapsedRealtimeNanos()
+            sheets += activity
         }
 
         override fun onActivityDestroyed(activity: Activity) {
@@ -213,8 +218,8 @@ class ShareOnDeviceTest {
 
     private fun median(times: List<Long>) = times.drop(1).sorted()[ROUNDS / 2]
 
-    /** Milliseconds until there is any text in the sheet, and until the user can choose. */
-    private data class Times(val sheet: Long, val choices: Long)
+    /** Milliseconds until Android has created the screen, until there is any text in the sheet, and until the user can choose. */
+    private data class Times(val created: Long, val sheet: Long, val choices: Long)
 
     private fun measure(files: List<String>, title: String): Times {
         val sheetAt = CompletableFuture<Long>()
@@ -238,8 +243,8 @@ class ShareOnDeviceTest {
         }
         val sentAt = sheets.single().intent.getLongExtra(SendActivity.SENT_AT, 0)
         closeSheet()
-        fun since(moment: CompletableFuture<Long>) = TimeUnit.NANOSECONDS.toMillis(moment.get() - sentAt)
-        return Times(since(sheetAt), since(choicesAt))
+        fun since(moment: Long) = TimeUnit.NANOSECONDS.toMillis(moment - sentAt)
+        return Times(since(createdAt), since(sheetAt.get()), since(choicesAt.get()))
     }
 
     private companion object {

@@ -23,6 +23,9 @@ public class SendActivity extends Activity {
     /** When the share began, on the clock that all apps have in common. */
     public static final String SENT_AT = "org.example.sharing.SENT_AT";
 
+    private static final long SETTLE_MILLIS = 700;
+
+    private boolean waiting = false;
     private boolean sent = false;
 
     @Override
@@ -33,6 +36,13 @@ public class SendActivity extends Activity {
             finish();
             return;
         }
+        if (waiting) return;
+        waiting = true;
+        // The user shares from an app that is already on the screen, and not while it is still opening.
+        getWindow().getDecorView().postDelayed(this::send, SETTLE_MILLIS);
+    }
+
+    private void send() {
         sent = true;
         Intent share = share();
         share.putExtra(SENT_AT, SystemClock.elapsedRealtimeNanos());

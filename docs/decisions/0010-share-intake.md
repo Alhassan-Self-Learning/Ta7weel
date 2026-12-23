@@ -20,6 +20,8 @@
 
 **The clipboard is only read after a tap on Paste,** because Android tells the user each time an app reads it.
 
+**The sheet over another app has one window.** Material's modal sheet opens a second window over the activity. The share screen is nothing but a sheet, so `Ta7weelSheetWindow` draws it in the activity itself. That saves the time to open the second window. Inside the app, sheets stay modal.
+
 **What Convert does until Stage 5.** In debug builds `SampleConversion` reads the whole file and saves its size and checksum as a text. The sheet says that nothing is converted yet. In release builds there is nothing to run the job, and it fails as unsupported.
 
 **For Stage 5.** A job finds its file in `JobTask.input`. The chosen quality is in the options of the job, under `conversion`.
@@ -31,7 +33,7 @@
 | One photo, 50 photos, a PDF, a link in a sentence, a broken address | Yes | Yes, shared by a second app through Android | |
 | Every byte arrives although the permission has ended | Copying only | Yes, with 50 photos and with one of 40 MB | |
 | A restricted link contacts nothing | Yes, with the whole app | | |
-| Sheet in under 500 ms | | Yes, `ShareOnDeviceTest` writes the times to the log. Emulators in CI run without animations | |
+| Sheet in under 500 ms | | Yes, the median of five with a warm app. `ShareOnDeviceTest` writes the times to the log. With 50 photos the sheet first says that it is opening them, and the choices follow after 0.5 to 0.8 s. CI runs without animations | |
 | Where Ta7weel shows in the share menu | Yes | Yes | |
 | Shares from WhatsApp, Telegram, Gallery and Files | | No, the emulators do not have these apps | Waiting for the Xiaomi check |
 

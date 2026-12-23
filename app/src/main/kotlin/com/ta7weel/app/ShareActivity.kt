@@ -13,7 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ta7weel.app.ui.AppTheme
-import com.ta7weel.core.designsystem.component.Ta7weelBottomSheet
+import com.ta7weel.core.designsystem.component.Ta7weelSheetWindow
 import com.ta7weel.core.designsystem.component.rememberSheetState
 import com.ta7weel.core.settings.AppearanceSettings
 import com.ta7weel.core.settings.LanguageSettings
@@ -61,7 +61,7 @@ class ShareActivity : ComponentActivity() {
                 finish()
             }
         }
-        Ta7weelBottomSheet(onDismissRequest = ::finish, state = sheet) {
+        Ta7weelSheetWindow(onDismissRequest = ::finish, state = sheet) {
             IntakeSheet(state, close) { files, note ->
                 ConvertRoute(
                     files = files.files,
