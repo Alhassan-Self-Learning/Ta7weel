@@ -4,7 +4,7 @@
 
 **Own readers instead of Apache POI.** These files are ZIP archives with XML inside. Android can read both, so no dependency is added. POI would add several megabytes and is made for editing, which is not in the plan.
 
-**LibreOffice** (Office to PDF with its looks) is not in the app. It is the user's decision, still open, and the trial report is written for it.
+**LibreOffice** (Office to PDF with its looks) was approved by the owner of the project on 2026-12-23, after a trial on a computer: 15 of 20 documents looked right, and 18 with a free Arabic font in place of Traditional Arabic. It follows in a pull request of its own. It stays only if at least 18 of 20 documents look right on the test phone and each takes less than 30 seconds there.
 
 **The rule for what is kept:** the result has what somebody sees who opens the file.
 

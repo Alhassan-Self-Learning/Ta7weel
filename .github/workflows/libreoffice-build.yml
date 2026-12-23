@@ -1,0 +1,57 @@
+name: LibreOffice for one kind of processor
+
+# A job on GitHub may take six hours at most, and the first build takes longer. So it runs in parts.
+on:
+  workflow_call:
+    inputs:
+      abi:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    name: Part 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.part.outputs.finished }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: part
+        uses: ./.github/actions/libreoffice-part
+        with:
+          abi: ${{ inputs.abi }}
+          part: '1'
+  second:
+    name: Part 2
+    needs: first
+    if: needs.first.outputs.finished == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.part.outputs.finished }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: part
+        uses: ./.github/actions/libreoffice-part
+        with:
+          abi: ${{ inputs.abi }}
+          part: '2'
+  third:
+    name: Part 3
+    needs: second
+    if: needs.second.outputs.finished == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: part
+        uses: ./.github/actions/libreoffice-part
+        with:
+          abi: ${{ inputs.abi }}
+          part: '3'
+      - if: steps.part.outputs.finished != 'true'
+        run: exit 1
