@@ -48,6 +48,23 @@ class JobTextsTest {
     }
 
     @Test
+    fun anOfficeFileIsNotCalledAPdf() {
+        for (language in listOf("en", "ar")) {
+            ErrorCode.entries.forEach { code ->
+                val words = texts(language).problem(code, FileFormat.Docx)
+                assertTrue(words, "PDF" !in words || code == ErrorCode.NotAllowed)
+            }
+        }
+        val locked = video().change {
+            copy(sourceFormat = FileFormat.Xlsx, state = JobState.Failed, errorCode = ErrorCode.PasswordNeeded)
+        }
+        assertEquals(
+            JobRowStatus.Failed(texts.problem(ErrorCode.PasswordNeeded, FileFormat.Xlsx)),
+            texts.status(locked)
+        )
+    }
+
+    @Test
     fun theTimeLeftIsRoundedUpAndNeverSilly() {
         fun left(percent: Int, speed: Long?) =
             (texts.status(video().running(percent, speed)) as JobRowStatus.Running).detail

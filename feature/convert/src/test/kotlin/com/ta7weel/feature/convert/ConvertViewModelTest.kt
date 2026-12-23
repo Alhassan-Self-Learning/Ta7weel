@@ -102,6 +102,20 @@ class ConvertViewModelTest {
         override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
     }
 
+    private val office = object : Converter {
+        override val id = EngineId.Office
+        private val texts = setOf(FileFormat.Docx, FileFormat.Odt)
+
+        override suspend fun capabilities(): Set<Capability> = setOf(
+            Capability(id, FileFormat.Html, texts),
+            Capability(id, FileFormat.Txt, texts),
+            Capability(id, FileFormat.Csv, setOf(FileFormat.Xlsx))
+        )
+
+        override suspend fun probe(input: InputRef): MediaInfo? = null
+        override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
+    }
+
     /** The name of a file says what is wrong with it. Every PDF has three pages. */
     private val viewer = object : PageViewer {
         var open = 0
@@ -137,7 +151,7 @@ class ConvertViewModelTest {
     private val passwords = Passwords()
 
     private val planner = ConversionPlanner(
-        listOf(converter, documents),
+        listOf(converter, documents, office),
         object : CapabilityCache {
             override suspend fun load(): Set<Capability>? = null
             override suspend fun save(capabilities: Set<Capability>) = Unit
@@ -396,6 +410,22 @@ class ConvertViewModelTest {
         assertEquals(listOf(FileFormat.Pdf), mixed.targets)
         assertEquals(4, mixed.document?.pages?.total)
         assertEquals(Choices.Mixed, look(FileFormat.Txt, FileFormat.Heic))
+    }
+
+    @Test
+    fun `an office file says that only its text is kept, and any other file does not`() = runBlocking {
+        val report = lookReady(FileFormat.Docx, FileFormat.Odt)
+        assertEquals(listOf(FileFormat.Txt, FileFormat.Html), report.targets)
+        assertEquals(FileFormat.Txt, report.selection.target)
+        assertEquals(R.string.convert_text_only, report.textOnly)
+        assertFalse(report.hasQuality())
+        val table = lookReady(FileFormat.Xlsx)
+        assertEquals(listOf(FileFormat.Csv), table.targets)
+        assertEquals(R.string.convert_values_only, table.textOnly)
+        assertTrue(table.canStart)
+        assertNull(lookReady(FileFormat.Txt).textOnly)
+        assertEquals("With a PDF", R.string.convert_text_only, lookReady(FileFormat.Docx, FileFormat.Pdf).textOnly)
+        assertEquals(Choices.Mixed, look(FileFormat.Docx, FileFormat.Xlsx))
     }
 
     @Test

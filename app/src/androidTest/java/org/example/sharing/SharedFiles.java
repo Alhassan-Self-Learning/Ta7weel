@@ -29,6 +29,9 @@ public class SharedFiles extends ContentProvider {
     /** Only its first line. Every other PDF is one of the document samples. */
     public static final String DAMAGED_PDF = "report.pdf";
 
+    public static final String WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    public static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     private static final int BIG = 40_000_000;
     private static final int NORMAL = 200_000;
     private static final int LARGEST_PART = 65_000;
@@ -50,6 +53,7 @@ public class SharedFiles extends ContentProvider {
     private byte[] content(String name) throws IOException {
         if (name.equals(DAMAGED_PDF)) return "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
         if (name.endsWith(".pdf")) return sample("documents/" + name);
+        if (name.endsWith(".docx") || name.endsWith(".xlsx")) return sample("office/" + name);
         ByteArrayOutputStream small = new ByteArrayOutputStream();
         Bitmap picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         picture.eraseColor(color(name));
@@ -91,7 +95,10 @@ public class SharedFiles extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return uri.getLastPathSegment().endsWith(".pdf") ? "application/pdf" : "image/jpeg";
+        String name = uri.getLastPathSegment();
+        if (name.endsWith(".docx")) return WORD;
+        if (name.endsWith(".xlsx")) return EXCEL;
+        return name.endsWith(".pdf") ? "application/pdf" : "image/jpeg";
     }
 
     @Override

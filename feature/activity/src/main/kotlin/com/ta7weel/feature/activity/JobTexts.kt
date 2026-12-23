@@ -95,7 +95,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
 
             JobState.Done -> JobRowStatus.Done(done(job.inputSize.takeIf { job.kind == JobKind.Conversion }, sizeAfter))
 
-            JobState.Failed -> JobRowStatus.Failed(problem(job.errorCode ?: ErrorCode.Unknown))
+            JobState.Failed -> JobRowStatus.Failed(problem(job.errorCode ?: ErrorCode.Unknown, job.sourceFormat))
 
             JobState.Cancelled -> JobRowStatus.Cancelled(text(R.string.activity_cancelled))
         }
@@ -136,33 +136,65 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         else -> text(R.string.activity_waiting_retry)
     }
 
-    /** Why a job stopped. One sentence for every reason there is. */
-    fun problem(code: ErrorCode): String = text(
+    /** Why a job stopped. One sentence for every reason there is, and for Office files where a PDF is another matter. */
+    fun problem(code: ErrorCode, source: FileFormat? = null): String = text(
         when (code) {
             ErrorCode.NoConnection -> R.string.activity_problem_connection
+
             ErrorCode.WaitingForWifi -> R.string.activity_waiting_wifi
+
             ErrorCode.LinkExpired -> R.string.activity_problem_link
+
             ErrorCode.SignInNeeded -> R.string.activity_problem_sign_in
+
             ErrorCode.RestrictedPlatform -> R.string.activity_problem_platform
+
             ErrorCode.ProtectedStream -> R.string.activity_problem_protected
+
             ErrorCode.NotEnoughSpace -> R.string.activity_problem_space
+
             ErrorCode.UnsupportedFormat -> R.string.activity_problem_format
+
             ErrorCode.DamagedFile -> R.string.activity_failed_damaged
+
             ErrorCode.StoppedByPhone -> R.string.activity_problem_stopped
+
             ErrorCode.InputUnreadable -> R.string.activity_problem_input
+
             ErrorCode.CannotSave -> R.string.activity_problem_save
+
             ErrorCode.TooHot -> R.string.activity_waiting_heat
+
             ErrorCode.TimeLimit -> R.string.activity_problem_limit
+
             ErrorCode.TooLarge -> R.string.activity_problem_large
+
             ErrorCode.ServerProblem -> R.string.activity_problem_server
+
             ErrorCode.PrivateAddress -> R.string.activity_problem_private
+
             ErrorCode.InsecureLink -> R.string.activity_problem_insecure
+
             ErrorCode.NotAFile -> R.string.activity_problem_page
+
             ErrorCode.UnsafeFile -> R.string.activity_problem_unsafe
+
             ErrorCode.LiveStream -> R.string.activity_problem_live
-            ErrorCode.PasswordNeeded -> R.string.activity_problem_password
+
+            ErrorCode.PasswordNeeded -> if (source in office) {
+                R.string.activity_problem_password_office
+            } else {
+                R.string.activity_problem_password
+            }
+
             ErrorCode.NotAllowed -> R.string.activity_problem_not_allowed
-            ErrorCode.NoText -> R.string.activity_problem_no_text
+
+            ErrorCode.NoText -> if (source in office) {
+                R.string.activity_problem_no_text_office
+            } else {
+                R.string.activity_problem_no_text
+            }
+
             ErrorCode.Unknown -> R.string.activity_problem_unknown
         }
     )
@@ -227,6 +259,8 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     private companion object {
         const val LONGEST_GUESS_HOURS = 24
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
+
+        val office = setOf(FileFormat.Docx, FileFormat.Pptx, FileFormat.Odt, FileFormat.Xlsx, FileFormat.Ods)
 
         /** Trying again gives the same answer. */
         val hopeless = setOf(

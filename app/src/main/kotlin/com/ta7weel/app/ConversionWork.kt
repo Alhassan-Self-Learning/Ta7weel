@@ -44,7 +44,8 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
         val digits = result.parts.size.toString().length
         if (result.parts.isNotEmpty()) {
             return result.parts.mapIndexed { index, part ->
-                ProducedFile(part, target, preset = "${index + 1}".padStart(digits, '0'))
+                val number = "${index + 1}".padStart(digits, '0')
+                ProducedFile(part, target, preset = "$number ${result.partNames.getOrNull(index).orEmpty()}".trim())
             }
         }
         return listOf(

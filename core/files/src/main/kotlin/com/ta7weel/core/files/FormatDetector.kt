@@ -34,7 +34,9 @@ object FormatDetector {
             ?: when {
                 bytes.has("PK\u0003\u0004") -> open().use(::zipped)
 
-                bytes.has(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1) -> claimed.firstOrNull { it in oldOffice }
+                // A new Office file with a password lies inside of an old one.
+                bytes.has(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1) ->
+                    claimed.firstOrNull { it in oldOffice || it in newOffice }
 
                 // The standard lets a PDF start a little later.
                 bytes.find("%PDF-") in 0..1024 -> FileFormat.Pdf
@@ -44,6 +46,7 @@ object FormatDetector {
     }
 
     private val oldOffice = setOf(FileFormat.Doc, FileFormat.Ppt, FileFormat.Xls)
+    private val newOffice = setOf(FileFormat.Docx, FileFormat.Pptx, FileFormat.Xlsx)
     private val plainText = setOf(FileFormat.Txt, FileFormat.Markdown, FileFormat.Csv, FileFormat.Html)
 
     private fun image(bytes: Bytes): FileFormat? = when {
@@ -120,14 +123,30 @@ object FormatDetector {
     /** Office files are archives. The names of their parts say which program they belong to. */
     private fun zipped(stream: InputStream): FileFormat? {
         val zip = ZipInputStream(stream)
+        // Some programs put the pictures of all slides first. The folder they are in then has to be enough.
+        var likely: FileFormat? = null
         var unzipped = 0L
         try {
             repeat(MAX_ZIP_ENTRIES) {
                 val entry = zip.nextEntry ?: return null
                 when {
-                    entry.name == "word/document.xml" -> return FileFormat.Docx
+                    // SharePoint numbers this one.
+                    entry.name.startsWith("word/document") && entry.name.endsWith(".xml") -> return FileFormat.Docx
+
                     entry.name == "ppt/presentation.xml" -> return FileFormat.Pptx
+
                     entry.name == "xl/workbook.xml" -> return FileFormat.Xlsx
+
+                    entry.name.startsWith("word/media/") -> likely = FileFormat.Docx
+
+                    entry.name.startsWith("ppt/media/") || entry.name.startsWith("ppt/slides/") ->
+                        likely =
+                            FileFormat.Pptx
+
+                    entry.name.startsWith("xl/media/") || entry.name.startsWith("xl/worksheets/") ->
+                        likely =
+                            FileFormat.Xlsx
+
                     entry.name == "mimetype" -> return FileFormat.fromMimeType(zip.readUpTo(100).decodeToString())
                 }
                 val buffer = ByteArray(HEAD_BYTES)
@@ -135,9 +154,10 @@ object FormatDetector {
                     val read = zip.read(buffer)
                     if (read < 0) break
                     unzipped += read
-                    if (unzipped > MAX_UNZIPPED_BYTES) return null
+                    if (unzipped > MAX_UNZIPPED_BYTES) return likely
                 }
             }
+            return likely
         } catch (_: IOException) {
             // A damaged archive is simply not one of these.
         } catch (_: IllegalArgumentException) {

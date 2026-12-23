@@ -51,7 +51,8 @@ jobs:
       - name: Build before the emulator starts
         run: >-
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest
-          :engine:image:assembleDebugAndroidTest :engine:document:assembleDebugAndroidTest :benchmark:assembleDebug
+          :engine:image:assembleDebugAndroidTest :engine:document:assembleDebugAndroidTest
+          :engine:office:assembleDebugAndroidTest :benchmark:assembleDebug
       - name: Free the memory the build used
         run: ./gradlew --stop
       - name: Run emulator tests

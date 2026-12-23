@@ -259,6 +259,8 @@ internal class ConvertViewModel @Inject constructor(
             FileFormat.Heic,
             FileFormat.Avif,
             FileFormat.Txt,
+            FileFormat.Html,
+            FileFormat.Csv,
             FileFormat.Pdf
         )
 

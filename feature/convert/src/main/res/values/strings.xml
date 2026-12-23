@@ -77,6 +77,10 @@
     <string name="convert_details_all">The location, date and camera stay in the file</string>
     <string name="convert_white">Transparent areas become white</string>
     <string name="convert_moving">Only the first picture of a moving image is used.</string>
+    <!-- For Word, PowerPoint and OpenDocument files. -->
+    <string name="convert_text_only">Text only. Pictures, charts, the page layout, comments, speaker notes and hidden parts are left out.</string>
+    <!-- For Excel and OpenDocument tables. -->
+    <string name="convert_values_only">Text only. You get the values of the cells, without formulas, colours and charts. Each sheet becomes a file, and hidden sheets are left out.</string>
     <!-- %1$s is a format such as MP4. -->
     <string name="convert_unsupported_title">%1$s cannot be converted yet</string>
     <string name="convert_unsupported_body">This version of Ta7weel cannot read this kind of file.</string>

@@ -86,6 +86,18 @@ class FormatDetectorTest {
     }
 
     @Test
+    fun recognisesOfficeFilesOfOtherPrograms() {
+        assertEquals(FileFormat.Docx, detect(zip("word/document2.xml" to "")))
+        val large = "x".repeat(5 * 1024 * 1024)
+        assertEquals(FileFormat.Pptx, detect(zip("ppt/media/a.png" to large, "ppt/presentation.xml" to "")))
+        assertEquals(FileFormat.Xlsx, detect(zip(*Array(120) { "xl/worksheets/$it.xml" to "" })))
+        assertNull("Only a folder with that name", detect(zip("word/media/a.png" to "")))
+        // With a password, a new file lies inside of an old one.
+        assertEquals(FileFormat.Docx, detect(hex("D0 CF 11 E0 A1 B1 1A E1 00"), "locked.docx"))
+        assertNull(detect(hex("D0 CF 11 E0 A1 B1 1A E1 00"), "setup.msi"))
+    }
+
+    @Test
     fun tellsKindsOfTextApart() {
         assertEquals(FileFormat.Txt, detect("ملاحظات المحاضرة".toByteArray()))
         assertEquals(FileFormat.Csv, detect("a,b\n1,2".toByteArray(), "table.csv"))

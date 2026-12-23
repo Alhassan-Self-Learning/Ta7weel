@@ -1,5 +1,6 @@
 package com.ta7weel.feature.convert
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
@@ -60,10 +61,21 @@ internal val keepsTransparency = setOf(FileFormat.Png, FileFormat.WebP)
 
 /** PNG keeps every pixel, and a text has none, so there is no quality to choose. A PDF keeps what it is made of. */
 internal fun Choices.Ready.hasQuality() = when (selection.target) {
-    FileFormat.Png, FileFormat.Txt -> false
+    FileFormat.Png, FileFormat.Txt, FileFormat.Html, FileFormat.Csv -> false
     FileFormat.Pdf -> sources.any { it.kind == MediaKind.Image }
     else -> true
 }
+
+/** What an Office file loses, or null for other files. The user has to know it before the work begins. */
+@get:StringRes
+internal val Choices.Ready.textOnly: Int?
+    get() = when {
+        sources.any { it in officeTables } -> R.string.convert_values_only
+        sources.any { it in officeTexts } -> R.string.convert_text_only
+        else -> null
+    }
+private val officeTexts = setOf(FileFormat.Docx, FileFormat.Pptx, FileFormat.Odt)
+private val officeTables = setOf(FileFormat.Xlsx, FileFormat.Ods)
 
 /** One new file is made out of all of them, unless the user wants one for each photo. */
 internal val Choices.Ready.joinsAll

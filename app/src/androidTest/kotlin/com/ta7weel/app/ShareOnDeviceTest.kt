@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobState
+import com.ta7weel.feature.convert.R as ConvertR
 import com.ta7weel.testing.DocumentSamples
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
@@ -223,6 +224,31 @@ class ShareOnDeviceTest {
         // The password is nowhere in what the app keeps about the job.
         assertFalse(DocumentSamples.PASSWORD in job.job.options)
         job.outputs.forEach { application.contentResolver.delete(Uri.parse(it.uri), null, null) }
+    }
+
+    private fun textOf(address: String) = Uri.parse(address).let { uri ->
+        checkNotNull(application.contentResolver.openInputStream(uri)).use { it.readBytes().decodeToString() }
+            .also { application.contentResolver.delete(uri, null, null) }
+    }
+
+    @Test
+    fun aWordFileBecomesText() {
+        share(SharedFiles.WORD, listOf("report.docx"))
+        OnScreen.waitFor(application.getString(ConvertR.string.convert_text_only))
+        val result = convertDocuments().outputs.single()
+        assertEquals("text/plain" to "report.txt", result.mimeType to result.name)
+        val text = textOf(result.uri)
+        assertTrue(text, "هذا تقرير قصير عن الميناء، كُتب في 15 يوليو 2026." in text && "(b) in cash" in text)
+    }
+
+    @Test
+    fun everySheetOfAnExcelFileBecomesATable() {
+        share(SharedFiles.EXCEL, listOf("table.xlsx"))
+        OnScreen.waitFor(application.getString(ConvertR.string.convert_values_only))
+        val results = convertDocuments().outputs
+        assertEquals(listOf("table (1 المبيعات Sales).csv", "table (2 Small).csv"), results.map { it.name })
+        assertTrue("2026-07-15 14:30:00" in textOf(results[0].uri))
+        assertEquals("\uFEFF,\r\n,only cell\r\n", textOf(results[1].uri))
     }
 
     @Test

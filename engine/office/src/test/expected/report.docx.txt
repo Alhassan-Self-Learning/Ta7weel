@@ -1,0 +1,31 @@
+Harbour report تقرير الميناء
+This report has bold and italic words, a note[1] and a link.
+هذا تقرير قصير عن الميناء، كُتب في 15 يوليو 2026.
+
+Goods البضائع
+• Dates تمر
+• Medjool
+• Coffee
+1. Terms الشروط
+  1.1 Payment in 30 days
+    (a) by bank
+    (b) in cash
+  1.2 Delivery
+2. Signatures
+
+Prices
+
+الصنف Item	Price السعر	
+	Old	New
+Dates A B	1.250	1.400
+Coffee	two lines	3.000
+
+Changes: added end
+Tab:	here, line
+break, box ☑ <signs> & (a+b)/2
+Beside a box
+In a text box
+The end[2]
+
+[1] The first note
+[2] ملاحظة ثانية
