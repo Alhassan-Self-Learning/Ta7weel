@@ -18,21 +18,26 @@ import kotlinx.coroutines.sync.withLock
  * input is left. The job then pauses and says so, unless the address still works.
  */
 internal class InputCopies(private val staging: StagingArea, private val scope: CoroutineScope) {
-    private class Copy(val work: Deferred<Unit>, val stream: InputStream)
+    private class Copy(val work: Deferred<Unit>, val streams: Collection<InputStream>)
 
     private val running = ConcurrentHashMap<String, Copy>()
 
     /** One after the other. That is no slower, and the first job gets its input first. */
     private val turn = Mutex()
 
-    /** Takes over the open [stream], and closes it whatever happens. */
-    fun start(jobId: String, input: InputFile, stream: InputStream) {
+    /** Takes over the open streams, and closes them whatever happens. */
+    fun start(jobId: String, inputs: List<Pair<InputFile, InputStream>>) {
+        val streams = inputs.map { it.second }
         val work = scope.async {
-            turn.withLock { staging.folder(jobId).copyIn(input, stream) }
-            Unit
+            turn.withLock {
+                val folder = staging.folder(jobId)
+                inputs.forEachIndexed { place, (input, stream) ->
+                    folder.copyIn(input, stream, place.takeIf { inputs.size > 1 })
+                }
+            }
         }
-        running[jobId] = Copy(work, stream)
-        work.invokeOnCompletion { close(stream) }
+        running[jobId] = Copy(work, streams)
+        work.invokeOnCompletion { streams.forEach(::close) }
     }
 
     /** Returns when the copy is complete, or throws the reason why there is none. */
@@ -51,7 +56,7 @@ internal class InputCopies(private val staging: StagingArea, private val scope: 
         val copy = running.remove(jobId) ?: return
         copy.work.cancel()
         // The other app may never send the rest. Closing ends a read that waits for it.
-        close(copy.stream)
+        copy.streams.forEach(::close)
         copy.work.join()
     }
 

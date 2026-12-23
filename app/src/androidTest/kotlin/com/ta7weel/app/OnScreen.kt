@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
 
 /**
@@ -33,6 +34,13 @@ internal object OnScreen {
         val button = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
             .first { text in it.texts() && SemanticsActions.OnClick in it.config }
         checkNotNull(button.config[SemanticsActions.OnClick].action).invoke()
+    }
+
+    /** Writes into the only text field on the screen. */
+    fun type(text: String) = onMain {
+        val field = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+            .single { SemanticsActions.SetText in it.config }
+        checkNotNull(field.config[SemanticsActions.SetText].action).invoke(AnnotatedString(text))
     }
 
     fun waitUntil(what: String, seconds: Int, condition: () -> Boolean) {

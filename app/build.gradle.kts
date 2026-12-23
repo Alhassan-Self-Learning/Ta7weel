@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
     }
 
     androidResources {
@@ -75,6 +75,8 @@ dependencies {
     testImplementation(project(":testing"))
     testImplementation(libs.androidx.work.testing)
 
+    // Only its samples. The libraries it brings are for tests of screens.
+    androidTestImplementation(project(":testing")) { isTransitive = false }
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

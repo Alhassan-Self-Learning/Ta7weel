@@ -1,5 +1,6 @@
 package com.ta7weel.feature.convert
 
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ta7weel.core.files.InputFile
@@ -12,6 +13,10 @@ import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.ConversionPlanner
 import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.Offer
+import com.ta7weel.engine.api.PagePick
+import com.ta7weel.engine.api.PageViewer
+import com.ta7weel.engine.api.Passwords
+import com.ta7weel.engine.api.joins
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -40,7 +45,9 @@ internal class ConvertViewModel @Inject constructor(
     private val jobs: JobSystem,
     private val planner: ConversionPlanner,
     private val presets: PresetStore,
-    private val settings: SettingsStore
+    private val settings: SettingsStore,
+    private val viewer: PageViewer,
+    private val passwords: Passwords
 ) : ViewModel() {
     private val current = MutableStateFlow<Starting>(Starting.NotYet)
     val starting: StateFlow<Starting> = current.asStateFlow()
@@ -50,40 +57,97 @@ internal class ConvertViewModel @Inject constructor(
 
     private var files: List<InputFile>? = null
     private var look: Job? = null
+    private var open: OpenFiles? = null
 
     /** Finds out what [files] can become. The same files again change nothing, as after turning the phone. */
     fun look(files: List<InputFile>, presetId: String?) {
         if (files == this.files) return
         this.files = files
         look?.cancel()
+        open?.close()
+        open = null
         offered.value = Choices.Loading
         look = viewModelScope.launch {
-            val choices = choicesFor(files.mapNotNull { it.format }.distinct(), presetId)
+            val choices = choicesFor(files, files.mapNotNull { it.format }.distinct(), presetId)
             offered.value = choices
-            if (choices is Choices.Ready && anyMoves(files)) changeReady { it.copy(moving = true) }
+            if (choices !is Choices.Ready) return@launch
+            if (choices.document != null) launch { openAll(files) }
+            if (anyMoves(files)) changeReady { it.copy(moving = true) }
         }
     }
 
-    private suspend fun choicesFor(sources: List<FileFormat>, presetId: String?): Choices {
-        val kind = sources.map { it.kind }.distinct().singleOrNull() ?: return Choices.Mixed
+    private suspend fun openAll(files: List<InputFile>) {
+        val opened = OpenFiles(files, viewer, passwords).also { open = it }
+        files.indices.forEach { settle(it, opened.open(it)) }
+    }
+
+    private fun settle(file: Int, state: FileState) = changeReady { it.copy(document = it.document?.with(file, state)) }
+
+    fun unlock(question: PasswordQuestion, password: String) {
+        val opened = open ?: return
+        viewModelScope.launch {
+            val before = (offered.value as? Choices.Ready)?.document?.files?.getOrNull(question.file)?.state
+            settle(question.file, FileState.Opening)
+            var state = opened.open(question.file, password)
+            // The password for reading opens the file as well, but the question was about the one for changing.
+            if (question.forRights && state is FileState.Open && !(state.mayChange && state.mayCopy)) {
+                state = state.copy(wrong = true)
+            }
+            // Without a password this file still opens, only with fewer rights.
+            if (state is FileState.Locked && before is FileState.Open) state = before.copy(wrong = true)
+            settle(question.file, state)
+        }
+    }
+
+    fun arrange(change: (PageList) -> PageList) = changeReady { ready ->
+        ready.copy(document = ready.document?.let { it.copy(pages = change(it.pages)) })
+    }
+
+    suspend fun picture(pick: PagePick, width: Int): Bitmap? = open?.picture(pick.file, pick.page, width)
+
+    private suspend fun choicesFor(files: List<InputFile>, sources: List<FileFormat>, presetId: String?): Choices {
+        val kind = kindOf(sources)
+        val join = sources.all { it.joins(FileFormat.Pdf) }
+        if (kind == null && !join) return Choices.Mixed
         return when (val offer = planner.offer(sources)) {
             Offer.NothingInCommon -> Choices.Mixed
 
             is Offer.Unreadable -> Choices.Unsupported(offer.formats)
 
             is Offer.Targets -> {
-                val targets = offer.formats.sortedBy { order.indexOf(it) }
+                val targets = offer.formats.filter {
+                    kind != null || it == FileFormat.Pdf
+                }.sortedBy { order.indexOf(it) }
+                if (targets.isEmpty()) return Choices.Mixed
                 val preset = presetId?.let { presets.find(it) }?.takeIf { it.selection.target in targets }
-                val selection = preset?.selection ?: startWith(targets, sources, presets.lastChoice(kind))
-                Choices.Ready(targets, selection, sources, preset)
+                val selection =
+                    preset?.selection ?: startWith(targets, sources, kind?.let { presets.lastChoice(it) }, files.size)
+                val document = DocumentState(files.map { SourceFile(it.name, checkNotNull(it.format)) })
+                Choices.Ready(
+                    targets,
+                    selection,
+                    sources,
+                    preset,
+                    document = document.takeIf { join && FileFormat.Pdf in targets && files.all { it.format != null } }
+                )
             }
         }
     }
 
     /** The last choice, unless the files have that format already. Then something new is the better guess. */
-    private suspend fun startWith(targets: List<FileFormat>, sources: List<FileFormat>, last: Selection?): Selection {
-        val new = targets.filterNot { target -> sources.all { it == target } }
-        val target = last?.target?.takeIf { it in new } ?: new.firstOrNull() ?: targets.first()
+    private suspend fun startWith(
+        targets: List<FileFormat>,
+        sources: List<FileFormat>,
+        last: Selection?,
+        files: Int
+    ): Selection {
+        // Several PDFs are mostly there to be joined.
+        val new = targets.filterNot { target ->
+            sources.all { it == target } && !(files > 1 && target == FileFormat.Pdf)
+        }
+            .sortedByDescending { files > 1 && it in sources && it == FileFormat.Pdf }
+        val target =
+            last?.target?.takeIf { it in new && new.first() != FileFormat.Pdf } ?: new.firstOrNull() ?: targets.first()
         val options = last?.options ?: ConversionOptions()
         return Selection(target, options.copy(keepLocation = settings.settings.first().keepLocation))
     }
@@ -108,30 +172,67 @@ internal class ConvertViewModel @Inject constructor(
         changeReady { it.copy(preset = null) }
     }
 
-    /** A second tap while the first is being handled does nothing. */
-    fun start(title: String, files: List<InputFile>) = withReady { ready ->
-        if (current.value != Starting.NotYet) return@withReady
+    /**
+     * A second tap while the first is being handled does nothing.
+     *
+     * [joinedName] makes the name of a file that several others go into, out of the name of the first one.
+     */
+    fun start(title: String, files: List<InputFile>, joinedName: (String) -> String = { it }) = withReady { ready ->
+        if (current.value != Starting.NotYet || !ready.canStart) return@withReady
         current.value = Starting.Busy
-        jobs.submit(
-            title,
-            files.map {
-                NewJob(
-                    kind = JobKind.Conversion,
-                    inputName = it.name,
-                    inputSize = it.size,
-                    sourceFormat = it.format,
-                    targetFormat = ready.selection.target,
-                    options = ready.selection.options.toJson(),
-                    copyOf = it
-                )
-            }
-        )
+        jobs.submit(title, newJobs(ready, files, joinedName))
         current.value = Starting.Done(title)
         // The screen closes now, and this model with it.
         withContext(NonCancellable) {
             ready.preset?.let { presets.markUsed(it) }
-            presets.rememberChoice(ready.sources.first().kind, ready.selection)
+            kindOf(ready.sources)?.let { presets.rememberChoice(it, ready.selection) }
         }
+    }
+
+    internal fun newJobs(ready: Choices.Ready, files: List<InputFile>, joinedName: (String) -> String): List<NewJob> {
+        val document = ready.document
+        // A damaged file was named on the screen, and the others go on without it.
+        val used = files.indices.filter { document?.files?.get(it)?.state !is FileState.Failed }
+        if (document != null && ready.joinsAll && used.size > 1) {
+            val picks = document.pages.takeIf {
+                it.isChanged
+            }?.items?.map { it.pick.copy(file = used.indexOf(it.pick.file)) }
+            val name = document.pages.items.firstOrNull()?.pick?.file ?: used.first()
+            return listOf(newJob(ready, used.map(files::get), used, picks, joinedName(files[name].name)))
+        }
+        return used.map { index ->
+            // Only a single file has been arranged. With several the pages belong to the joined file.
+            val picks = document?.pages?.takeIf {
+                it.isChanged && used.size == 1 && ready.showsPages
+            }?.items?.map { it.pick.copy(file = 0) }
+            newJob(ready, listOf(files[index]), listOf(index), picks, files[index].name)
+        }
+    }
+
+    private fun newJob(
+        ready: Choices.Ready,
+        inputs: List<InputFile>,
+        places: List<Int>,
+        picks: List<PagePick>?,
+        name: String
+    ): NewJob {
+        val selection = ready.selection
+        val keys = places.map { open?.passwordKeys?.getOrNull(it) }.takeIf { all -> all.any { it != null } }.orEmpty()
+        val options = selection.options.run { copy(document = document.copy(pages = picks, passwordKeys = keys)) }
+        return NewJob(
+            kind = JobKind.Conversion,
+            inputName = name,
+            inputSize = inputs.map { it.size }.takeIf { null !in it }?.sumOf { it ?: 0 },
+            sourceFormat = inputs.map { it.format }.distinct().singleOrNull(),
+            targetFormat = selection.target,
+            options = options.toJson(),
+            copyOf = inputs.first(),
+            joined = inputs.drop(1)
+        )
+    }
+
+    override fun onCleared() {
+        open?.close()
     }
 
     /** Call when the screen has reacted, so that the next files can be started. */
@@ -151,7 +252,17 @@ internal class ConvertViewModel @Inject constructor(
         const val MOST_LOOKS = 10
 
         /** What opens everywhere comes first. */
-        val order = listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Png, FileFormat.Heic, FileFormat.Avif)
+        val order = listOf(
+            FileFormat.Jpeg,
+            FileFormat.WebP,
+            FileFormat.Png,
+            FileFormat.Heic,
+            FileFormat.Avif,
+            FileFormat.Txt,
+            FileFormat.Pdf
+        )
+
+        fun kindOf(formats: List<FileFormat>) = formats.map { it.kind }.distinct().singleOrNull()
         val canMove = setOf(FileFormat.Gif, FileFormat.WebP, FileFormat.Avif)
     }
 }
