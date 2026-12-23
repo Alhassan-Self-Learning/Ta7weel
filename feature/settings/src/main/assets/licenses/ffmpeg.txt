@@ -8,6 +8,6 @@ This software is based in part on the work of the Independent JPEG Group.
 
 Both are built from source without the parts of FFmpeg that are under the GPL. They are separate files in the app (libav*.so, libsw*.so, libffmpegkit*.so). The complete source, our small changes to both, and the script that builds them are at
 
-https://github.com/Alhassan-Self-Learning/Ta7weel/releases/tag/ffmpeg-9.0.3-4
+https://github.com/Alhassan-Self-Learning/Ta7weel/releases/tag/ffmpeg-9.0.3-5
 
 You may change these libraries, build them with that script, and build Ta7weel with your version.

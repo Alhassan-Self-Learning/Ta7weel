@@ -32,6 +32,9 @@ fun FileFormat.joins(target: FileFormat): Boolean = when (target) {
     else -> false
 }
 
+/** A GIF is made to move, and one picture alone does not. */
+private fun FileFormat.isTooFewFor(target: FileFormat) = kind == MediaKind.Image && target == FileFormat.Gif
+
 /** Knows the engines, and picks one for each conversion. Create one for the whole app. */
 class ConversionPlanner(converters: Collection<Converter>, private val cache: CapabilityCache) {
     private val converters = converters.associateBy { it.id }
@@ -46,10 +49,12 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
     private suspend fun check(): Set<Capability> =
         converters.values.flatMap { it.capabilities() }.toSet().also { cache.save(it) }
 
-    suspend fun offer(sources: Collection<FileFormat>): Offer {
+    /** [files] counts, because some results need more than one: several files can have the same format. */
+    suspend fun offer(sources: Collection<FileFormat>, files: Int = sources.size): Offer {
         val capabilities = capabilities()
         val targets = sources.distinct().associateWith { source ->
-            capabilities.filter { source in it.sources }.map { it.target }.toSet()
+            capabilities.filter { source in it.sources && (files > 1 || !source.isTooFewFor(it.target)) }
+                .map { it.target }.toSet()
         }
         val unreadable = targets.filterValues { it.isEmpty() }.keys
         val shared = targets.values.reduceOrNull { common, more -> common intersect more }.orEmpty()

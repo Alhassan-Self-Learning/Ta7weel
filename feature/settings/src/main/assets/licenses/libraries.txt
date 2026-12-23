@@ -1,6 +1,6 @@
 # What is inside the app: name | licence | texts in this folder | parts of the build, as group or group:module
 # :app:checkReleaseLicences fails when a part of the app is missing here, or is no longer in the app.
-FFmpeg and FFmpegKitNext | LGPL 3.0 | ffmpeg, lgpl-3.0, gpl-3.0 | com.ta7weel:ffmpeg:9.0.3-4
+FFmpeg and FFmpegKitNext | LGPL 3.0 | ffmpeg, lgpl-3.0, gpl-3.0 | com.ta7weel:ffmpeg:9.0.3-5
 LAME | LGPL 2.0 or later | lgpl-2.0 |
 Opus | BSD | opus |
 Ogg | BSD | ogg |

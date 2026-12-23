@@ -84,6 +84,19 @@ class ConversionPlannerTest {
     }
 
     @Test
+    fun `one photo alone is not offered as a GIF, and several are`() = runTest {
+        val moving = object : Converter by converter {
+            override val id = EngineId.Ffmpeg
+            override suspend fun capabilities() = setOf(Capability(id, FileFormat.Gif, photos + FileFormat.Mp4))
+        }
+        val planner = ConversionPlanner(listOf(converter, moving), cache)
+        val alone = listOf(FileFormat.Jpeg, FileFormat.WebP)
+        assertEquals(Offer.Targets(alone), planner.offer(listOf(FileFormat.Heic)))
+        assertEquals(Offer.Targets(alone + FileFormat.Gif), planner.offer(listOf(FileFormat.Heic), files = 2))
+        assertEquals("A video moves", Offer.Targets(listOf(FileFormat.Gif)), planner.offer(listOf(FileFormat.Mp4)))
+    }
+
+    @Test
     fun `a format no engine reads is named`() = runTest {
         assertEquals(
             Offer.Unreadable(listOf(FileFormat.Pdf, FileFormat.Mp3)),

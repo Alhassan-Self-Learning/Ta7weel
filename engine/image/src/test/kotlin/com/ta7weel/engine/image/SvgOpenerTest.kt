@@ -16,6 +16,7 @@ import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.PictureOpener
 import com.ta7weel.testing.NoNetworkRule
 import com.ta7weel.testing.PictureSamples
+import com.ta7weel.testing.assertLooksLike
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.math.abs
@@ -73,6 +74,13 @@ class SvgOpenerTest {
             GZIPOutputStream(file.outputStream()).use { it.write(samples.bytes("drawing.svg")) }
         }
         assertTrue("The packed kind is the same", draw(packed.readBytes(), 640).sameAs(picture))
+    }
+
+    @Test
+    fun `a photo inside of a drawing is drawn`() {
+        val picture = draw(samples.bytes("photo.svg"))
+        assertEquals(1024 to 768, picture.width to picture.height)
+        assertLooksLike(samples.reference(), picture)
     }
 
     @Test

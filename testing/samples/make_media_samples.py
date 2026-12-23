@@ -179,6 +179,9 @@ def main() -> None:
 
     # Nothing here can write AMR. These frames say that there is nothing to hear, for three seconds.
     (OUT / "sound.amr").write_bytes(b"#!AMR\n" + b"\x7c" * (SECONDS * 50))
+    # A pause as phones write it: every eighth frame describes the noise, the others are empty.
+    pause = b"\x44" + bytes(5) + b"\x7c" * 7
+    (OUT / "pause.amr").write_bytes(b"#!AMR\n" + pause * (SECONDS * 50 // 8) + b"\x7c" * (SECONDS * 50 % 8))
 
     whole = (OUT / "silent.mp4").read_bytes()
     (OUT / "cut-off.mp4").write_bytes(whole[: len(whole) // 2])

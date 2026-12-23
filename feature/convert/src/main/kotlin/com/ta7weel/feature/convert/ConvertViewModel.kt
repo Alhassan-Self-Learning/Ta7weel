@@ -155,15 +155,16 @@ internal class ConvertViewModel @Inject constructor(
         val kind = kindOf(sources)
         val join = sources.all { it.joins(FileFormat.Pdf) }
         if (kind == null && !join) return Choices.Mixed
-        return when (val offer = planner.offer(sources)) {
+        return when (val offer = planner.offer(sources, files.size)) {
             Offer.NothingInCommon -> Choices.Mixed
 
             is Offer.Unreadable -> Choices.Unsupported(offer.formats)
 
             is Offer.Targets -> {
+                // Only a picture that moves can become a video.
                 val targets = offer.formats.filter {
                     (kind != null || it == FileFormat.Pdf) && (media == null || media.canBecome(it)) &&
-                        (kind != MediaKind.Image || makesSense(it, files.size, moves))
+                        (kind != MediaKind.Image || it != FileFormat.Mp4 || moves)
                 }.sortedBy { (if (kind == MediaKind.Image) order else mediaOrder).indexOf(it) }
                 if (targets.isEmpty()) return if (kind == null) Choices.Mixed else Choices.Unsupported(sources)
                 val preset = presetId?.let { presets.find(it) }?.takeIf { it.selection.target in targets }
@@ -199,13 +200,6 @@ internal class ConvertViewModel @Inject constructor(
     private fun MediaInfo.canBecome(target: FileFormat) = when (target.kind) {
         MediaKind.Audio -> hasSound
         MediaKind.Video -> hasPicture
-        else -> true
-    }
-
-    /** One photo alone cannot become a GIF, and only a picture that moves can become a video. */
-    private fun makesSense(target: FileFormat, files: Int, moves: Boolean) = when (target) {
-        FileFormat.Gif -> files > 1
-        FileFormat.Mp4 -> moves
         else -> true
     }
 

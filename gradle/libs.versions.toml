@@ -24,7 +24,7 @@ coroutines = "1.11.0"
 datastore = "1.3.0"
 exifinterface = "1.4.2"
 # Built by .github/workflows/ffmpeg.yml from the sources in ffmpeg/versions.env.
-ffmpeg = "9.0.3-4"
+ffmpeg = "9.0.3-5"
 hilt = "2.61"
 jsoup = "1.24.1"
 junit = "4.13.2"

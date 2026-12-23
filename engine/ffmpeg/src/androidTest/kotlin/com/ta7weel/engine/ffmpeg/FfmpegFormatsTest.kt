@@ -219,8 +219,9 @@ class FfmpegFormatsTest {
             result(sample, FileFormat.Mp3)
             assertSounds("$sample to MP3", FileFormat.Mp3)
         }
-        // Nothing to hear in this one, so only the length counts.
+        // Nothing to hear in these, so only the length counts.
         result("sound.amr", FileFormat.Mp3)
+        result("pause.amr", FileFormat.Mp3)
     }
 
     @Test

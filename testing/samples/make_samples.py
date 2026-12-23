@@ -7,6 +7,7 @@ committed files. Run this again only to add a sample, and look at what it makes:
     python3 testing/samples/make_samples.py
 """
 
+import base64
 import io
 import math
 import pathlib
@@ -160,6 +161,17 @@ DRAWING = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def photo_in_drawing(picture: Image.Image) -> str:
+    """The same photo as an SVG. It is inside of the file, because nothing outside of it is loaded."""
+    packed = io.BytesIO()
+    picture.save(packed, "JPEG", quality=88)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{WIDTH}" height="{HEIGHT}"><image width="{WIDTH}" height="{HEIGHT}" '
+        f'xlink:href="data:image/jpeg;base64,{base64.b64encode(packed.getvalue()).decode()}"/></svg>\n'
+    )
+
+
 def for_other_engines(save, picture: Image.Image) -> None:
     """What Android does not open: TIFF, as scanners and phones write it, and an SVG."""
     save("photo.tiff", picture, compression="tiff_lzw")
@@ -167,6 +179,7 @@ def for_other_engines(save, picture: Image.Image) -> None:
     save("see-through.tiff", see_through(), compression="tiff_lzw")
     save("jpeg-inside.tiff", picture, compression="jpeg")
     (OUT / "drawing.svg").write_text(DRAWING, encoding="utf-8")
+    (OUT / "photo.svg").write_text(photo_in_drawing(photo()), encoding="utf-8")
 
 
 def main() -> None:

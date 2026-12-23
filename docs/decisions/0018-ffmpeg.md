@@ -12,6 +12,8 @@
 
 **Android's encoder is asked in its asynchronous way** (`-ndk_async`). FFmpeg's usual way first encodes an empty picture and then waits 8 milliseconds at most for each answer. On a slow emulator that gave a video without any pictures, and FFmpeg called it a success. So the result is opened again, and if it has no picture, Android's own software encoder gets a try. A patch of one line in `ffmpeg/patches/ffmpeg/` keeps FFmpeg from describing the same video twice in the MP4, which few players know.
 
+**Two more patches repair what FFmpeg reads.** Phones leave out the pauses in AMR recordings, and FFmpeg stops at such a frame, so the recording got shorter or failed. Now a pause is silence of the right length. And a TIFF with labels that FFmpeg does not know was refused as soon as damage had to be an error. Both are read now, and a damaged TIFF still is an error.
+
 **No words of a file in a command.** Commands are built from typed options. Names of files never appear in them, because files are passed as open descriptors. Titles go in through a small file. So quotes, spaces, Arabic, line breaks and leading dashes mean nothing to FFmpeg.
 
 **Who does what.** Media3 stays first for everything it can do, because it uses the hardware of the phone. If it meets something in a file that it does not know, such as AC-3 in an MKV, the job goes to FFmpeg. For a song, the engine that keeps its title and cover comes first, so M4A from an MP3 is made by FFmpeg.

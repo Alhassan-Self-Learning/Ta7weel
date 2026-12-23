@@ -113,7 +113,14 @@ class PictureFormatsTest {
             for (target in targets) {
                 val what = "$source to $target"
                 val event = convert("photo.${source.extension}", target)
-                val size = if (source == FileFormat.Bmp) Size(320, 240) else Size(640, 480)
+                val size = when (source) {
+                    FileFormat.Bmp -> Size(320, 240)
+
+                    // A drawing has no pixels, so it gets a size that is good to use.
+                    FileFormat.Svg -> Size(1024, 768)
+
+                    else -> Size(640, 480)
+                }
                 if (event != EngineEvent.Output(size.width, size.height)) {
                     problems += "$what: $event"
                     continue
