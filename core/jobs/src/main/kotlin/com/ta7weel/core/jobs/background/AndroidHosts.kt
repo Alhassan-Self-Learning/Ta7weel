@@ -22,6 +22,7 @@ import androidx.work.workDataOf
 import com.ta7weel.core.jobs.NetworkNeed
 import com.ta7weel.core.jobs.NextRun
 import com.ta7weel.core.model.JobKind
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
@@ -62,7 +63,12 @@ internal class AndroidHosts(private val context: Context) : Hosts {
             .setUserInitiated(true)
             .setRequiredNetwork(network.build())
             .setPersisted(true)
-            .setExtras(PersistableBundle().apply { putString(TransferService.NEED, need.name) })
+            .setExtras(
+                PersistableBundle().apply {
+                    putString(TransferService.NEED, need.name)
+                    putString(TransferService.RUN, UUID.randomUUID().toString())
+                }
+            )
             .build()
         return try {
             jobScheduler.schedule(job) == JobScheduler.RESULT_SUCCESS

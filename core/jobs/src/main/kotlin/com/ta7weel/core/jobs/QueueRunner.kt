@@ -1,5 +1,6 @@
 package com.ta7weel.core.jobs
 
+import android.net.Uri
 import android.util.Log
 import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.files.FileProblem
@@ -76,7 +77,9 @@ internal class RunnerParts(
     val works: Set<JobWork>,
     val staging: StagingArea,
     val results: ResultStore,
-    val canRead: suspend (String) -> Boolean,
+    val copies: InputCopies,
+    /** Where the input of a job is now. Throws a [FileProblem] when it cannot be read any more. */
+    val findInput: suspend (JobEntity) -> Uri?,
     val conditions: Flow<Conditions>,
     val settings: Flow<JobSettings>,
     val lowMemory: Boolean,
@@ -361,14 +364,13 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             parts.results.discard(job.id)
             val work = parts.works.firstOrNull { it.handles(job) }
                 ?: throw FileProblem(ErrorCode.UnsupportedFormat, "Nothing can do this job")
-            if (job.inputUri?.let { parts.canRead(it) } == false) {
-                throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
-            }
+            parts.copies.await(job.id)
+            val input = parts.findInput(job)
             val files = coroutineScope {
                 val watcher = ProgressWatcher(job.id, parts)
                 val watching = launch { watcher.watch() }
                 try {
-                    work.run(JobTask(job, parts.staging.folder(job.id), watcher::report))
+                    work.run(JobTask(job, parts.staging.folder(job.id), input, watcher::report))
                 } finally {
                     watching.cancel()
                     withContext(NonCancellable) { watcher.save() }
@@ -410,7 +412,10 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         private suspend fun cleanUp(jobId: String) {
             val state = store.find(jobId)?.state
             if (state != JobState.Done) parts.results.discard(jobId)
-            if (state == null || state.hasEnded) parts.staging.delete(jobId)
+            if (state == null || state.hasEnded) {
+                parts.copies.cancel(jobId)
+                parts.staging.delete(jobId)
+            }
         }
     }
 

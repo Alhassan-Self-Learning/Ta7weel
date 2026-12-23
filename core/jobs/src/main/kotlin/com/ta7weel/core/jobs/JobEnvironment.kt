@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.work.Configuration
+import com.ta7weel.core.files.InputFile
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import kotlinx.coroutines.flow.Flow
@@ -64,5 +65,10 @@ data class NewJob(
     /** JSON with its own version number, for the [JobWork] that runs the job. */
     val options: String,
     /** A higher number runs first. */
-    val priority: Int = 0
+    val priority: Int = 0,
+    /**
+     * Copied before the job runs, because permission for a shared file ends with the screen that received it.
+     * Leave it out for a file that Ta7weel can always read, such as one of its own results.
+     */
+    val copyOf: InputFile? = null
 )

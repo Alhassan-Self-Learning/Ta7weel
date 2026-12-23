@@ -10,4 +10,6 @@
     <string name="pane_file_title">لم تختر ملفًا</string>
     <string name="pane_file_body">اختر ملفًا لترى تفاصيله هنا.</string>
     <string name="app_preview_only">هذا مثال فقط. سيعمل الزر في نسخة لاحقة.</string>
+    <string name="app_no_picker">لا يوجد في هذا الهاتف تطبيق لاختيار الملفات.</string>
+    <string name="share_started">بدأ العمل: %1$s. افتح تحويل لمتابعته.</string>
 </resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intake_close">إغلاق</string>
+    <string name="intake_reading_link">جارٍ فحص الرابط</string>
+    <plurals name="intake_reading_files">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">جارٍ فتح ملف واحد</item>
+        <item quantity="two">جارٍ فتح ملفين</item>
+        <item quantity="few">جارٍ فتح %1$s ملفات</item>
+        <item quantity="many">جارٍ فتح %1$s ملفًا</item>
+        <item quantity="other">جارٍ فتح %1$s ملف</item>
+    </plurals>
+    <plurals name="intake_left_out">
+        <item quantity="zero">لم يُستبعد أي ملف.</item>
+        <item quantity="one">استُبعد ملف واحد لأن تحويل لا يستطيع فتحه أو استخدامه.</item>
+        <item quantity="two">استُبعد ملفان لأن تحويل لا يستطيع فتحهما أو استخدامهما.</item>
+        <item quantity="few">استُبعدت %1$s ملفات لأن تحويل لا يستطيع فتحها أو استخدامها.</item>
+        <item quantity="many">استُبعد %1$s ملفًا لأن تحويل لا يستطيع فتحها أو استخدامها.</item>
+        <item quantity="other">استُبعد %1$s ملف لأن تحويل لا يستطيع فتحها أو استخدامها.</item>
+    </plurals>
+    <string name="intake_handoff_title">احفظه في %1$s أولًا</string>
+    <string name="intake_handoff_body">لا يُنزّل تحويل من %1$s. إذا كان %1$s يسمح لك بحفظ هذه الصورة أو الفيديو، فاحفظه هناك ثم شارك الملف مع تحويل.</string>
+    <string name="intake_link_title">رابط إلى %1$s</string>
+    <string name="intake_link_body">فهم تحويل الرابط ولم يفتحه. سيأتي التنزيل في إصدار لاحق.</string>
+    <plurals name="intake_unreadable_title">
+        <item quantity="zero">تعذّر فتح الملفات</item>
+        <item quantity="one">تعذّر فتح الملف</item>
+        <item quantity="two">تعذّر فتح الملفين</item>
+        <item quantity="few">تعذّر فتح الملفات</item>
+        <item quantity="many">تعذّر فتح الملفات</item>
+        <item quantity="other">تعذّر فتح الملفات</item>
+    </plurals>
+    <string name="intake_unreadable_body">ربما لم يعد التطبيق الآخر يسمح بالوصول. شاركه مرة أخرى، أو احفظه على الهاتف واختره في تحويل.</string>
+    <plurals name="intake_unsupported_title">
+        <item quantity="zero">لا يستطيع تحويل استخدام هذه الملفات</item>
+        <item quantity="one">لا يستطيع تحويل استخدام هذا الملف</item>
+        <item quantity="two">لا يستطيع تحويل استخدام هذين الملفين</item>
+        <item quantity="few">لا يستطيع تحويل استخدام هذه الملفات</item>
+        <item quantity="many">لا يستطيع تحويل استخدام هذه الملفات</item>
+        <item quantity="other">لا يستطيع تحويل استخدام هذه الملفات</item>
+    </plurals>
+    <string name="intake_unsupported_body">يعمل مع الصور والفيديو والصوت وملفات PDF والنصوص وملفات Office. هذا شيء آخر، أو أنه تالف.</string>
+    <string name="intake_broken_title">هذا الرابط غير كامل</string>
+    <string name="intake_broken_body">انسخ العنوان كاملًا مرة أخرى، من بدايته حتى نهايته.</string>
+    <string name="intake_no_link_title">لا يوجد رابط في هذا النص</string>
+    <string name="intake_no_link_body">استخدم عنوان صورة أو فيديو أو ملف آخر على الإنترنت.</string>
+    <string name="intake_private_title">هذا العنوان في شبكة خاصة</string>
+    <string name="intake_private_body">يستخدم تحويل عناوين الإنترنت فقط، ولا يتصل أبدًا بالأجهزة التي حولك.</string>
+    <string name="intake_nothing_title">لم يصل شيء</string>
+    <string name="intake_nothing_body">لم يرسل التطبيق الآخر ملفًا ولا رابطًا. احفظ الملف على الهاتف، ثم اختره في تحويل.</string>
+</resources>

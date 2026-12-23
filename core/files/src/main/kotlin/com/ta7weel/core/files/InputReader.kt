@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A file that another app shared or the user picked. */
-class InputFile internal constructor(
+class InputFile(
     val uri: Uri,
     /** Cleaned, so it is safe to show and to build the name of the result from. */
     val name: String,

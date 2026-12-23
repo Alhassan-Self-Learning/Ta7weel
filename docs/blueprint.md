@@ -182,7 +182,7 @@ Versions are the latest stable releases found on 22 December 2026. Stage 0 confi
 | Module | Holds | May depend on |
 | --- | --- | --- |
 | `:app` | Activity, navigation, dependency wiring | Everything |
-| `:feature:intake`, `:convert`, `:activity`, `:library`, `:settings` | One user area each | Core modules and engine contracts |
+| `:feature:intake`, `:convert`, `:activity`, `:library`, `:settings` | One user area each | Core modules and engine contracts. `:feature:intake` also uses `:source:api` |
 | `:core:model` | Plain Kotlin types: job, format, preset, error | Nothing |
 | `:core:jobs` | Queue, state machine, runners, notifications | Model, database, files, engine contracts |
 | `:core:database`, `:core:settings`, `:core:files`, `:core:network` | Storage and I/O | Model |

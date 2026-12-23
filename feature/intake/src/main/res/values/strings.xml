@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intake_close">Close</string>
+    <string name="intake_reading_link">Checking the link</string>
+    <!-- %1$s is the number, already formatted. -->
+    <plurals name="intake_reading_files">
+        <item quantity="one">Opening %1$s file</item>
+        <item quantity="other">Opening %1$s files</item>
+    </plurals>
+    <plurals name="intake_left_out">
+        <item quantity="one">%1$s file is left out, because Ta7weel cannot open or use it.</item>
+        <item quantity="other">%1$s files are left out, because Ta7weel cannot open or use them.</item>
+    </plurals>
+    <!-- %1$s is the name of an app, such as YouTube. -->
+    <string name="intake_handoff_title">Save it in %1$s first</string>
+    <string name="intake_handoff_body">Ta7weel does not download from %1$s. If %1$s lets you save this photo or video, save it there. Then share the file with Ta7weel.</string>
+    <!-- %1$s is a site, such as example.org. -->
+    <string name="intake_link_title">Link to %1$s</string>
+    <string name="intake_link_body">Ta7weel understood the link and has not opened it. Downloading comes in a later version.</string>
+    <plurals name="intake_unreadable_title">
+        <item quantity="one">The file could not be opened</item>
+        <item quantity="other">The files could not be opened</item>
+    </plurals>
+    <string name="intake_unreadable_body">The other app may no longer give access. Share it again, or save it on the phone and choose it in Ta7weel.</string>
+    <plurals name="intake_unsupported_title">
+        <item quantity="one">Ta7weel cannot use this file</item>
+        <item quantity="other">Ta7weel cannot use these files</item>
+    </plurals>
+    <string name="intake_unsupported_body">It works with photos, video, audio, PDF, text and Office files. This is something else, or it is damaged.</string>
+    <string name="intake_broken_title">This link is not complete</string>
+    <string name="intake_broken_body">Copy the whole address again, from https:// to the end.</string>
+    <string name="intake_no_link_title">There is no link in this text</string>
+    <string name="intake_no_link_body">Use the address of a photo, a video or another file. It begins with https://</string>
+    <string name="intake_private_title">This address is in a private network</string>
+    <string name="intake_private_body">Ta7weel only uses addresses on the internet. It never contacts the devices around you.</string>
+    <string name="intake_nothing_title">Nothing arrived</string>
+    <string name="intake_nothing_body">The other app sent no file and no link. Save the file on the phone, then choose it in Ta7weel.</string>
+</resources>

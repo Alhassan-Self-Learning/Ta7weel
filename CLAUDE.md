@@ -34,6 +34,11 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/files/src/androidTest/`: emulator tests for saving files. Robolectric has no media provider, so changes to `Publisher` are only proven there.
 - `core/jobs/`: `JobTransitions.kt` is the table of allowed state changes. `background/AndroidHosts.kt` picks what runs a queue. An engine plugs in as a `JobWork`.
 - `.github/scripts/job_drills.py`: the six failure drills with the real app. CI runs them on each emulator after the emulator tests.
+- `source/api/src/main/assets/platforms.json`: which sites get the hand-off, which are open platforms. `LinkClassifier` reads it, offline.
+- `app/.../ShareActivity.kt`: the sheet over other apps. A type it accepts goes in the manifest twice (share, open) and in `usableTypes` in `:feature:intake`. `ShareMenuTest` checks them.
+- `app/src/debug/.../SampleConversion.kt`: stands in for the engines until Stage 5.
+- `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
+- `NoNetworkRule` in `:testing`: fails a test on any connection.
 - `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage

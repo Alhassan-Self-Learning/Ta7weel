@@ -3,8 +3,11 @@
     <string name="convert_title">Convert</string>
     <string name="convert_choose_title">Choose files</string>
     <string name="convert_choose_body">Photos, video, audio and documents</string>
+    <string name="convert_choose_photos">Photos and videos</string>
     <string name="convert_link_label">File link</string>
     <string name="convert_paste">Paste</string>
+    <!-- Opens the link that was typed. -->
+    <string name="convert_link_go">Go</string>
     <string name="convert_offline">You are offline. Converting still works, and links need a connection.</string>
     <string name="convert_recent">Recent presets</string>
     <string name="convert_recent_empty">Your last conversions appear here, so you can repeat them in one tap.</string>
@@ -23,7 +26,30 @@
         <item quantity="one">%1$s photo</item>
         <item quantity="other">%1$s photos</item>
     </plurals>
-    <string name="convert_sample_from">%1$s, from Gallery</string>
+    <plurals name="convert_videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+    <plurals name="convert_audio">
+        <item quantity="one">%1$s audio file</item>
+        <item quantity="other">%1$s audio files</item>
+    </plurals>
+    <plurals name="convert_documents">
+        <item quantity="one">%1$s document</item>
+        <item quantity="other">%1$s documents</item>
+    </plurals>
+    <plurals name="convert_files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <!-- A file name and its size. -->
+    <string name="convert_name_and_size">%1$s, %2$s</string>
+    <!-- Stands where a format such as HEIC would be, when the files have different ones. -->
+    <string name="convert_mixed_source">Files</string>
+    <string name="convert_only_a_test">This version cannot convert yet. It reads your files and saves a short text about each one, to test the way there.</string>
+    <string name="convert_mixed_title">These files need different formats</string>
+    <string name="convert_mixed_body">Choose one kind at a time, such as only photos or only documents.</string>
+    <string name="convert_close">Close</string>
     <string name="convert_sample_video">WhatsApp-size video</string>
     <string name="convert_sample_voice">Voice note to MP3</string>
     <string name="convert_sample_pages">Photos to one PDF</string>

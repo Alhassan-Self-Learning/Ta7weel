@@ -50,8 +50,9 @@ class StagingArea(
         return StagingFolder(folder)
     }
 
-    /** True when a job has left something here, such as the first half of its work. */
-    fun hasFiles(jobId: String): Boolean = folderFile(jobId).walkBottomUp().any { it.isFile }
+    /** The complete copy of what a job converts. Null when there is none. */
+    fun inputOf(jobId: String): File? =
+        folderFile(jobId).listFiles().orEmpty().find { it.name.startsWith(INPUT) && !it.name.endsWith(PART) }
 
     /** Call when a job ends, however it ended. */
     fun delete(jobId: String) {
@@ -76,18 +77,26 @@ class StagingArea(
         fun newFile(format: FileFormat?): File =
             File(directory, "${UUID.randomUUID()}.${format?.extension ?: "bin"}").apply { createNewFile() }
 
-        /** Copies an input here while it can still be read. Leaves nothing behind when it fails. */
-        suspend fun copyIn(input: InputFile, onBytes: (Long) -> Unit = {}): File = withContext(io) {
-            input.size?.let(::requireRoomFor)
-            val file = newFile(input.format)
-            try {
-                input.open().use { copyWithinLimit(it, file, onBytes) }
-                file
-            } catch (e: Throwable) {
-                file.delete()
-                throw e
+        /**
+         * Copies the input of the job here, for [inputOf] to find. Leaves nothing behind when it fails.
+         *
+         * [stream] is opened by the caller, because the permission for a shared file can end at any moment. What
+         * is open already stays readable.
+         */
+        suspend fun copyIn(input: InputFile, stream: InputStream, onBytes: (Long) -> Unit = {}): File =
+            withContext(io) {
+                val file = File(directory, "$INPUT${input.format?.extension ?: "bin"}")
+                val part = File(directory, file.name + PART)
+                try {
+                    input.size?.let(::requireRoomFor)
+                    stream.use { copyWithinLimit(it, part, onBytes) }
+                    if (!part.renameTo(file)) throw IOException("Cannot name the copy")
+                    file
+                } catch (e: Throwable) {
+                    part.delete()
+                    throw e
+                }
             }
-        }
 
         /** The size an app reports can be wrong, so the free space is checked during the copy as well. */
         private suspend fun copyWithinLimit(stream: InputStream, file: File, onBytes: (Long) -> Unit) {
@@ -118,6 +127,12 @@ class StagingArea(
 
         /** Inside the app's private files. Never backed up. */
         const val FOLDER = "staging"
+
+        /** Starts the name of the copied input. The name another app gave it is never used for a path. */
+        private const val INPUT = "input."
+
+        /** Ends the name while the copy is not complete, so that a crash never leaves half a file that looks whole. */
+        private const val PART = ".part"
         private const val CHECK_EVERY_BYTES = 4L * 1024 * 1024
         private val jobIdPattern = Regex("[A-Za-z0-9-]{1,64}")
     }

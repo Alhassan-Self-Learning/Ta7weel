@@ -33,9 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -53,6 +55,9 @@ import com.ta7weel.core.designsystem.R as DesignR
 import com.ta7weel.core.designsystem.component.RoundButton
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.feature.intake.Incoming
+import com.ta7weel.feature.intake.IntakeViewModel
+import com.ta7weel.feature.intake.rememberFilePickers
 import com.ta7weel.feature.settings.SettingsUiState
 import kotlinx.coroutines.launch
 
@@ -61,6 +66,7 @@ import kotlinx.coroutines.launch
 fun Ta7weelApp(
     settings: SettingsUiState,
     settingsActions: SettingsActions,
+    intake: IntakeViewModel,
     jobsAsked: Boolean = false,
     onJobsShown: () -> Unit = {},
     navigator: Navigator = rememberNavigator()
@@ -75,22 +81,30 @@ fun Ta7weelApp(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val previewText = stringResource(R.string.app_preview_only)
+    val noPickerText = stringResource(R.string.app_no_picker)
+    fun say(text: String) {
+        scope.launch {
+            snackbars.currentSnackbarData?.dismiss()
+            snackbars.showSnackbar(text)
+        }
+    }
     val currentWide by rememberUpdatedState(wide)
     val currentSettings by rememberUpdatedState(settings)
+    // The pickers and the screens need each other, and the pickers have to exist first.
+    var receive: (Incoming) -> Unit by remember { mutableStateOf({}) }
+    val pickers = rememberFilePickers(onPicked = { receive(it) }, onMissing = { say(noPickerText) })
+    val currentPickers by rememberUpdatedState(pickers)
     val screens = remember(navigator) {
         AppScreens(
             navigator = navigator,
             wide = { currentWide },
             settings = { currentSettings },
             settingsActions = settingsActions,
-            // Convert and Library still show examples, so buttons that need a real file say so.
-            onNotReady = {
-                scope.launch {
-                    snackbars.currentSnackbarData?.dismiss()
-                    snackbars.showSnackbar(previewText)
-                }
-            }
-        )
+            intake = intake,
+            pickers = { currentPickers },
+            // The library still shows examples, so buttons that need a real file say so.
+            onNotReady = { say(previewText) }
+        ).also { receive = it::receive }
     }
 
     Surface(Modifier.fillMaxSize()) {

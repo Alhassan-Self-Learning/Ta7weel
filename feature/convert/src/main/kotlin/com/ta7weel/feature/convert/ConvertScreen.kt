@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -20,13 +21,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import com.ta7weel.core.designsystem.R as DesignR
@@ -34,11 +38,13 @@ import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.component.FormatCapsule
 import com.ta7weel.core.designsystem.component.LoadingState
 import com.ta7weel.core.designsystem.component.Notice
+import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.ScreenLayout
 import com.ta7weel.core.designsystem.component.SectionTitle
 import com.ta7weel.core.designsystem.component.SourcePanel
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
+import kotlinx.coroutines.launch
 
 /** The home screen: choose files, paste a link, or repeat a recent conversion. */
 @Composable
@@ -46,7 +52,8 @@ fun ConvertScreen(
     state: ConvertUiState,
     offline: Boolean,
     onChooseFiles: () -> Unit,
-    onPaste: () -> Unit,
+    onChoosePhotos: () -> Unit,
+    onLink: (String) -> Unit,
     onPreset: (PresetUi) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,13 +69,22 @@ fun ConvertScreen(
                 .padding(top = Spacing.s, bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl)
         ) {
-            SourcePanel(
-                title = stringResource(R.string.convert_choose_title),
-                supporting = stringResource(R.string.convert_choose_body),
-                icon = DesignR.drawable.ic_add_file,
-                onClick = onChooseFiles
-            )
-            LinkField(offline, onPaste)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                SourcePanel(
+                    title = stringResource(R.string.convert_choose_title),
+                    supporting = stringResource(R.string.convert_choose_body),
+                    icon = DesignR.drawable.ic_add_file,
+                    onClick = onChooseFiles
+                )
+                // Android shows photos better in a picker of their own.
+                QuietButton(
+                    stringResource(R.string.convert_choose_photos),
+                    onChoosePhotos,
+                    Modifier.fillMaxWidth(),
+                    DesignR.drawable.ic_image
+                )
+            }
+            LinkField(offline, onLink)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 when (state) {
                     ConvertUiState.Loading -> {
@@ -100,9 +116,19 @@ fun ConvertScreen(
     }
 }
 
+/** Takes a link that is typed or pasted. The clipboard is read only when the user taps "Paste". */
 @Composable
-private fun LinkField(offline: Boolean, onPaste: () -> Unit) {
+private fun LinkField(offline: Boolean, onLink: (String) -> Unit) {
     var link by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val paste: () -> Unit = {
+        scope.launch {
+            link = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                ?.trim().orEmpty()
+            onLink(link)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         OutlinedTextField(
             value = link,
@@ -111,15 +137,27 @@ private fun LinkField(offline: Boolean, onPaste: () -> Unit) {
             label = { Text(stringResource(R.string.convert_link_label)) },
             leadingIcon = { Icon(painterResource(DesignR.drawable.ic_link), contentDescription = null) },
             trailingIcon = {
-                TextButton(onPaste, Modifier.padding(end = Spacing.xs).heightIn(min = Sizes.touch)) {
-                    Text(stringResource(R.string.convert_paste), style = MaterialTheme.typography.labelLarge)
+                val empty = link.isBlank()
+                TextButton(
+                    onClick = if (empty) paste else ({ onLink(link) }),
+                    modifier = Modifier.padding(end = Spacing.xs).heightIn(min = Sizes.touch)
+                ) {
+                    Text(
+                        stringResource(if (empty) R.string.convert_paste else R.string.convert_link_go),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             },
+            keyboardActions = KeyboardActions(onGo = { if (link.isNotBlank()) onLink(link) }),
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             // An address is written left to right, also in Arabic.
             textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go,
+                autoCorrectEnabled = false
+            )
         )
         if (offline) Notice(stringResource(R.string.convert_offline), DesignR.drawable.ic_offline)
     }

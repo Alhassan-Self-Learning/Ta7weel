@@ -2,7 +2,7 @@
 
 An Android app that converts photos, video, audio and documents on the phone, and downloads from links that allow it. No ads, no accounts, no tracking.
 
-The app is at Stage 3: every screen is there in English and Arabic, and tasks run in the background and survive a restart. There is nothing real to convert or download yet. Debug builds have test tasks under **Settings**, and Convert and Library still show examples. The plan is in [docs/blueprint.md](docs/blueprint.md).
+The app is at Stage 4: files and links can be shared with it, picked or pasted, and each opens a sheet with the choices for it. There is nothing real to convert or download yet. In debug builds, **Convert** reads each file and saves a short text about it, to test the way there. The presets and Library still show examples. The plan is in [docs/blueprint.md](docs/blueprint.md).
 
 ## Build
 

@@ -3,8 +3,10 @@
     <string name="convert_title">تحويل</string>
     <string name="convert_choose_title">اختيار ملفات</string>
     <string name="convert_choose_body">صور وفيديو وصوت ومستندات</string>
+    <string name="convert_choose_photos">الصور ومقاطع الفيديو</string>
     <string name="convert_link_label">رابط ملف</string>
     <string name="convert_paste">لصق</string>
+    <string name="convert_link_go">متابعة</string>
     <string name="convert_offline">أنت غير متصل بالإنترنت. التحويل يعمل كالمعتاد، أما الروابط فتحتاج إلى اتصال.</string>
     <string name="convert_recent">إعدادات استخدمتها مؤخرًا</string>
     <string name="convert_recent_empty">تظهر هنا آخر عمليات التحويل لتكررها بلمسة واحدة.</string>
@@ -26,7 +28,44 @@
         <item quantity="many">%1$s صورة</item>
         <item quantity="other">%1$s صورة</item>
     </plurals>
-    <string name="convert_sample_from">%1$s، من معرض الصور</string>
+    <plurals name="convert_videos">
+        <item quantity="zero">لا مقاطع فيديو</item>
+        <item quantity="one">مقطع فيديو واحد</item>
+        <item quantity="two">مقطعا فيديو</item>
+        <item quantity="few">%1$s مقاطع فيديو</item>
+        <item quantity="many">%1$s مقطع فيديو</item>
+        <item quantity="other">%1$s مقطع فيديو</item>
+    </plurals>
+    <plurals name="convert_audio">
+        <item quantity="zero">لا ملفات صوت</item>
+        <item quantity="one">ملف صوت واحد</item>
+        <item quantity="two">ملفا صوت</item>
+        <item quantity="few">%1$s ملفات صوت</item>
+        <item quantity="many">%1$s ملف صوت</item>
+        <item quantity="other">%1$s ملف صوت</item>
+    </plurals>
+    <plurals name="convert_documents">
+        <item quantity="zero">لا مستندات</item>
+        <item quantity="one">مستند واحد</item>
+        <item quantity="two">مستندان</item>
+        <item quantity="few">%1$s مستندات</item>
+        <item quantity="many">%1$s مستندًا</item>
+        <item quantity="other">%1$s مستند</item>
+    </plurals>
+    <plurals name="convert_files">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%1$s ملفات</item>
+        <item quantity="many">%1$s ملفًا</item>
+        <item quantity="other">%1$s ملف</item>
+    </plurals>
+    <string name="convert_name_and_size">%1$s، %2$s</string>
+    <string name="convert_mixed_source">ملفات</string>
+    <string name="convert_only_a_test">لا يستطيع هذا الإصدار التحويل بعد. يقرأ ملفاتك ويحفظ نصًا قصيرًا عن كل منها، لاختبار الخطوات حتى ذلك.</string>
+    <string name="convert_mixed_title">تحتاج هذه الملفات إلى صيغ مختلفة</string>
+    <string name="convert_mixed_body">اختر نوعًا واحدًا في كل مرة، مثل الصور فقط أو المستندات فقط.</string>
+    <string name="convert_close">إغلاق</string>
     <string name="convert_sample_video">فيديو بحجم مناسب لواتساب</string>
     <string name="convert_sample_voice">رسالة صوتية إلى MP3</string>
     <string name="convert_sample_pages">صور في ملف PDF واحد</string>

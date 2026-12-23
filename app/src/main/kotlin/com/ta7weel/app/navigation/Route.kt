@@ -7,7 +7,8 @@ enum class Destination { Convert, Activity, Library }
 sealed interface Route {
     data object Convert : Route
 
-    data object ConvertOptions : Route
+    /** The sheet for whatever was picked or pasted. */
+    data object Intake : Route
 
     data object Activity : Route
 
@@ -24,7 +25,7 @@ sealed interface Route {
     /** Written into the saved state when Android closes the app in the background. */
     fun encode(): String = when (this) {
         Convert -> "convert"
-        ConvertOptions -> "convert_options"
+        Intake -> "intake"
         Activity -> "activity"
         is JobDetail -> "job/$id"
         Library -> "library"
@@ -36,7 +37,7 @@ sealed interface Route {
     companion object {
         fun decode(text: String): Route = when (text.substringBefore('/')) {
             "convert" -> Convert
-            "convert_options" -> ConvertOptions
+            "intake" -> Intake
             "activity" -> Activity
             "job" -> JobDetail(text.substringAfter('/'))
             "library" -> Library
