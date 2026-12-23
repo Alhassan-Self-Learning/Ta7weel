@@ -175,15 +175,40 @@ def flight_mode(on):
             shell("svc wifi enable")
 
 
+def mobile_data():
+    """2 is connected, 0 is not, and -1 means that the phone part of Android has said nothing yet."""
+    return shell("dumpsys telephony.registry | grep -m1 mDataConnectionState", check=False).strip()
+
+
 def connection():
     """What Android itself says about the network, to tell a fault of the emulator from one of the app."""
     network = shell("dumpsys connectivity | grep -m1 'Active default network'", check=False)
-    data = shell("dumpsys telephony.registry | grep -m1 mDataConnectionState", check=False)
-    return f"{network}. Mobile: {data.strip()} (2 is connected)"
+    return f"{network}. Mobile: {mobile_data()}"
+
+
+def prepare_mobile_data():
+    """The emulator's modem sometimes does not connect. Turning flight mode on and off starts it again."""
+    shell("svc data enable")
+    if mobile_data().endswith("=2"):
+        return
+    print(f"  No mobile data before the drill. {connection()}")
+    print(shell("ps -A -o PID,ETIME,NAME | grep -E 'phone|radio|ril'", check=False))
+    log = adb("logcat", "-d", "-b", "events,main,system,crash", check=False).decode(errors="replace").splitlines()
+    ends = re.compile(r"(am_proc_died|am_kill|lowmemorykiller|has died|Fatal signal).*(phone|radio|ril)", re.I)
+    print("\n".join([line[:200] for line in log if ends.search(line)][-20:]))
+    flight_mode(True)
+    time.sleep(3)
+    flight_mode(False)
+    try:
+        wait("mobile data", lambda: mobile_data().endswith("=2"), 60)
+    except DrillFailed:
+        # Not every version says it in this way. The drill finds out.
+        pass
+    print(f"  After restarting the modem. {connection()}")
 
 
 def drill_network():
-    shell("svc data enable")
+    prepare_mobile_data()
     start("Download", 60)
     job = jobs()[0]["id"]
     wait_for_percent(job, 10, 60)
