@@ -12,16 +12,19 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.JobKind
+import com.ta7weel.engine.api.DownloadOptions
 import com.ta7weel.feature.convert.R as ConvertR
 import com.ta7weel.feature.intake.usableTypes
 import com.ta7weel.testing.NoNetworkRule
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
-import com.ta7weel.testing.whenDrawn
+import com.ta7weel.testing.assertScreenLooksLike
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -62,6 +65,14 @@ class ShareActivityTest {
         sheet = ActivityScenario.launch(intent)
     }
 
+    private fun waitUntilClosed() {
+        var finishing = false
+        compose.waitUntil(10_000) {
+            sheet.onActivity { finishing = it.isFinishing }
+            finishing
+        }
+    }
+
     @After
     fun close() = sheet.close()
 
@@ -71,11 +82,7 @@ class ShareActivityTest {
         open(shareFiles(SharingApp.photos))
         compose.awaitText("3 photos").assertIsDisplayed()
         compose.awaitText("Convert").performSemanticsAction(SemanticsActions.OnClick)
-        var finishing = false
-        compose.waitUntil(10_000) {
-            sheet.onActivity { finishing = it.isFinishing }
-            finishing
-        }
+        waitUntilClosed()
         assertEquals("Started: 3 photos. Open Ta7weel to follow it.", ShadowToast.getTextOfLatestToast())
     }
 
@@ -84,6 +91,31 @@ class ShareActivityTest {
         open(share { putExtra(Intent.EXTRA_TEXT, "Watch this! https://youtu.be/abc?si=1") })
         compose.awaitText("Save it in YouTube first").assertIsDisplayed()
         network.assertUnused()
+    }
+
+    /** Nothing is sent before the user says so, and then only the job system does it. */
+    @Test
+    fun aLinkToAFileBecomesADownload() {
+        open(share { putExtra(Intent.EXTRA_TEXT, "Here: https://files.example.org/a/lecture%201.mp4") })
+        compose.awaitText("From \u2068files.example.org\u2069").assertIsDisplayed()
+        network.assertUnused()
+        compose.onNodeWithText("Private download").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Download").performSemanticsAction(SemanticsActions.OnClick)
+        waitUntilClosed()
+        assertEquals("Started: lecture 1.mp4. Open Ta7weel to follow it.", ShadowToast.getTextOfLatestToast())
+        val database = HistoryDatabase.open(application)
+        val job = runBlocking { database.jobs().observeAll().first() }.single()
+        database.close()
+        assertEquals("https://files.example.org/a/lecture%201.mp4", job.sourceLink)
+        assertEquals(JobKind.Download to true, job.kind to job.isPrivate)
+        assertEquals(DownloadOptions(allowHttp = false), DownloadOptions.fromJson(job.options))
+    }
+
+    @Test
+    fun aLinkWithoutEncryptionNeedsAnExtraYes() {
+        open(share { putExtra(Intent.EXTRA_TEXT, "http://files.example.org/a.mp3") })
+        compose.awaitText("Download anyway").assertIsDisplayed()
+        compose.onNodeWithText("This link is not encrypted.", substring = true).assertExists()
     }
 
     @Test
@@ -177,7 +209,6 @@ class ShareSheetScreenshotTest(private val variant: ScreenVariant) {
     @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
 
-    @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun looksRightAndIsAccessible() {
         SharingApp.install()
@@ -186,8 +217,7 @@ class ShareSheetScreenshotTest(private val variant: ScreenVariant) {
             scenario.onActivity { ready = it.getString(ConvertR.string.convert_to) }
             compose.awaitText(ready)
             compose.waitForIdle()
-            compose.whenDrawn()
-            captureScreenRoboImage("src/test/screenshots/share_phone_${variant.suffix}.png")
+            compose.assertScreenLooksLike("share_phone_${variant.suffix}")
             compose.assertAccessible()
         }
     }

@@ -3,15 +3,14 @@ package com.ta7weel.feature.settings
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.settings.AppLanguage
+import com.ta7weel.core.settings.LinkHistory
 import com.ta7weel.core.settings.ThemeMode
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
-import com.ta7weel.testing.whenDrawn
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +34,7 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
-        compose.onRoot().whenDrawn().captureRoboImage("src/test/screenshots/${case.fileName}_${variant.suffix}.png")
+        compose.assertLooksLike("${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }
 
@@ -48,11 +47,19 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
 
 @Composable
 private fun Screen(wallpaper: Boolean) = SettingsScreen(
-    state = SettingsUiState(AppLanguage.System, ThemeMode.System, false, wallpaper, version = "0.2.0"),
+    state = SettingsUiState(
+        language = AppLanguage.System,
+        theme = ThemeMode.System,
+        wallpaperColors = false,
+        wallpaperColorsAvailable = wallpaper,
+        downloads = DownloadSettings(wifiOnly = true, parallel = 2, LinkHistory.ThirtyDays),
+        version = "0.2.0"
+    ),
     onBack = {},
     onLanguage = {},
     onTheme = {},
     onWallpaperColors = {},
+    onDownloads = {},
     onBackgroundHelp = {},
     onOpenGallery = null,
     onOpenTestJobs = null

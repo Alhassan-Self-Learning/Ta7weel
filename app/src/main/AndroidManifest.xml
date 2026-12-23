@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Only the settings and presets are backed up. BackupRulesTest checks the two lists of files. -->
+    <!-- WebClient refuses http for every link for which the user has not seen the warning. Android has no such choice. -->
     <application
         android:name=".Ta7weelApplication"
         android:allowBackup="true"
@@ -11,7 +12,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Ta7weel">
+        android:theme="@style/Theme.Ta7weel"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

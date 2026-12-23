@@ -15,10 +15,12 @@ import com.ta7weel.core.jobs.CountingOptions
 import com.ta7weel.core.jobs.CountingWork
 import com.ta7weel.core.jobs.JobSystemOwner
 import com.ta7weel.core.jobs.JobWork
+import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.jobs.countingJob
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.settings.LanguageSettings
+import com.ta7weel.engine.api.DownloadOptions
 import kotlinx.coroutines.launch
 
 internal fun testJobsOpener(context: Context): (() -> Unit)? =
@@ -52,10 +54,11 @@ data class TestJobs(
 }
 
 /**
- * Starts jobs that only count, to try the job system before there is anything real to do.
+ * Starts jobs that only count, and downloads from a server of the tests.
  *
- * The failure drills in .github/scripts/job_drills.py start it with the values already filled in. Only adb and the
- * app itself can open it, because the manifest asks callers for a permission that other apps never get.
+ * The failure drills (job_drills.py and download_drills.py in .github/scripts) start it with the values already
+ * filled in. Only adb and the app itself can open it, because the manifest asks callers for a permission that other
+ * apps never get.
  */
 class TestJobsActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LanguageSettings.wrap(newBase))
@@ -75,12 +78,30 @@ class TestJobsActivity : ComponentActivity() {
                 )
             )
         }
+        if (savedInstanceState == null) intent.getStringExtra(LINK)?.let(::download)
         setContent { Ta7weelTheme { TestJobsScreen(onBack = ::finish, onStart = ::start) } }
     }
 
-    private fun start(jobs: TestJobs) {
+    private fun start(jobs: TestJobs) = submit(jobs.jobs())
+
+    /** A real download, from a server that has only a private address. See [TestServer]. */
+    private fun download(link: String) {
+        TestServer.set(this, intent.getStringExtra(SERVER))
+        submit(
+            listOf(
+                NewJob(
+                    kind = JobKind.Download,
+                    inputName = link.substringAfterLast('/'),
+                    sourceLink = link,
+                    options = DownloadOptions(allowHttp = true).toJson()
+                )
+            )
+        )
+    }
+
+    private fun submit(jobs: List<NewJob>) {
         lifecycleScope.launch {
-            (application as JobSystemOwner).jobSystem.submit(getString(R.string.test_jobs_batch), jobs.jobs())
+            (application as JobSystemOwner).jobSystem.submit(getString(R.string.test_jobs_batch), jobs)
             startActivity(MainActivity.showJobs(this@TestJobsActivity))
             finish()
         }
@@ -99,5 +120,7 @@ class TestJobsActivity : ComponentActivity() {
         const val COUNT = "count"
         const val INPUT = "input"
         const val NAME = "name"
+        const val LINK = "link"
+        const val SERVER = "server"
     }
 }

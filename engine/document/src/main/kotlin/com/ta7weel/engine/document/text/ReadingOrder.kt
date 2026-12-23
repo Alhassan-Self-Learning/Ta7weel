@@ -14,10 +14,12 @@ internal object ReadingOrder {
 
     /** What one place on the page stands for, prepared for [ofLine]. An Arabic sign can stand for several letters. */
     fun ofSign(sign: String): String {
-        val plain = if (sign.any { it in '\uFB00'..'\uFDFF' || it in '\uFE70'..'\uFEFC' }) {
-            Normalizer.normalize(sign, Normalizer.Form.NFKC)
+        // Some programs, Android's among them, do not say what a sign above a letter is.
+        val known = sign.replace("\u0000", "")
+        val plain = if (known.any { it in '\uFB00'..'\uFDFF' || it in '\uFE70'..'\uFEFC' }) {
+            Normalizer.normalize(known, Normalizer.Form.NFKC)
         } else {
-            sign
+            known
         }
         // Its letters are in reading order already, and the line will be turned around.
         return if (plain.length > 1 && plain.any(::isRightToLeft)) plain.reversed() else plain
@@ -29,17 +31,8 @@ internal object ReadingOrder {
         if (rightToLeft == 0) return line
         val leftToRight = line.count { it.isLetter() } - rightToLeft
         if (rightToLeft >= leftToRight) return turned(line)
-        val levels = Bidi(line, Bidi.DIRECTION_LEFT_TO_RIGHT)
-        return buildString {
-            var start = 0
-            while (start < line.length) {
-                val isTurned = levels.getLevelAt(start) > 0
-                var end = start + 1
-                while (end < line.length && levels.getLevelAt(end) > 0 == isTurned) end++
-                val part = line.substring(start, end)
-                append(if (isTurned) turned(part) else part)
-                start = end
-            }
+        return pieces(Bidi(line, Bidi.DIRECTION_LEFT_TO_RIGHT)) { it > 0 }.joinToString("") { (range, isTurned) ->
+            line.substring(range).let { if (isTurned) turned(it) else it }
         }
     }
 
@@ -47,10 +40,29 @@ internal object ReadingOrder {
     private fun turned(part: String): String {
         val text = part.reversed()
         val levels = Bidi(withNumbersInNames(text), Bidi.DIRECTION_RIGHT_TO_LEFT)
-        return (0 until levels.runCount).joinToString("") { run ->
-            val piece = text.substring(levels.getRunStart(run), levels.getRunLimit(run))
-            if (levels.getRunLevel(run) % 2 == 0) piece.reversed() else piece.map(::mirrored).joinToString("")
+        return pieces(levels) { it % 2 == 0 }.joinToString("") { (range, isForeign) ->
+            val piece = text.substring(range)
+            if (isForeign) piece.reversed() else piece.map(::mirrored).joinToString("")
         }
+    }
+
+    /**
+     * Parts next to each other for which [test] of their level says the same, in the order of the text.
+     *
+     * The runs of [Bidi] would do, but Android counts them in the order in which they are seen, and Java does not.
+     */
+    private fun pieces(levels: Bidi, test: (Int) -> Boolean): List<Pair<IntRange, Boolean>> {
+        val pieces = mutableListOf<Pair<IntRange, Boolean>>()
+        for (index in 0 until levels.length) {
+            val result = test(levels.getLevelAt(index))
+            val last = pieces.lastOrNull()
+            if (last?.second == result) {
+                pieces[pieces.lastIndex] = last.first.first..index to result
+            } else {
+                pieces += index..index to result
+            }
+        }
+        return pieces
     }
 
     /**
@@ -72,14 +84,9 @@ internal object ReadingOrder {
     }
 
     // A bracket opens to the other side on a line that is read from the right.
-    private fun mirrored(letter: Char): Char = MIRRORED.indexOf(letter).let {
-        if (it <
-            0
-        ) {
-            letter
-        } else {
-            MIRRORED[it xor 1]
-        }
+    private fun mirrored(letter: Char): Char {
+        val index = MIRRORED.indexOf(letter)
+        return if (index < 0) letter else MIRRORED[index xor 1]
     }
 
     private fun isRightToLeft(letter: Char) = when (Character.getDirectionality(letter)) {

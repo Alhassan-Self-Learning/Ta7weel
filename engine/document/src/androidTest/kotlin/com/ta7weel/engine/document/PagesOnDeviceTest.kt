@@ -58,9 +58,13 @@ class PagesOnDeviceTest {
         assertEquals(EngineEvent.Output(), phone.convert(listOf(pdf), FileFormat.Txt))
         val lines = phone.result.readLines().map { it.trim() }.filter { it.isNotEmpty() }
         // The telephone number stands between English and Arabic, and can belong to either.
+        // Android does not name every sign above a letter in its PDFs, so those are not compared.
         val expected = phone.documents.text("mixed.txt").lines().filter { it.isNotEmpty() && "+968" !in it }
-        assertEquals(expected, lines.filter { "968+" !in it && "+968" !in it })
+        val found = lines.filter { "968+" !in it && "+968" !in it }
+        assertEquals(expected.map(::withoutMarks), found.map(::withoutMarks))
     }
+
+    private fun withoutMarks(line: String) = line.filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
 
     @Test
     fun aLongTextLosesNoLine() = runBlocking {

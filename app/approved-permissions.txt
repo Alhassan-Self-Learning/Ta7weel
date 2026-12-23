@@ -13,6 +13,9 @@ android.permission.FOREGROUND_SERVICE_DATA_SYNC
 android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING
 android.permission.RUN_USER_INITIATED_JOBS
 
+# The downloads of Stage 9.
+android.permission.INTERNET
+
 # Not in the blueprint, and approved later. See docs/decisions/0009.
 # Keeps the processor going when the screen is off, and brings the queue back after a restart.
 android.permission.WAKE_LOCK

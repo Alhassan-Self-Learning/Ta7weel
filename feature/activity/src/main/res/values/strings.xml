@@ -27,6 +27,8 @@
     <string name="activity_done_smaller">Done, %1$s smaller</string>
     <string name="activity_fact_original">Original size</string>
     <string name="activity_fact_result">New size</string>
+    <string name="activity_fact_size">Size</string>
+    <string name="activity_fact_site">Site</string>
     <string name="activity_fact_folder">Folder</string>
     <string name="activity_queued">Waiting its turn</string>
     <string name="activity_waiting_connection">Waiting for a connection</string>
@@ -47,8 +49,8 @@
     <string name="activity_ask_notifications">Notifications show the progress and tell you when your files are ready.</string>
     <string name="activity_stopped">Your phone stopped Ta7weel while it was working. Your files are safe, and a few settings can prevent it.</string>
     <string name="activity_problem_connection">The connection failed several times</string>
-    <string name="activity_problem_link">The link has expired</string>
-    <string name="activity_problem_sign_in">This link needs you to sign in</string>
+    <string name="activity_problem_link">This link has expired or no longer works. Copy a new one from the app or site.</string>
+    <string name="activity_problem_sign_in">This file needs a sign-in. Save it in its own app or site, then share it with Ta7weel.</string>
     <string name="activity_problem_platform">Ta7weel does not download from this site</string>
     <string name="activity_problem_protected">This video is protected against copying</string>
     <string name="activity_problem_space">Not enough free space on the phone</string>
@@ -57,6 +59,13 @@
     <string name="activity_problem_input">The original file cannot be opened. It may have been moved or deleted.</string>
     <string name="activity_problem_save">The phone would not save the finished file</string>
     <string name="activity_problem_limit">Android\'s daily limit for background work is reached</string>
+    <string name="activity_problem_server">The site does not answer properly. Try again later.</string>
+    <string name="activity_problem_private">This link leads into a private network, so Ta7weel did not open it.</string>
+    <string name="activity_problem_insecure">The connection to this site is not secure</string>
+    <string name="activity_problem_page">This link opens a web page and not a file</string>
+    <string name="activity_problem_unsafe">This is an app or a program. Ta7weel does not download those.</string>
+    <string name="activity_problem_live">This broadcast is still running. Try again when it has ended.</string>
+    <string name="activity_restarted">The file changed on the site, so the download started again.</string>
     <string name="activity_problem_password">This PDF needs its password. Choose the file again and enter it.</string>
     <string name="activity_problem_not_allowed">The author of this PDF does not allow this</string>
     <string name="activity_problem_no_text">This PDF has no text. Its pages are only pictures, as from a scanner.</string>

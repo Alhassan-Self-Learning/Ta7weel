@@ -52,6 +52,7 @@ class ReadingOrderTest {
         for (sign in listOf("\u0644\u0627", "\uFEFB")) {
             assertEquals("سلام", ReadingOrder.ofLine("م" + ReadingOrder.ofSign(sign) + "س"))
         }
+        assertEquals("", ReadingOrder.ofSign("\u0000"))
         assertEquals("fi", ReadingOrder.ofSign("\uFB01"))
     }
 }

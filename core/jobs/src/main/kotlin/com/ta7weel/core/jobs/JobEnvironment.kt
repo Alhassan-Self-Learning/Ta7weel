@@ -7,6 +7,7 @@ import androidx.work.Configuration
 import com.ta7weel.core.files.InputFile
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
 /** The settings that change how jobs run. */
@@ -14,7 +15,9 @@ data class JobSettings(
     /** Null means the shared media folders. */
     val saveFolder: Uri? = null,
     val wifiOnly: Boolean = false,
-    val parallelDownloads: Int = 2
+    val parallelDownloads: Int = 2,
+    /** How long the link of a finished download stays in the history. Null means for ever. */
+    val keepLinksFor: Duration? = null
 )
 
 /** What the job system needs from the rest of the app. The module map keeps it from asking directly. */
@@ -72,5 +75,7 @@ data class NewJob(
      */
     val copyOf: InputFile? = null,
     /** What goes into the same result after [copyOf]. These are always copied. */
-    val joined: List<InputFile> = emptyList()
+    val joined: List<InputFile> = emptyList(),
+    /** Leaves nothing in the history or the library. */
+    val isPrivate: Boolean = false
 )

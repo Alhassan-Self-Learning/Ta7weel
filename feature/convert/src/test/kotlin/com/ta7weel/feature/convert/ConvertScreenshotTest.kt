@@ -9,8 +9,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.files.InputFile
 import com.ta7weel.core.model.ErrorCode
@@ -22,7 +20,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
-import com.ta7weel.testing.whenDrawn
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,7 +86,7 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
-        compose.onRoot().whenDrawn().captureRoboImage("src/test/screenshots/${case.fileName}_${variant.suffix}.png")
+        compose.assertLooksLike("${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }
 

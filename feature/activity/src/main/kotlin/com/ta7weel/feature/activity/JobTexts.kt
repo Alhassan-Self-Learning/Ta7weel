@@ -4,6 +4,8 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import androidx.core.net.toUri
+import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.designsystem.component.Fact
 import com.ta7weel.core.designsystem.component.JobRowStatus
@@ -13,6 +15,7 @@ import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
+import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
 
@@ -47,6 +50,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     fun job(snapshot: JobSnapshot): JobUi {
         val (job, _, outputs) = snapshot
         val before = job.inputSize
+        val isDownload = job.kind == JobKind.Download
         val after = outputs.takeIf { it.isNotEmpty() }?.sumOf { it.size }
         return JobUi(
             id = job.id,
@@ -56,14 +60,22 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             target = job.targetFormat?.label ?: text(R.string.activity_source_file),
             status = status(snapshot, after),
             facts = listOfNotNull(
-                before?.let { Fact(text(R.string.activity_fact_original), format.fileSize(it)) },
-                after?.let { Fact(text(R.string.activity_fact_result), format.fileSize(it)) },
+                siteOf(job)?.let { Fact(text(R.string.activity_fact_site), it) },
+                // Loading a file does not change it, so there is only one size.
+                before?.takeIf { !isDownload || after == null }
+                    ?.let { Fact(text(size(isDownload, R.string.activity_fact_original)), format.fileSize(it)) },
+                after?.let { Fact(text(size(isDownload, R.string.activity_fact_result)), format.fileSize(it)) },
                 outputs.firstOrNull()?.folder?.let { Fact(text(R.string.activity_fact_folder), it) }
             ),
             actions = actions(snapshot),
             note = outputs.firstNotNullOfOrNull { it.folderProblem }?.let(::folderProblem)
+                ?: text(R.string.activity_restarted).takeIf { job.restarted }
         )
     }
+
+    private fun size(isDownload: Boolean, otherwise: Int) = if (isDownload) R.string.activity_fact_size else otherwise
+
+    private fun siteOf(job: JobEntity): String? = job.sourceLink?.let { it.toUri().host }
 
     private fun status(snapshot: JobSnapshot, sizeAfter: Long?): JobRowStatus {
         val (job, progress) = snapshot
@@ -81,7 +93,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 job.errorCode?.let(::problem) ?: text(R.string.activity_paused)
             )
 
-            JobState.Done -> JobRowStatus.Done(done(job.inputSize, sizeAfter))
+            JobState.Done -> JobRowStatus.Done(done(job.inputSize.takeIf { job.kind == JobKind.Conversion }, sizeAfter))
 
             JobState.Failed -> JobRowStatus.Failed(problem(job.errorCode ?: ErrorCode.Unknown))
 
@@ -142,6 +154,12 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.TooHot -> R.string.activity_waiting_heat
             ErrorCode.TimeLimit -> R.string.activity_problem_limit
             ErrorCode.TooLarge -> R.string.activity_problem_large
+            ErrorCode.ServerProblem -> R.string.activity_problem_server
+            ErrorCode.PrivateAddress -> R.string.activity_problem_private
+            ErrorCode.InsecureLink -> R.string.activity_problem_insecure
+            ErrorCode.NotAFile -> R.string.activity_problem_page
+            ErrorCode.UnsafeFile -> R.string.activity_problem_unsafe
+            ErrorCode.LiveStream -> R.string.activity_problem_live
             ErrorCode.PasswordNeeded -> R.string.activity_problem_password
             ErrorCode.NotAllowed -> R.string.activity_problem_not_allowed
             ErrorCode.NoText -> R.string.activity_problem_no_text
@@ -179,7 +197,8 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             JobState.Done -> when {
                 snapshot.outputs.isEmpty() -> emptyList()
 
-                job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf -> listOf(
+                job.kind == JobKind.Conversion &&
+                    (job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf) -> listOf(
                     JobAction.Share,
                     JobAction.Open,
                     JobAction.ConvertAgain
@@ -188,11 +207,18 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 else -> listOf(JobAction.Share, JobAction.Open)
             }
 
-            JobState.Failed -> if (job.errorCode in hopeless) emptyList() else listOf(JobAction.Retry)
+            JobState.Failed -> if (job.errorCode in hopeless || !canRepeat(job)) {
+                emptyList()
+            } else {
+                listOf(JobAction.Retry)
+            }
 
-            JobState.Cancelled -> listOf(JobAction.Retry)
+            JobState.Cancelled -> if (canRepeat(job)) listOf(JobAction.Retry) else emptyList()
         }
     }
+
+    /** The link of a download may have been cleaned up. */
+    private fun canRepeat(job: JobEntity) = job.kind == JobKind.Conversion || job.sourceLink != null
 
     private fun text(id: Int): String = resources.getString(id)
 
@@ -208,6 +234,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.RestrictedPlatform,
             ErrorCode.ProtectedStream,
             ErrorCode.TooLarge,
+            ErrorCode.UnsafeFile,
             // A password is not kept, so only choosing the file again brings the question back.
             ErrorCode.PasswordNeeded,
             ErrorCode.NotAllowed,

@@ -20,8 +20,15 @@
     </plurals>
     <string name="intake_handoff_title">احفظه في %1$s أولًا</string>
     <string name="intake_handoff_body">لا يُنزّل تحويل من %1$s. إذا كان %1$s يسمح لك بحفظ هذه الصورة أو الفيديو، فاحفظه هناك ثم شارك الملف مع تحويل.</string>
+    <string name="intake_download_from">من %1$s</string>
+    <string name="intake_download_rights">نزّل فقط الملفات التي تملكها أو لديك إذن بحفظها.</string>
+    <string name="intake_download_http">هذا الرابط غير مشفّر. قد يرى آخرون على الشبكة نفسها الملف أو يغيّرونه أثناء نقله.</string>
+    <string name="intake_download_private">تنزيل خاص</string>
+    <string name="intake_download_private_body">يُحفظ الملف، لكن لا يتذكره النشاط ولا المكتبة.</string>
+    <string name="intake_download_start">تنزيل</string>
+    <string name="intake_download_start_anyway">تنزيل على أي حال</string>
     <string name="intake_link_title">رابط إلى %1$s</string>
-    <string name="intake_link_body">فهم تحويل الرابط ولم يفتحه. سيأتي التنزيل في إصدار لاحق.</string>
+    <string name="intake_link_body">فهم تحويل الرابط ولم يفتحه. سيأتي التنزيل من هذا الموقع في إصدار لاحق.</string>
     <plurals name="intake_unreadable_title">
         <item quantity="zero">تعذّر فتح الملفات</item>
         <item quantity="one">تعذّر فتح الملف</item>

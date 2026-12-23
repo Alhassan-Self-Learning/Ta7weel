@@ -6,15 +6,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.ta7weel.feature.activity.R as ActivityR
 import com.ta7weel.feature.convert.R as ConvertR
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
-import com.ta7weel.testing.whenDrawn
+import com.ta7weel.testing.assertScreenLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,12 +77,9 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     /** Activates it without a touch, which would leave its ripple in the picture. */
     private fun SemanticsNodeInteraction.choose() = performSemanticsAction(SemanticsActions.OnClick)
 
-    @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(name: String) {
         compose.waitForIdle()
-        val file = "${name}_${window.name.lowercase()}_${variant.suffix}.png"
-        compose.whenDrawn()
-        captureScreenRoboImage("src/test/screenshots/$file")
+        compose.assertScreenLooksLike("${name}_${window.name.lowercase()}_${variant.suffix}")
         compose.assertAccessible()
     }
 

@@ -370,7 +370,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 val watcher = ProgressWatcher(job.id, parts)
                 val watching = launch { watcher.watch() }
                 try {
-                    work.run(JobTask(job, parts.staging.folder(job.id), inputs, watcher::report))
+                    work.run(JobTask(job, parts.staging.folder(job.id), inputs, store.notesOf(job.id), watcher::report))
                 } finally {
                     watching.cancel()
                     withContext(NonCancellable) { watcher.save() }
@@ -394,18 +394,29 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             // The names of the user's files can be in a message, so the log gets only the kind of problem.
             Log.w(TAG, "Job ended with $code after ${cause.javaClass.name}")
             return when {
-                cause is RetryLater && job.attempt < MAX_RETRIES -> {
-                    val wait = cause.after ?: retryDelay(job.attempt, parts.timing, Random.nextDouble())
-                    val retryAt = parts.now() + wait.inWholeMilliseconds
-                    store.move(job.id, JobEvent.Block, code, retryAt, attempt = job.attempt + 1)
-                    null
-                }
+                cause is RetryLater -> tryAgain(job, code, cause)
 
                 // It can come back: a card that is put in again, or online storage that is offline.
                 code == ErrorCode.InputUnreadable -> store.move(job.id, JobEvent.Pause, code)
 
                 else -> store.move(job.id, JobEvent.Fail, code)
             }
+        }
+
+        private suspend fun tryAgain(job: JobEntity, code: ErrorCode, cause: RetryLater): JobEntity? {
+            val failed = if (cause.gotFurther) 0 else job.attempt
+            if (kind == JobKind.Download && parts.conditions.first().network == NetworkState.None) {
+                // It was not the other side's fault, so it does not count.
+                store.move(job.id, JobEvent.Block, ErrorCode.NoConnection, attempt = failed)
+                return null
+            }
+            if (failed >= MAX_RETRIES) {
+                return store.move(job.id, if (cause.canContinue) JobEvent.Pause else JobEvent.Fail, code)
+            }
+            val wait = cause.after ?: retryDelay(failed, parts.timing, Random.nextDouble())
+            val retryAt = parts.now() + wait.inWholeMilliseconds
+            store.move(job.id, JobEvent.Block, code, retryAt, attempt = failed + 1)
+            return null
         }
 
         /** Whatever ended the work, only a finished job keeps files, and only an unfinished one keeps its staging. */
