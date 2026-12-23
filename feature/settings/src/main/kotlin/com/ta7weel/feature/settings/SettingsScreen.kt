@@ -88,6 +88,7 @@ internal fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                QuietButton(stringResource(R.string.settings_licences), actions.onLicences)
                 lookActions.onOpenGallery?.let { QuietButton(stringResource(R.string.settings_gallery), it) }
                 lookActions.onOpenTestJobs?.let { QuietButton(stringResource(R.string.settings_test_jobs), it) }
             }

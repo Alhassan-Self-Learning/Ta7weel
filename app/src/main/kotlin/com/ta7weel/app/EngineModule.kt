@@ -10,6 +10,7 @@ import com.ta7weel.engine.api.Passwords
 import com.ta7weel.engine.document.DocumentConverter
 import com.ta7weel.engine.document.PhonePageViewer
 import com.ta7weel.engine.document.text.DocumentFonts
+import com.ta7weel.engine.ffmpeg.FfmpegConverter
 import com.ta7weel.engine.image.ImageConverter
 import com.ta7weel.engine.media.MediaConverter
 import com.ta7weel.engine.office.OfficeConverter
@@ -26,16 +27,23 @@ object EngineModule {
     /** Every engine that converts files comes into this list. Screens and jobs need no change for a new one. */
     @Provides
     @Singleton
-    fun conversionPlanner(@ApplicationContext context: Context, database: HistoryDatabase, passwords: Passwords) =
-        ConversionPlanner(
+    fun conversionPlanner(
+        @ApplicationContext context: Context,
+        database: HistoryDatabase,
+        passwords: Passwords
+    ): ConversionPlanner {
+        val ffmpeg = FfmpegConverter(context)
+        return ConversionPlanner(
             converters = listOf(
-                ImageConverter.create(context),
+                ImageConverter.create(context, openers = listOf(ffmpeg.tiff)),
                 MediaConverter(context),
                 DocumentConverter.create(context, documentFonts(context), passwords),
-                OfficeConverter(context)
+                OfficeConverter(context),
+                ffmpeg
             ),
             cache = StoredCapabilities(database.encoderCapabilities(), StoredCapabilities.versionOf(context))
         )
+    }
 
     @Provides
     @Singleton

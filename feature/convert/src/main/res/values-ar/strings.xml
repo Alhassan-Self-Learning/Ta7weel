@@ -93,7 +93,7 @@
     <string name="convert_values_only">نص فقط. تحصل على قيم الخلايا من دون المعادلات والألوان والمخططات. تصبح كل ورقة ملفًا مستقلًا، ولا تُضاف الأوراق المخفية.</string>
     <string name="convert_unsupported_title">لا يمكن تحويل %1$s بعد</string>
     <string name="convert_unsupported_body">لا يستطيع هذا الإصدار من تحويل قراءة هذا النوع من الملفات.</string>
-    <string name="convert_unsupported_media">لا يفتح تحويل هذا النوع من الفيديو أو الصوت بعد. تصل أنواع أخرى في إصدار قادم.</string>
+    <string name="convert_unsupported_media">لا يستطيع هذا الهاتف قراءة هذا النوع من الفيديو أو الصوت.</string>
     <string name="convert_unsupported_picture">لا يستطيع تحويل أو هذا الهاتف قراءة هذا النوع من الصور.</string>
     <string name="convert_save_preset">حفظ هذه الإعدادات</string>
     <string name="convert_delete_preset">حذف «%1$s»</string>
@@ -123,7 +123,6 @@
     <string name="convert_video_details_location">يبقى الموقع الجغرافي في الملف، ويُزال تاريخ التسجيل.</string>
     <string name="convert_video_details_all">يبقى الموقع الجغرافي وتاريخ التسجيل في الملف</string>
     <string name="convert_no_tags">لن يُنقل العنوان واسم الفنان وصورة الغلاف</string>
-    <string name="convert_no_mp3">لا تتوفر صيغة MP3 بعد لأن أندرويد نفسه لا يستطيع إنشاءها. تعمل صيغة M4A على كل الأجهزة تقريبًا، وتصل MP3 في إصدار قادم.</string>
     <string name="convert_estimate_copied">نحو %1$s. لا يُعاد الترميز، فتبقى الجودة كما هي.</string>
     <string name="convert_estimate_encoded">نحو %1$s. يُعاد الترميز، فتقل الجودة قليلًا.</string>
     <string name="convert_estimate_samples">نحو %1$s. ملفات WAV كبيرة ولا تفقد شيئًا.</string>
@@ -195,4 +194,13 @@
     <string name="convert_damaged_body">جزء منه ناقص أو لا يمكن قراءته. حاول الحصول على الملف مرة أخرى من مصدره.</string>
     <string name="convert_unreadable_title">لا يمكن فتح الملف</string>
     <string name="convert_unreadable_body">ربما نُقل أو حُذف. حاول اختياره مرة أخرى.</string>
+    <string name="convert_tags_kept">يبقى العنوان واسم الفنان وصورة الغلاف في الملف</string>
+    <string name="convert_tags_without_cover">يبقى العنوان واسم الفنان في الملف، ولن تُنقل صورة الغلاف.</string>
+    <string name="convert_frame_rate">عدد الصور في الثانية</string>
+    <string name="convert_picture_time">مدة عرض كل صورة</string>
+    <string name="convert_seconds">%1$s ث</string>
+    <string name="convert_one_moving">صورة متحركة واحدة</string>
+    <string name="convert_moving_large">تكبر الصور المتحركة بسرعة. قص جزءًا قصيرًا أو اختر مقاسًا أصغر.</string>
+    <string name="convert_preset_mp3">صوت بصيغة MP3</string>
+    <string name="convert_preset_gif">مقاطع قصيرة بصيغة GIF</string>
 </resources>

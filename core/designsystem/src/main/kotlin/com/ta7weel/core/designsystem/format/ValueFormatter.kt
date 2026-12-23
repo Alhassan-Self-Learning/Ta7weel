@@ -26,6 +26,10 @@ class ValueFormatter(locale: Locale) {
 
     fun count(value: Int): String = NumberFormat.getIntegerInstance(locale).format(value)
 
+    /** With one digit after the point, or none when it is zero. */
+    fun decimal(value: Double): String =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(value)
+
     /** [value] is from 0 to 100. */
     fun percent(value: Int): String = NumberFormat.getPercentInstance(locale).format(value / 100.0)
 

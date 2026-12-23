@@ -23,7 +23,10 @@ class ConversionOptionsTest {
             videoCodec = VideoCodec.Hevc,
             mute = true,
             trim = Trim(1_500, 90_000),
-            keepHdr = true
+            keepHdr = true,
+            framesPerSecond = 10,
+            moving = true,
+            pictureMs = 2_000
         )
         assertEquals(all, ConversionOptions.fromJson(all.toJson()))
         assertEquals(ConversionOptions(), ConversionOptions.fromJson(ConversionOptions().toJson()))

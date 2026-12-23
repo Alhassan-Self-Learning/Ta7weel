@@ -58,7 +58,7 @@ data class TestJobs(
 }
 
 /**
- * Starts jobs that only count, one real conversion, and downloads from a server of the tests.
+ * Starts jobs that only count, real conversions, and downloads from a server of the tests.
  *
  * The failure drills (job_drills.py and download_drills.py in .github/scripts) start it with the values already
  * filled in. Only adb and the app itself can open it, because the manifest asks callers for a permission that other
@@ -112,21 +112,29 @@ class TestJobsActivity : ComponentActivity() {
     private fun start(jobs: TestJobs) = submit(jobs.jobs())
 
     /**
-     * A real conversion that takes a while, of a video that the drill has put into the private folder of the app. The
+     * Real conversions that take a while, of a video that the drill has put into the private folder of the app. The
      * app refuses to read from there, as it must, so the video goes to the downloads first.
      */
-    private fun convert(video: String) = submit(
-        listOf(
-            NewJob(
-                kind = JobKind.Conversion,
-                inputName = "${intent.getStringExtra(NAME)}.mp4",
-                inputUri = createInput("drill-input-$video", File(filesDir, video).readBytes()),
-                sourceFormat = FileFormat.Mp4,
-                targetFormat = FileFormat.Mp4,
-                options = ConversionOptions(shortestSide = 480).toJson()
-            )
+    private fun convert(video: String) {
+        val input = createInput("drill-input-$video", File(filesDir, video).readBytes())
+        val target = FileFormat.valueOf(intent.getStringExtra(TARGET) ?: FileFormat.Mp4.name)
+        val options = when (target) {
+            FileFormat.Mp4 -> ConversionOptions(shortestSide = 480)
+            else -> ConversionOptions(longestSide = 720, framesPerSecond = 25)
+        }
+        submit(
+            List(intent.getIntExtra(COUNT, 1)) { number ->
+                NewJob(
+                    kind = JobKind.Conversion,
+                    inputName = intent.getStringExtra(NAME) + "-$number".takeIf { number > 0 }.orEmpty() + ".mp4",
+                    inputUri = input,
+                    sourceFormat = FileFormat.Mp4,
+                    targetFormat = target,
+                    options = options.toJson()
+                )
+            }
         )
-    )
+    }
 
     /** A real download, from a server that has only a private address. See [TestServer]. */
     private fun download(link: String) {
@@ -165,6 +173,7 @@ class TestJobsActivity : ComponentActivity() {
         const val INPUT = "input"
         const val NAME = "name"
         const val VIDEO = "video"
+        const val TARGET = "target"
         const val LINK = "link"
         const val SERVER = "server"
     }

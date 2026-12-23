@@ -2,6 +2,7 @@ package com.ta7weel.feature.settings
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.model.FolderProblem
@@ -28,7 +29,14 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
         FolderLost("settings_folder_lost", {
             Screen(sample.copy(folder = ChosenFolder(null, FolderProblem.AccessLost)))
         }),
-        FolderRefused("settings_folder_refused", { Screen(sample.copy(refused = FolderProblem.ReadOnly)) })
+        FolderRefused("settings_folder_refused", { Screen(sample.copy(refused = FolderProblem.ReadOnly)) }),
+        AllLicences("settings_licences", {
+            LicencesScreen(licences().libraries(), onBack = {}, onOpen = {}, onSource = {})
+        }),
+        OneLicence("settings_licence", {
+            val ffmpeg = licences().libraries().first()
+            LicenceTextScreen(ffmpeg.name, licences().paragraphs(ffmpeg.texts), onBack = {})
+        })
     }
 
     @get:Rule(order = 0)
@@ -50,6 +58,9 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
         fun parameters() = Case.entries.flatMap { case -> ScreenVariant.entries.map { arrayOf(case, it) } }
     }
 }
+
+@Composable
+private fun licences() = Licences(LocalContext.current.assets)
 
 private val sample = SettingsUiState(
     downloads = DownloadSettings(wifiOnly = true, parallel = 2, LinkHistory.ThirtyDays),

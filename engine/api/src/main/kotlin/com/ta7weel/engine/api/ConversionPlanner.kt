@@ -25,9 +25,12 @@ sealed interface Offer {
     data object NothingInCommon : Offer
 }
 
-/** True when files of this kind go into one [target] together, such as photos into a PDF. */
-fun FileFormat.joins(target: FileFormat): Boolean =
-    target == FileFormat.Pdf && (this == FileFormat.Pdf || kind == MediaKind.Image)
+/** True when files of this kind can go into one [target] together, such as photos into a PDF. */
+fun FileFormat.joins(target: FileFormat): Boolean = when (target) {
+    FileFormat.Pdf -> this == FileFormat.Pdf || kind == MediaKind.Image
+    FileFormat.Gif, FileFormat.WebP -> kind == MediaKind.Image
+    else -> false
+}
 
 /** Knows the engines, and picks one for each conversion. Create one for the whole app. */
 class ConversionPlanner(converters: Collection<Converter>, private val cache: CapabilityCache) {
@@ -57,24 +60,49 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
         }
     }
 
-    /** The engine with the cheapest route, or null when this phone cannot do it. */
-    suspend fun converterFor(source: FileFormat, target: FileFormat): Converter? = capabilities()
+    /** The best one first: for a song the one that keeps its title, and for the rest the one with the cheapest route. */
+    private suspend fun ways(source: FileFormat, target: FileFormat): List<Capability> = capabilities()
         .filter { it.target == target && source in it.sources }
-        .minByOrNull { it.route }
-        ?.let { converters[it.engine] }
+        .sortedWith(
+            compareByDescending<Capability> { if (source.kind == MediaKind.Audio) it.kept else Kept.Nothing }
+                .thenBy { it.route }
+        )
 
-    /** What a video can be stored as in [target], on this phone. */
-    suspend fun videoCodecs(target: FileFormat): List<VideoCodec> =
-        capabilities().filter { it.target == target }.flatMap { it.videoCodecs }.distinct().sorted()
+    /**
+     * The engines that can do it, the best one first. Another one is worth a try when the first finds something in the
+     * file that it does not know. [joined] when several files become one.
+     */
+    suspend fun convertersFor(source: FileFormat, target: FileFormat, joined: Boolean = false): List<Converter> =
+        ways(source, target).mapNotNull { converters[it.engine] }.filter { !joined || it.joins(target) }
+
+    /** What sounds in all of [sources] still know about themselves in [target]. */
+    suspend fun kept(sources: Collection<FileFormat>, target: FileFormat): Kept =
+        sources.minOfOrNull { ways(it, target).firstOrNull()?.kept ?: Kept.Nothing } ?: Kept.Nothing
+
+    /** The first of [convertersFor], or null when this phone cannot do it. */
+    suspend fun converterFor(source: FileFormat, target: FileFormat): Converter? =
+        convertersFor(source, target).firstOrNull()
+
+    /** What a video in one of [sources] can be stored as in [target], on this phone. */
+    suspend fun videoCodecs(sources: Collection<FileFormat>, target: FileFormat): List<VideoCodec> = sources
+        .map { source ->
+            ways(source, target).flatMap { it.videoCodecs }.toSet()
+        }
+        .reduceOrNull { common, more -> common intersect more }.orEmpty().sorted()
 
     /** Null when nobody can tell before it is done. */
     suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate? =
-        converterFor(input.format, target)?.estimate(input, target, options)
+        convertersFor(input.format, target).firstNotNullOfOrNull { it.estimate(input, target, options) }
 
-    /** Null when no engine can look into the file. */
-    suspend fun probe(input: InputRef): MediaInfo? = capabilities()
-        .filter { input.format in it.sources }
-        .map { it.engine }
-        .distinct()
-        .firstNotNullOfOrNull { converters[it]?.probe(input) }
+    /** Null when no engine can look into the file. A video without a picture is worth a look by another engine. */
+    suspend fun probe(input: InputRef): MediaInfo? {
+        val engines = capabilities().filter { input.format in it.sources }.sortedBy { it.route }.map { it.engine }
+        var first: MediaInfo? = null
+        for (engine in engines.distinct()) {
+            val info = converters[engine]?.probe(input) ?: continue
+            if (input.format.kind != MediaKind.Video || info.hasPicture) return info
+            if (first == null) first = info
+        }
+        return first
+    }
 }

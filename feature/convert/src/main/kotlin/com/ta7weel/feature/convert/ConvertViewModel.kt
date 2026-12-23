@@ -75,17 +75,15 @@ internal class ConvertViewModel @Inject constructor(
             val sources = files.mapNotNull { it.format }.distinct()
             val isMedia = sources.any { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }
             val infos = if (isMedia) lookInto(files) else emptyList()
-            val choices = choicesFor(files, sources, presetId, infos.singleOrNull()?.takeIf { files.size == 1 })
+            val moves = !isMedia && anyMoves(files)
+            val media = infos.singleOrNull()?.takeIf { files.size == 1 }
+            val choices = choicesFor(files, sources, presetId, media, moves)
             offered.value = choices
             if (choices !is Choices.Ready) return@launch
             if (choices.document != null) launch { openAll(files) }
-            when {
-                isMedia -> {
-                    changeReady { it.copy(hdr = infos.any(MediaInfo::hdr)) }
-                    estimate()
-                }
-
-                anyMoves(files) -> changeReady { it.copy(moving = true) }
+            if (isMedia) {
+                changeReady { it.copy(hdr = infos.any(MediaInfo::hdr)) }
+                estimate()
             }
         }
     }
@@ -101,7 +99,7 @@ internal class ConvertViewModel @Inject constructor(
         val ready = offered.value as? Choices.Ready ?: return
         if (ready.sources.first().kind !in setOf(MediaKind.Video, MediaKind.Audio)) return
         estimating = viewModelScope.launch {
-            val (target, options) = ready.selection.relevant()
+            val (target, options) = ready.relevant()
             val each = files.map { file ->
                 file.format?.let { planner.estimate(InputRef(file.uri, it), target, options) }
             }
@@ -151,7 +149,8 @@ internal class ConvertViewModel @Inject constructor(
         files: List<InputFile>,
         sources: List<FileFormat>,
         presetId: String?,
-        media: MediaInfo?
+        media: MediaInfo?,
+        moves: Boolean
     ): Choices {
         val kind = kindOf(sources)
         val join = sources.all { it.joins(FileFormat.Pdf) }
@@ -163,21 +162,34 @@ internal class ConvertViewModel @Inject constructor(
 
             is Offer.Targets -> {
                 val targets = offer.formats.filter {
-                    (kind != null || it == FileFormat.Pdf) && (media == null || media.canBecome(it))
-                }.sortedBy { order.indexOf(it) }
+                    (kind != null || it == FileFormat.Pdf) && (media == null || media.canBecome(it)) &&
+                        (kind != MediaKind.Image || makesSense(it, files.size, moves))
+                }.sortedBy { (if (kind == MediaKind.Image) order else mediaOrder).indexOf(it) }
                 if (targets.isEmpty()) return if (kind == null) Choices.Mixed else Choices.Unsupported(sources)
                 val preset = presetId?.let { presets.find(it) }?.takeIf { it.selection.target in targets }
                 val selection =
-                    preset?.selection ?: startWith(targets, sources, kind?.let { presets.lastChoice(it) }, files.size)
+                    preset?.selection
+                        // A GIF that moves is mostly wanted as a video. As a picture it would stop moving.
+                        ?: startWith(
+                            if (moves) targets.sortedByDescending { it == FileFormat.Mp4 } else targets,
+                            sources,
+                            kind?.takeIf { !moves }?.let { presets.lastChoice(it) },
+                            files.size
+                        )
                 val document = DocumentState(files.map { SourceFile(it.name, checkNotNull(it.format)) })
                 Choices.Ready(
                     targets,
                     selection,
                     sources,
                     preset,
+                    moving = moves,
                     media = media,
-                    videoCodecs = planner.videoCodecs(FileFormat.Mp4),
-                    document = document.takeIf { join && FileFormat.Pdf in targets && files.all { it.format != null } }
+                    videoCodecs = planner.videoCodecs(sources, FileFormat.Mp4),
+                    document = document.takeIf { join && FileFormat.Pdf in targets && files.all { it.format != null } },
+                    files = files.size,
+                    canMove = kind == MediaKind.Image && files.size > 1 &&
+                        sources.all { planner.convertersFor(it, FileFormat.Gif, joined = true).isNotEmpty() },
+                    kept = targets.associateWith { planner.kept(sources, it) }
                 )
             }
         }
@@ -187,6 +199,13 @@ internal class ConvertViewModel @Inject constructor(
     private fun MediaInfo.canBecome(target: FileFormat) = when (target.kind) {
         MediaKind.Audio -> hasSound
         MediaKind.Video -> hasPicture
+        else -> true
+    }
+
+    /** One photo alone cannot become a GIF, and only a picture that moves can become a video. */
+    private fun makesSense(target: FileFormat, files: Int, moves: Boolean) = when (target) {
+        FileFormat.Gif -> files > 1
+        FileFormat.Mp4 -> moves
         else -> true
     }
 
@@ -254,6 +273,7 @@ internal class ConvertViewModel @Inject constructor(
 
     internal fun newJobs(ready: Choices.Ready, files: List<InputFile>, joinedName: (String) -> String): List<NewJob> {
         val document = ready.document
+        if (ready.joinsMoving) return listOf(newJob(ready, files, files.indices.toList(), null, files.first().name))
         // A damaged file was named on the screen, and the others go on without it.
         val used = files.indices.filter { document?.files?.get(it)?.state !is FileState.Failed }
         if (document != null && ready.joinsAll && used.size > 1) {
@@ -279,7 +299,7 @@ internal class ConvertViewModel @Inject constructor(
         picks: List<PagePick>?,
         name: String
     ): NewJob {
-        val selection = ready.selection.relevant()
+        val selection = ready.relevant()
         val keys = places.map { open?.passwordKeys?.getOrNull(it) }.takeIf { all -> all.any { it != null } }.orEmpty()
         val options = selection.options.run { copy(document = document.copy(pages = picks, passwordKeys = keys)) }
         return NewJob(
@@ -321,9 +341,23 @@ internal class ConvertViewModel @Inject constructor(
             FileFormat.Png,
             FileFormat.Heic,
             FileFormat.Avif,
+            FileFormat.Gif,
             FileFormat.Mp4,
+            FileFormat.Txt,
+            FileFormat.Pdf
+        )
+
+        /** For videos and sounds. */
+        val mediaOrder = listOf(
+            FileFormat.Mp4,
+            FileFormat.Mp3,
             FileFormat.M4a,
+            FileFormat.Gif,
+            FileFormat.WebP,
             FileFormat.Wav,
+            FileFormat.Flac,
+            FileFormat.Opus,
+            FileFormat.Ogg,
             FileFormat.Txt,
             FileFormat.Html,
             FileFormat.Csv,

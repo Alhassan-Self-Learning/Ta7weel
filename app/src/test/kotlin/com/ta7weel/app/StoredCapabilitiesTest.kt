@@ -5,6 +5,7 @@ import com.ta7weel.core.database.EncoderCapabilityEntity
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.Capability
 import com.ta7weel.engine.api.EngineId
+import com.ta7weel.engine.api.Kept
 import com.ta7weel.engine.api.Route
 import com.ta7weel.engine.api.VideoCodec
 import kotlinx.coroutines.test.runTest
@@ -31,7 +32,7 @@ class StoredCapabilitiesTest {
     private val photos = setOf(FileFormat.Heic, FileFormat.Jpeg)
     private val found = setOf(
         Capability(EngineId.Image, FileFormat.Jpeg, photos),
-        Capability(EngineId.Image, FileFormat.WebP, photos, Route.OwnCodec),
+        Capability(EngineId.Image, FileFormat.WebP, photos, Route.OwnCodec, kept = Kept.Title),
         Capability(EngineId.Media, FileFormat.Mp4, setOf(FileFormat.Mkv), videoCodecs = setOf(VideoCodec.Hevc))
     )
 

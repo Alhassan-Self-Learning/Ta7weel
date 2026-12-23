@@ -60,6 +60,34 @@ def ffmpeg(*arguments: str) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *arguments], check=True)
 
 
+def older_formats(folder: pathlib.Path, plain: list[str]) -> None:
+    """What only the FFmpeg of the app reads, and sounds with a title and a cover."""
+    small, stereo = video(folder, 320, 240), sound(folder, 44_100)
+    group = ["-g", str(RATE)]
+    ffmpeg(*small, *stereo, "-c:v", "mpeg4", "-tag:v", "XVID", "-q:v", "4", *group, "-c:a", "libmp3lame",
+           "-b:a", "96k", *plain, str(OUT / "old.avi"))
+    ffmpeg(*small, *stereo, "-c:v", "flv1", "-q:v", "4", *group, "-c:a", "libmp3lame", "-b:a", "96k", *plain,
+           str(OUT / "old.flv"))
+    ffmpeg(*small, *stereo, "-c:v", "wmv2", "-q:v", "4", *group, "-c:a", "wmav2", "-b:a", "96k", *plain,
+           str(OUT / "old.wmv"))
+    # Stored with 240 x 240 pixels that are wider than high, and in two halves, like the video of a DVD.
+    ffmpeg(*small, *stereo, "-vf", "scale=240:240,setsar=4/3,tinterlace=interleave_top,fps=30", "-c:v", "mpeg2video",
+           "-flags:v", "+ildct+ilme+bitexact", "-q:v", "4", "-g", "15", "-c:a", "mp2", "-b:a", "128k", *plain[:2],
+           "-map_metadata", "-1", str(OUT / "old.mpg"))
+    ffmpeg("-i", str(OUT / "clip.mkv"), "-c", "copy", *plain, "-muxdelay", "0", str(OUT / "camera.ts"))
+
+    tags = ["-metadata", "title=\u0631\u0633\u0627\u0644\u0629 \"one\"", "-metadata", "artist=Ta7weel's sample"]
+    cover = folder / "cover.png"
+    ffmpeg(*small, "-frames:v", "1", "-vf", "scale=64:64", *plain, str(cover))
+    with_cover = [*stereo, "-i", str(cover), "-map", "0:a", "-map", "1:v", "-c:v", "mjpeg", "-disposition:v",
+                  "attached_pic", *plain, *tags, "-metadata", "album=Samples", "-metadata", "track=3/9"]
+    ffmpeg(*with_cover, "-c:a", "aac", "-b:a", "96k", "-f", "ipod", str(OUT / "song.m4a"))
+    ffmpeg(*stereo, "-c:a", "wmav2", "-b:a", "96k", *plain, *tags, str(OUT / "sound.wma"))
+    # One voice with the settings of WhatsApp.
+    ffmpeg(*sound(folder, 16_000, 1), "-c:a", "libopus", "-b:a", "24k", "-application", "voip", *plain, *tags,
+           str(OUT / "voice-note.opus"))
+
+
 def main() -> None:
     # A frame that can be shown without the ones before it, every second.
     keyframes = ["-g", str(RATE), "-keyint_min", str(RATE), "-sc_threshold", "0"]
@@ -147,6 +175,7 @@ def main() -> None:
         ffmpeg(*sound(folder, 8_000, 1), "-c:a", "pcm_s16le", *plain, str(OUT / "sound.wav"))
         ffmpeg(*sound(folder, 96_000, 1), "-c:a", "flac", *plain, str(OUT / "sound.flac"))
         ffmpeg(*sound(folder, 44_100, 6), "-c:a", "flac", *plain, str(OUT / "surround.flac"))
+        older_formats(folder, plain)
 
     # Nothing here can write AMR. These frames say that there is nothing to hear, for three seconds.
     (OUT / "sound.amr").write_bytes(b"#!AMR\n" + b"\x7c" * (SECONDS * 50))

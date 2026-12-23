@@ -23,6 +23,8 @@ composeBom = "2026.12.00"
 coroutines = "1.11.0"
 datastore = "1.3.0"
 exifinterface = "1.4.2"
+# Built by .github/workflows/ffmpeg.yml from the sources in ffmpeg/versions.env.
+ffmpeg = "9.0.3-4"
 hilt = "2.61"
 jsoup = "1.24.1"
 junit = "4.13.2"
@@ -88,6 +90,7 @@ androidx-media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls
 androidx-media3-inspector = { module = "androidx.media3:media3-inspector", version.ref = "media3" }
 androidx-media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+ffmpeg = { module = "com.ta7weel:ffmpeg", version.ref = "ffmpeg" }
 pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
 
 # Network

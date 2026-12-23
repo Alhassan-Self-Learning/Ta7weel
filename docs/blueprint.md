@@ -34,7 +34,7 @@ Work can start on the recommended defaults. Each choice can change until the sta
 | Question | Recommended default | Needed by |
 | --- | --- | --- |
 | Where will the app be released? | Test privately first, then Google Play and a signed APK from the same policy-safe code | Stage 14 |
-| Will the source code be public? | Keep it private for now, and choose a licence before the first public release | Stage 7 |
+| Will the source code be public? | Decided on 2026-12-23: public, under the GPL 3.0 | Stage 7 |
 | Is high-fidelity Office to PDF worth a larger download? | Decide on the results of the Stage 12 trial | Stage 12 |
 | Which phones will you test on? | At least one Samsung or Xiaomi phone, because their battery managers stop background work | Stage 3 |
 

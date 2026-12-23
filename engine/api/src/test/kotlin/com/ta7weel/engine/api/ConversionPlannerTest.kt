@@ -98,11 +98,67 @@ class ConversionPlannerTest {
         assertNull(planner.converterFor(FileFormat.Heic, FileFormat.Avif))
         assertEquals(MediaInfo(4, 3), planner.probe(InputRef(Uri.EMPTY, FileFormat.Gif)))
         assertNull(planner.probe(InputRef(Uri.EMPTY, FileFormat.Pdf)))
-        assertEquals(listOf(VideoCodec.H264, VideoCodec.Hevc), planner.videoCodecs(FileFormat.Mp4))
-        assertEquals(emptyList<VideoCodec>(), planner.videoCodecs(FileFormat.Jpeg))
+        assertEquals(
+            listOf(VideoCodec.H264, VideoCodec.Hevc),
+            planner.videoCodecs(listOf(FileFormat.Gif), FileFormat.Mp4)
+        )
+        assertEquals(emptyList<VideoCodec>(), planner.videoCodecs(photos, FileFormat.Jpeg))
+        assertEquals("A HEIC photo is no video", emptyList<VideoCodec>(), planner.videoCodecs(photos, FileFormat.Mp4))
         val gif = InputRef(Uri.EMPTY, FileFormat.Gif)
         val options = ConversionOptions(maxBytes = 20_000)
         assertEquals(Estimate(20_000, losesQuality = true), planner.estimate(gif, FileFormat.Jpeg, options))
         assertNull("Nothing makes it", planner.estimate(gif, FileFormat.Avif, options))
+    }
+
+    private class Engine(
+        override val id: EngineId,
+        private val route: Route,
+        private val kept: Kept,
+        private val info: MediaInfo?,
+        private val videoCodecs: Set<VideoCodec>
+    ) : Converter {
+        override suspend fun capabilities() = setOf(
+            Capability(id, FileFormat.M4a, setOf(FileFormat.Mp3, FileFormat.Mp4), route, kept = kept),
+            Capability(id, FileFormat.Mp4, setOf(FileFormat.Mp4), route, videoCodecs)
+        )
+
+        override suspend fun probe(input: InputRef) = info
+        override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
+    }
+
+    private val phone = Engine(
+        EngineId.Media,
+        Route.PhoneCodec,
+        Kept.Nothing,
+        MediaInfo(0, 0, hasSound = true),
+        setOf(VideoCodec.H264, VideoCodec.Hevc)
+    )
+    private val own =
+        Engine(EngineId.Ffmpeg, Route.OwnCodec, Kept.TitleAndCover, MediaInfo(640, 480), setOf(VideoCodec.H264))
+
+    @Test
+    fun `a song goes to the engine that keeps its title, and a video to the cheapest`() = runTest {
+        val planner = ConversionPlanner(
+            listOf(phone, own),
+            object : CapabilityCache {
+                override suspend fun load() = null
+                override suspend fun save(capabilities: Set<Capability>) = Unit
+            }
+        )
+        assertEquals(listOf(own, phone), planner.convertersFor(FileFormat.Mp3, FileFormat.M4a))
+        assertEquals(listOf(phone, own), planner.convertersFor(FileFormat.Mp4, FileFormat.M4a))
+        val joining = planner.convertersFor(FileFormat.Mp4, FileFormat.Mp4, joined = true)
+        assertEquals("None of them joins", emptyList<Converter>(), joining)
+        assertEquals(Kept.TitleAndCover, planner.kept(listOf(FileFormat.Mp3), FileFormat.M4a))
+        assertEquals(Kept.Nothing, planner.kept(listOf(FileFormat.Mp3, FileFormat.Mp4), FileFormat.M4a))
+        assertEquals(
+            listOf(VideoCodec.H264, VideoCodec.Hevc),
+            planner.videoCodecs(listOf(FileFormat.Mp4), FileFormat.Mp4)
+        )
+        assertEquals(
+            "The phone sees no picture, the other engine does",
+            MediaInfo(640, 480),
+            planner.probe(InputRef(Uri.EMPTY, FileFormat.Mp4))
+        )
     }
 }
