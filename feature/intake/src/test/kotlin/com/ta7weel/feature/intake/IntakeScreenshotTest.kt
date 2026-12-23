@@ -10,6 +10,7 @@ import com.ta7weel.source.api.Platform
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +43,9 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
         compose.setContent {
             Ta7weelTheme { Surface { IntakeSheet(case.state, onClose = {}) { _, _ -> error("No files here") } } }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/intake_${case.fileName}_${variant.suffix}.png")
+        compose.onRoot().whenDrawn().captureRoboImage(
+            "src/test/screenshots/intake_${case.fileName}_${variant.suffix}.png"
+        )
         compose.assertAccessible()
     }
 

@@ -22,6 +22,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,7 +88,7 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
-        compose.onRoot().captureRoboImage("src/test/screenshots/${case.fileName}_${variant.suffix}.png")
+        compose.onRoot().whenDrawn().captureRoboImage("src/test/screenshots/${case.fileName}_${variant.suffix}.png")
         compose.assertAccessible()
     }
 

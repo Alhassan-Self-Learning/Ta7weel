@@ -21,6 +21,7 @@ import com.ta7weel.testing.NoNetworkRule
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -185,6 +186,7 @@ class ShareSheetScreenshotTest(private val variant: ScreenVariant) {
             scenario.onActivity { ready = it.getString(ConvertR.string.convert_to) }
             compose.awaitText(ready)
             compose.waitForIdle()
+            compose.whenDrawn()
             captureScreenRoboImage("src/test/screenshots/share_phone_${variant.suffix}.png")
             compose.assertAccessible()
         }

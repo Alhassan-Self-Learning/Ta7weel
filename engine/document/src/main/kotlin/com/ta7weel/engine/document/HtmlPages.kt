@@ -88,7 +88,8 @@ internal class HtmlPages(
                 withContext(Dispatchers.IO) {
                     ParcelFileDescriptor.open(
                         output,
-                        ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_TRUNCATE
+                        ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or
+                            ParcelFileDescriptor.MODE_TRUNCATE
                     )
                 }.use { adapter.write(it) }
             } finally {

@@ -15,6 +15,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +38,7 @@ class ComponentTest(private val specimen: Specimen, private val variant: ScreenV
                 Surface { Box(Modifier.padding(16.dp)) { specimen.content() } }
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/${specimen.name}_${variant.suffix}.png")
+        compose.onRoot().whenDrawn().captureRoboImage("src/test/screenshots/${specimen.name}_${variant.suffix}.png")
         compose.assertAccessible()
     }
 

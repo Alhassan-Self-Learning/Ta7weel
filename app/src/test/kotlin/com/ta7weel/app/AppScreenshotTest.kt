@@ -14,6 +14,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +83,7 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     private fun capture(name: String) {
         compose.waitForIdle()
         val file = "${name}_${window.name.lowercase()}_${variant.suffix}.png"
+        compose.whenDrawn()
         captureScreenRoboImage("src/test/screenshots/$file")
         compose.assertAccessible()
     }

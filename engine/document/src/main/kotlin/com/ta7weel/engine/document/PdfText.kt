@@ -4,6 +4,7 @@ import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.engine.api.PagePick
 import com.ta7weel.engine.document.PdfFiles.Companion.mayCopy
+import com.ta7weel.engine.document.text.ReadingOrder
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
@@ -52,6 +53,7 @@ internal class PdfText(private val files: PdfFiles, private val checkStop: () ->
  */
 private class LevelText : PDFTextStripper() {
     private val directions = mutableMapOf<Int, Int>()
+    private val line = StringBuilder()
 
     init {
         lineSeparator = "\n"
@@ -61,12 +63,46 @@ private class LevelText : PDFTextStripper() {
         startPage = page + 1
         endPage = page + 1
         directions.clear()
+        line.clear()
         document.getPage(page).rotation = 0
         val text = getText(document)
         val usual = directions.maxByOrNull { it.value }?.key ?: 0
         if (usual == 0) return text
         document.getPage(page).rotation = usual
         return getText(document)
+    }
+
+    override fun writeString(text: String, textPositions: List<TextPosition>) {
+        textPositions.forEach { line.append(ReadingOrder.ofSign(it.unicode)) }
+    }
+
+    override fun writeWordSeparator() {
+        line.append(wordSeparator)
+    }
+
+    private fun endLine() {
+        if (line.isNotEmpty()) writeString(ReadingOrder.ofLine(line.toString()))
+        line.clear()
+    }
+
+    override fun writeLineSeparator() {
+        endLine()
+        super.writeLineSeparator()
+    }
+
+    override fun writeParagraphStart() {
+        endLine()
+        super.writeParagraphStart()
+    }
+
+    override fun writeParagraphEnd() {
+        endLine()
+        super.writeParagraphEnd()
+    }
+
+    override fun writePageEnd() {
+        endLine()
+        super.writePageEnd()
     }
 
     override fun processTextPosition(text: TextPosition) {

@@ -12,6 +12,7 @@ import com.ta7weel.core.model.JobKind
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.whenDrawn
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -33,7 +34,7 @@ class TestJobsScreenTest(private val variant: ScreenVariant) {
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { TestJobsScreen(onBack = {}, onStart = {}) } }
-        compose.onRoot().captureRoboImage("src/test/screenshots/test_jobs_${variant.suffix}.png")
+        compose.onRoot().whenDrawn().captureRoboImage("src/test/screenshots/test_jobs_${variant.suffix}.png")
         compose.assertAccessible()
     }
 

@@ -35,6 +35,8 @@
 
 **Large files.** A long text is written in parts of 100 pages and joined at the end, because Android keeps a new PDF in memory until it is closed. A page becomes at most 32 megapixels.
 
+**The order of extracted text.** A PDF stores where letters are and not what is read first. PdfBox orders each word alone, which mixed up lines with Arabic and English and turned around signs that stand for two letters, such as lam-alef. `ReadingOrder` orders the whole line. A number between an Arabic and an English word can belong to either, because both look the same on the page.
+
 **A scanned PDF** ends with "no text" instead of an empty file. Reading the letters in a picture is not in the plan.
 
 **Photos to PDF.** Several photos become one PDF, with A4 pages and narrow margins. The chosen quality sets their resolution on the page, 300 dots per inch at most. Every photo is encoded anew, so location, date and camera are never kept.
