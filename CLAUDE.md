@@ -34,7 +34,10 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/files/src/androidTest/`: emulator tests for saving files. Robolectric has no media provider, so changes to `Publisher` are only proven there.
 - `core/jobs/`: `JobTransitions.kt` is the table of allowed state changes. `background/AndroidHosts.kt` picks what runs a queue. An engine plugs in as a `JobWork`.
 - `.github/scripts/job_drills.py`: the six failure drills with the real app. CI runs them on each emulator after the emulator tests.
-- `source/api/src/main/assets/platforms.json`: which sites get the hand-off, which are open platforms. `LinkClassifier` reads it, offline.
+- `source/api/src/main/assets/platforms.json`: which sites get the hand-off and with which steps, which are open platforms. `LinkClassifier` reads it, offline. Writing `off` as the route of an open platform switches it off.
+- `source/open/`: one resolver for each open platform. `OpenPlatforms.kt` lists them, and `OpenWeb.kt` asks the documented interfaces. Its tests read answers written after the documentation and one real one of each platform, see `src/test/resources/answers/README.md`.
+- `docs/handoff-apps.md`: how each official app shares media, and when that was checked. Change it together with the steps.
+- `.github/workflows/platforms.yml`: weekly check of the resolvers against the real platforms (`LivePlatformsTest`). It keeps one issue.
 - `app/.../ShareActivity.kt`: the sheet over other apps. A type it accepts goes in the manifest twice (share, open) and in `usableTypes` in `:feature:intake`. `ShareMenuTest` checks them.
 - `engine/api/`: what an engine promises (`Converter`), and `ConversionPlanner`, which knows what this phone can do.
 - `engine/image/`: `TiledWriter.kt` writes HEIC and AVIF itself, `PictureMemory.kt` shares out memory. Neither format can be written outside an emulator or phone, so changes are only proven in `PictureFormatsTest`.

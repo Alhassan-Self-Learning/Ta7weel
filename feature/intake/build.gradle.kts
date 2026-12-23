@@ -7,6 +7,7 @@ dependencies {
     api(project(":core:jobs"))
     api(project(":source:api"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:network"))
     implementation(project(":engine:api"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)

@@ -21,19 +21,18 @@ import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.component.LoadingState
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
-import com.ta7weel.source.api.Link
 
 /**
  * The inside of the sheet that opens for everything the user hands to Ta7weel, from the share menu as well as
  * from the app itself. [convert] shows the choices for files, with a note about files that are left out, and
- * [download] the ones for a link to a file.
+ * [download] the ones for a link that may be downloaded.
  */
 @Composable
 fun IntakeSheet(
     state: IntakeState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    download: @Composable (Link) -> Unit,
+    download: @Composable (IntakeState.Download) -> Unit,
     convert: @Composable (IntakeState.Files, note: String?) -> Unit
 ) {
     Box(modifier) {
@@ -44,22 +43,14 @@ fun IntakeSheet(
 
             is IntakeState.Files -> convert(state, leftOutNote(state.leftOut))
 
-            is IntakeState.HandOff -> {
-                val name = state.platform.name(language())
-                Message(
-                    stringResource(R.string.intake_handoff_title, name),
-                    stringResource(R.string.intake_handoff_body, name),
-                    onClose
-                )
-            }
+            is IntakeState.HandOff -> HandOffSheet(state.platform, state.link, onClose)
 
-            is IntakeState.Download -> if (state.platform == null) {
-                download(state.link)
-            } else {
-                // Stage 10 brings the way to ask these platforms.
+            is IntakeState.Download -> download(state)
+
+            is IntakeState.SwitchedOff -> state.platform.name(language()).let {
                 Message(
-                    stringResource(R.string.intake_link_title, state.platform.name(language())),
-                    stringResource(R.string.intake_link_body),
+                    stringResource(R.string.intake_off_title, it),
+                    stringResource(R.string.intake_off_body, it),
                     onClose
                 )
             }
@@ -69,8 +60,9 @@ fun IntakeSheet(
     }
 }
 
+/** The one on screen, as [com.ta7weel.source.api.Platform] wants it. */
 @Composable
-private fun language() = LocalConfiguration.current.locales[0].language
+internal fun language() = LocalConfiguration.current.locales[0].language
 
 @Composable
 private fun leftOutNote(count: Int): String? = if (count == 0) {
@@ -81,11 +73,18 @@ private fun leftOutNote(count: Int): String? = if (count == 0) {
 
 @Composable
 private fun Reading(files: Int?) {
-    val title = if (files == null) {
-        stringResource(R.string.intake_reading_link)
-    } else {
-        pluralStringResource(R.plurals.intake_reading_files, files, rememberValueFormatter().count(files))
-    }
+    Waiting(
+        if (files == null) {
+            stringResource(R.string.intake_reading_link)
+        } else {
+            pluralStringResource(R.plurals.intake_reading_files, files, rememberValueFormatter().count(files))
+        }
+    )
+}
+
+/** Something that takes a moment. */
+@Composable
+internal fun Waiting(title: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl)

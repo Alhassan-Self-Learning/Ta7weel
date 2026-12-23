@@ -1,0 +1,72 @@
+{
+  "id": "116839714185151652",
+  "created_at": "2026-06-30T15:15:52.875Z",
+  "in_reply_to_id": null,
+  "in_reply_to_account_id": null,
+  "sensitive": false,
+  "spoiler_text": "",
+  "visibility": "public",
+  "language": "en",
+  "uri": "https://mastodon.social/users/Mastodon/statuses/116839714185151652",
+  "url": "https://mastodon.social/@Mastodon/116839714185151652",
+  "replies_count": 5,
+  "reblogs_count": 104,
+  "favourites_count": 149,
+  "quotes_count": 2,
+  "edited_at": null,
+  "content": "<p>Collections let you curate, share, and discover groups of profiles, to help you find the people and content that interests you. </p><p>Here&#39;s how they&#39;re different: <br />✅ You decide whether your profile can appear in Collections and you can remove yourself from a Collection at any time<br />✅ Limited to 25 profiles each, no mass-follow shortcuts, and transparency when Collection details change to keep them useful and spam-free</p><p>Learn more about Collections and other features in 4.6: <a href=\"https://blog.joinmastodon.org/2026/06/mastodon-4.6/\" target=\"_blank\" rel=\"nofollow noopener\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"ellipsis\">blog.joinmastodon.org/2026/06/</span><span class=\"invisible\">mastodon-4.6/</span></a></p>",
+  "reblog": null,
+  "application": {
+    "name": "Fedica",
+    "website": "https://fedica.com"
+  },
+  "account": {
+    "id": "13179",
+    "username": "Mastodon",
+    "acct": "Mastodon",
+    "display_name": "Mastodon",
+    "url": "https://mastodon.social/@Mastodon"
+  },
+  "media_attachments": [
+    {
+      "id": "116839714054675941",
+      "type": "gifv",
+      "url": "https://files.mastodon.social/media_attachments/files/116/839/714/054/675/941/original/3ae728d2fb7bb7f8.mp4",
+      "preview_url": "https://files.mastodon.social/media_attachments/files/116/839/714/054/675/941/small/3ae728d2fb7bb7f8.png",
+      "remote_url": null,
+      "preview_remote_url": null,
+      "text_url": null,
+      "meta": {
+        "original": {
+          "width": 1692,
+          "height": 1484,
+          "frame_rate": "60/1",
+          "duration": 38.85,
+          "bitrate": 265131
+        },
+        "small": {
+          "width": 640,
+          "height": 561,
+          "size": "640x561",
+          "aspect": 1.1408199643493762
+        }
+      },
+      "description": "The video starts on the Home page of a person's Mastodon account. The person clicks into the \"Collections\" page, found in the right-side navigation bar. They click the \"New Collection\" button, then search and select several accounts to add to their collection. Once they're done, they select \"Continue.\" A new screen appears, which ask the person to provide basic details like Name, Description, Topic, Language, and Visibility. (For this person, the Collection is cats.) The final screen is a pop-up window which prompts the person to copy a share link, or post their collection on Mastodon.",
+      "blurhash": "UYPP}-jF_3xu_3bIIBoK~qWVD%s:4nxZ-;R*"
+    }
+  ],
+  "mentions": [],
+  "tags": [],
+  "emojis": [],
+  "tagged_collections": [],
+  "quote": null,
+  "card": null,
+  "poll": null,
+  "quote_approval": {
+    "automatic": [
+      "public"
+    ],
+    "manual": [],
+    "current_user": "denied"
+  }
+}

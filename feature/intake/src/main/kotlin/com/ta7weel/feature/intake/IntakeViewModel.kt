@@ -8,6 +8,7 @@ import com.ta7weel.core.files.InputReader
 import com.ta7weel.source.api.LinkClassifier
 import com.ta7weel.source.api.LinkFinder
 import com.ta7weel.source.api.LinkRoute
+import com.ta7weel.source.api.OpenSources
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -28,7 +29,8 @@ import kotlinx.coroutines.withContext
 @HiltViewModel
 class IntakeViewModel @Inject constructor(
     private val inputs: InputReader,
-    private val classifier: Lazy<LinkClassifier>
+    private val classifier: Lazy<LinkClassifier>,
+    private val sources: Lazy<OpenSources>
 ) : ViewModel() {
     private val current = MutableStateFlow<IntakeState>(IntakeState.Empty)
     val state: StateFlow<IntakeState> = current.asStateFlow()
@@ -79,10 +81,15 @@ class IntakeViewModel @Inject constructor(
         LinkFinder.Result.Broken -> IntakeState.Refused(IntakeProblem.BrokenLink)
 
         is LinkFinder.Result.Found -> when (val route = classifier.get().classify(found.link)) {
-            is LinkRoute.HandOff -> IntakeState.HandOff(route.platform)
-            is LinkRoute.Open -> IntakeState.Download(found.link, route.platform)
-            LinkRoute.Direct -> IntakeState.Download(found.link, null)
+            is LinkRoute.HandOff -> IntakeState.HandOff(route.platform, found.link)
+
             LinkRoute.PrivateNetwork -> IntakeState.Refused(IntakeProblem.PrivateNetwork)
+
+            is LinkRoute.Open, LinkRoute.Direct -> when (val match = sources.get().find(found.link)) {
+                is OpenSources.Match.On -> IntakeState.Download(found.link, match.platform)
+                is OpenSources.Match.Off -> IntakeState.SwitchedOff(match.platform)
+                null -> IntakeState.Download(found.link, null)
+            }
         }
     }
 

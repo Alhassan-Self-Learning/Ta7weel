@@ -34,7 +34,8 @@ import kotlinx.coroutines.flow.first
 /** Connects a download job with the sources and the engine. The module map keeps those from knowing each other. */
 internal class DownloadWork(
     private val classifier: () -> LinkClassifier,
-    private val sources: List<SourceResolver>,
+    /** For a link that was handed over as it is. A file from a post was found before the job began. */
+    private val direct: SourceResolver,
     private val files: FileTransfer,
     private val streams: StreamDownload,
     private val jobs: JobDao,
@@ -47,12 +48,15 @@ internal class DownloadWork(
         val job = task.job
         // The link is gone when the user lets Ta7weel forget it.
         val link = job.sourceLink?.let(Link::parse) ?: throw FileProblem(ErrorCode.LinkExpired, "There is no link")
-        val allowHttp = DownloadOptions.fromJson(job.options)?.allowHttp == true
+        val options = DownloadOptions.fromJson(job.options) ?: DownloadOptions()
+        val allowHttp = options.allowHttp
         val progress = Progress(task)
         val folder = task.folder.directory
         try {
             val begun = streams.begun(folder)
-            val name = if (begun != null || files.hasBegun(folder)) job.inputName else find(link, allowHttp, task)
+            val isKnown = options.picked != null || begun != null || files.hasBegun(folder)
+            requireAllowed(link)
+            val name = if (isKnown) job.inputName else find(link, allowHttp, task)
             val request = DownloadRequest(
                 address = link.address,
                 allowHttp = allowHttp,
@@ -72,18 +76,18 @@ internal class DownloadWork(
         }
     }
 
+    private fun requireAllowed(link: Link) = when (classifier().classify(link)) {
+        is LinkRoute.HandOff -> throw FileProblem(ErrorCode.RestrictedPlatform, "The site allows no downloads")
+        LinkRoute.PrivateNetwork -> throw FileProblem(ErrorCode.PrivateAddress, "A private address")
+        is LinkRoute.Open, LinkRoute.Direct -> Unit
+    }
+
     private suspend fun find(link: Link, allowHttp: Boolean, task: JobTask): String {
-        when (classifier().classify(link)) {
-            is LinkRoute.HandOff -> throw FileProblem(ErrorCode.RestrictedPlatform, "The site allows no downloads")
-            LinkRoute.PrivateNetwork -> throw FileProblem(ErrorCode.PrivateAddress, "A private address")
-            is LinkRoute.Open, LinkRoute.Direct -> Unit
-        }
-        val source = sources.find { it.matches(link) }
-            ?: throw FileProblem(ErrorCode.UnsupportedFormat, "No source for this link")
-        val item: RemoteItem = when (val answer = source.resolve(link, allowHttp)) {
+        val item: RemoteItem = when (val answer = direct.resolve(link, allowHttp)) {
             is Resolution.Items -> answer.items.first()
             is Resolution.NeedsHandOff -> throw FileProblem(ErrorCode.RestrictedPlatform, "Leads to another site")
             is Resolution.Unsupported -> throw FileProblem(answer.reason, "Refused by its headers")
+            is Resolution.Refused, Resolution.NotHere -> throw FileProblem(ErrorCode.LinkExpired, "Nothing there")
         }
         val name = downloadName(item.name, task.job.inputName)
         task.found(name = name, size = item.size, format = FileFormat.fromName(name))

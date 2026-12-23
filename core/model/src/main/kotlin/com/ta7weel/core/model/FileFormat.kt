@@ -36,8 +36,8 @@ enum class FileFormat(
     Mpeg("MPEG", MediaKind.Video, "mpg", "video/mpeg", setOf("mpeg", "vob")),
     MpegTs("MPEG-TS", MediaKind.Video, "ts", "video/mp2t", setOf("mts", "m2ts")),
 
-    Mp3("MP3", MediaKind.Audio, "mp3", "audio/mpeg"),
-    M4a("M4A", MediaKind.Audio, "m4a", "audio/mp4", setOf("m4b")),
+    Mp3("MP3", MediaKind.Audio, "mp3", "audio/mpeg", otherMimeTypes = setOf("audio/mp3")),
+    M4a("M4A", MediaKind.Audio, "m4a", "audio/mp4", setOf("m4b"), setOf("audio/x-m4a")),
     Aac("AAC", MediaKind.Audio, "aac", "audio/aac"),
     Opus("Opus", MediaKind.Audio, "opus", "audio/ogg"),
     Ogg("OGG", MediaKind.Audio, "ogg", "audio/ogg", setOf("oga")),

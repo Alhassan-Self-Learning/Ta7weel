@@ -17,11 +17,14 @@ sealed interface IntakeState {
     /** At least one file can be used. [leftOut] cannot. */
     data class Files(val files: List<InputFile>, val leftOut: Int) : IntakeState
 
-    /** A link that may be downloaded. It has not been contacted. [platform] is null for an unknown site. */
+    /** A link that may be downloaded. It has not been contacted. [platform] can be asked what is behind it. */
     data class Download(val link: Link, val platform: Platform?) : IntakeState
 
     /** The site does not allow downloads, and is never contacted. */
-    data class HandOff(val platform: Platform) : IntakeState
+    data class HandOff(val platform: Platform, val link: Link) : IntakeState
+
+    /** This version of Ta7weel leaves the platform alone, although it allows downloads. */
+    data class SwitchedOff(val platform: Platform) : IntakeState
 
     /** Nothing can be done with it, and [problem] says why. */
     data class Refused(val problem: IntakeProblem, val files: Int = 1) : IntakeState
