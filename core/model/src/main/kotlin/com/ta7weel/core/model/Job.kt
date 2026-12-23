@@ -31,7 +31,10 @@ enum class ErrorCode {
     TooHot,
 
     /** Android lets background work run for six hours a day. Opening the app starts a new count. */
-    TimeLimit
+    TimeLimit,
+
+    /** The picture has more pixels than this phone or the new format can take. A smaller size works. */
+    TooLarge
 }
 
 /** Why a file could not go to the folder the user picked. */
