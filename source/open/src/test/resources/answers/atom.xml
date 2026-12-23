@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Talks</title>
+  <author><name>Club</name></author>
+  <rights>http://creativecommons.org/licenses/by-nc/4.0/</rights>
+  <entry>
+    <title>First talk</title>
+    <author><name>Someone else</name></author>
+    <link rel="alternate" href="https://example.org/1"/>
+    <link rel="enclosure" type="video/mp4" length="5000000" href="https://example.org/1.mp4"/>
+  </entry>
+</feed>

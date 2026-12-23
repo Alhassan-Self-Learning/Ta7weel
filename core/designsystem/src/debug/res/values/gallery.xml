@@ -30,6 +30,9 @@
     <string name="ds_sample_fact_size">Size</string>
     <string name="ds_sample_fact_folder">Saved in</string>
     <string name="ds_sample_type">Change one form into another</string>
+    <string name="ds_sample_alt">The harbour of Mutrah in the evening, with boats in front of the old houses and a ship behind them</string>
+    <string name="ds_sample_step_one">Open the video in the other app and tap Share.</string>
+    <string name="ds_sample_step_two">Tap Save video.</string>
     <string name="ds_sample_switch">Keep the location</string>
     <string name="ds_sample_switch_body">Everyone who gets the photo can see where it was taken.</string>
     <string name="ds_sample_search">File name</string>

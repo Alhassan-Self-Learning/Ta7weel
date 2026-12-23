@@ -29,19 +29,32 @@ import com.ta7weel.core.files.SafeName
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.LinkNames
+import com.ta7weel.source.api.Platform
 
-/** The question before a download. [onStarted] gets its name, and is called when the screen may close. */
+/**
+ * The questions before a download. When [platform] can be asked, it shows what is in the post first.
+ * [onStarted] gets the name of the download, and is called when the screen may close.
+ */
 @Composable
-fun DownloadRoute(link: Link, onStarted: (String) -> Unit, modifier: Modifier = Modifier) {
+fun DownloadRoute(
+    link: Link,
+    platform: Platform?,
+    onStarted: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (platform == null) {
+        FileRoute(link, onStarted, modifier)
+    } else {
+        PostRoute(link, platform, onStarted, onClose, modifier) { FileRoute(link, onStarted, modifier) }
+    }
+}
+
+@Composable
+private fun FileRoute(link: Link, onStarted: (String) -> Unit, modifier: Modifier) {
     val model: DownloadViewModel = hiltViewModel()
     val title by model.started.collectAsStateWithLifecycle()
-    val started by rememberUpdatedState(onStarted)
-    LaunchedEffect(title) {
-        title?.let {
-            model.seen()
-            started(it)
-        }
-    }
+    ReactTo(title, model::seen, onStarted)
     val name = SafeName.clean(LinkNames.of(link))
     val targets by produceState(emptyList(), name) { value = model.targetsFor(name) }
     DownloadSheet(
@@ -52,6 +65,19 @@ fun DownloadRoute(link: Link, onStarted: (String) -> Unit, modifier: Modifier = 
         modifier = modifier,
         targets = targets
     )
+}
+
+/** Passes [title] on once, when the job system has the download. */
+@Composable
+internal fun ReactTo(title: String?, onSeen: () -> Unit, onStarted: (String) -> Unit) {
+    val seen by rememberUpdatedState(onSeen)
+    val started by rememberUpdatedState(onStarted)
+    LaunchedEffect(title) {
+        title?.let {
+            seen()
+            started(it)
+        }
+    }
 }
 
 /** [onStart] gets whether the download is private, and what the file becomes, which is null when it stays as it is. */
@@ -78,12 +104,7 @@ internal fun DownloadSheet(
         if (!link.isSecure) Notice(stringResource(R.string.intake_download_http), DesignR.drawable.ic_info)
         if (showsRights) Notice(stringResource(R.string.intake_download_rights), DesignR.drawable.ic_info)
         if (targets.isNotEmpty()) ThenConvert(targets, target) { target = it }
-        SwitchRow(
-            stringResource(R.string.intake_download_private),
-            stringResource(R.string.intake_download_private_body),
-            isPrivate,
-            { isPrivate = it }
-        )
+        PrivateSwitch(isPrivate, { isPrivate = it })
     }
 }
 
@@ -101,3 +122,12 @@ private fun ThenConvert(targets: List<FileFormat>, chosen: FileFormat?, onChoose
         }
     }
 }
+
+@Composable
+internal fun PrivateSwitch(isPrivate: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) = SwitchRow(
+    stringResource(R.string.intake_download_private),
+    stringResource(R.string.intake_download_private_body),
+    isPrivate,
+    onChange,
+    modifier
+)

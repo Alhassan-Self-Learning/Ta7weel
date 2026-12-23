@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -36,11 +38,13 @@ import com.ta7weel.core.designsystem.component.MainButton
 import com.ta7weel.core.designsystem.component.MoreMenu
 import com.ta7weel.core.designsystem.component.Notice
 import com.ta7weel.core.designsystem.component.OptionChip
+import com.ta7weel.core.designsystem.component.PickRow
 import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.RowAction
 import com.ta7weel.core.designsystem.component.SearchField
 import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SourcePanel
+import com.ta7weel.core.designsystem.component.StepList
 import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
@@ -65,6 +69,10 @@ val specimens: List<Specimen> = listOf(
     Specimen("JobRow") { JobRowSpecimen() },
     Specimen("FileTile") { FileTileSpecimen() },
     Specimen("OptionChip") { OptionChipSpecimen() },
+    Specimen("PickRow") { PickRowSpecimen() },
+    Specimen("StepList") {
+        StepList(listOf(stringResource(R.string.ds_sample_step_one), stringResource(R.string.ds_sample_step_two)))
+    },
     Specimen("SwitchRow") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             listOf(true, false).forEach { on ->
@@ -286,6 +294,39 @@ private fun OptionChipSpecimen() {
             OptionChip(label, selected = index == 0, onClick = {})
         }
         OptionChip(stringResource(R.string.ds_sample_high_quality), selected = false, onClick = {})
+    }
+}
+
+@Composable
+private fun PickRowSpecimen() {
+    val format = rememberValueFormatter()
+    // Two colours are enough to show where a picture goes and how it is cut.
+    val picture = remember {
+        ImageBitmap(4, 2).also {
+            val canvas = Canvas(it)
+            canvas.drawRect(Rect(0f, 0f, 4f, 2f), Paint().apply { color = Color(0xFF146C5C) })
+            canvas.drawRect(Rect(1f, 0f, 2f, 1f), Paint().apply { color = Color(0xFFF0BE5A) })
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        PickRow(
+            title = stringResource(R.string.ds_sample_alt),
+            detail = "JPEG",
+            kind = FileKind.Image,
+            picked = true,
+            onPick = {},
+            preview = picture
+        )
+        PickRow(
+            title = "trip-final-export.mp4",
+            detail = "\u2068MP4\u2069 · \u2068${format.fileSize(1_260_000_000)}\u2069",
+            kind = FileKind.Video,
+            picked = false,
+            onPick = {}
+        )
+        listOf(true, false).forEach {
+            PickRow(if (it) "1080p" else "720p", "MP4", FileKind.Video, picked = it, onPick = {}, onlyOne = true)
+        }
     }
 }
 

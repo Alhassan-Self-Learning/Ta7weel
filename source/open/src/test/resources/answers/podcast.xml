@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>أصوات &amp; Voices</title>
+    <atom:link href="https://feeds.example.org/voices" rel="self" type="application/rss+xml"/>
+    <image><url>https://example.org/a.png</url><title>Not this title</title></image>
+    <copyright>© 2026 Voices</copyright>
+    <itunes:author>Radio Example</itunes:author>
+    <podcast:license>cc-by-4.0</podcast:license>
+    <item>
+      <title><![CDATA[Episode 2: The sea]]></title>
+      <itunes:title>The sea</itunes:title>
+      <description>&lt;p&gt;Long &lt;b&gt;text&lt;/b&gt;&lt;/p&gt;</description>
+      <enclosure url="https://cdn.example.org/2.mp3?source=feed" length="24000000" type="audio/mpeg"/>
+      <guid isPermaLink="false">2</guid>
+    </item>
+    <item>
+      <enclosure url="http://cdn.example.org/episode/1" length="0" type="audio/x-m4a"/>
+      <title>Episode 1</title>
+    </item>
+    <item>
+      <title>Only a text</title>
+      <link>https://example.org/text</link>
+    </item>
+  </channel>
+</rss>

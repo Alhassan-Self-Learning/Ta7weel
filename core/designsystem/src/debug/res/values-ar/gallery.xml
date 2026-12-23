@@ -30,6 +30,9 @@
     <string name="ds_sample_fact_size">الحجم</string>
     <string name="ds_sample_fact_folder">محفوظ في</string>
     <string name="ds_sample_type">التحويل من شكل إلى آخر</string>
+    <string name="ds_sample_alt">ميناء مطرح في المساء، والقوارب أمام البيوت القديمة، وسفينة كبيرة في الخلف</string>
+    <string name="ds_sample_step_one">افتح الفيديو في التطبيق الآخر واضغط مشاركة.</string>
+    <string name="ds_sample_step_two">اضغط حفظ الفيديو.</string>
     <string name="ds_sample_switch">الاحتفاظ بالموقع الجغرافي</string>
     <string name="ds_sample_switch_body">يستطيع كل من يستلم الصورة أن يرى أين التُقطت.</string>
     <string name="ds_sample_search">اسم الملف</string>

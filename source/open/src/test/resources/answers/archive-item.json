@@ -1,0 +1,23 @@
+{
+  "created": 1766470000,
+  "d1": "ia800100.us.archive.org",
+  "dir": "/1/items/old-film",
+  "files": [
+    {"name": "Old Film.mp4", "source": "derivative", "format": "h.264", "original": "reel/Old Film.mpeg", "size": "40000000"},
+    {"name": "__ia_thumb.jpg", "source": "original", "format": "Item Tile", "size": "9000"},
+    {"name": "old-film.thumbs/film_000001.jpg", "source": "derivative", "format": "Thumbnail", "size": "3000"},
+    {"name": "old-film_archive.torrent", "source": "metadata", "format": "Archive BitTorrent", "size": "20000"},
+    {"name": "old-film_meta.xml", "source": "metadata", "format": "Metadata", "size": "900"},
+    {"name": "reel/Old Film.mpeg", "source": "original", "format": "MPEG2", "size": "700000000", "title": "Old film, whole reel"},
+    {"name": "secret.mp4", "source": "original", "format": "MPEG4", "size": "1000", "private": "true"}
+  ],
+  "metadata": {
+    "identifier": "old-film",
+    "mediatype": "movies",
+    "collection": ["prelinger", "moviesandfilms"],
+    "title": "An Old Film",
+    "creator": ["First Studio", "Second Studio"],
+    "licenseurl": "http://creativecommons.org/licenses/publicdomain/"
+  },
+  "server": "ia800100.us.archive.org"
+}

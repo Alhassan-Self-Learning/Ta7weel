@@ -5,9 +5,12 @@ import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import android.icu.util.TimeZone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 
@@ -60,6 +63,11 @@ class ValueFormatter(locale: Locale) {
 
     private fun date(parts: String, time: Long): String =
         DateFormat.getInstanceForSkeleton(parts, locale).format(Date(time))
+
+    /** A day such as 23 Dec 2026. */
+    fun date(day: LocalDate): String = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+        .apply { timeZone = TimeZone.GMT_ZONE }
+        .format(Date(day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()))
 
     private companion object {
         const val STEP = 1000.0

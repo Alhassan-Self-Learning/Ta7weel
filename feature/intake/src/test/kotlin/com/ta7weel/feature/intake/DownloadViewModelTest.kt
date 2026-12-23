@@ -75,7 +75,7 @@ class DownloadViewModelTest {
             override fun openActivity() = Intent()
         }
     )
-    private val model by lazy { DownloadViewModel(jobs, planner, settings, context) }
+    private val model by lazy { DownloadViewModel(DownloadStarter(jobs, context), planner, settings) }
     private val link = checkNotNull(Link.parse("https://files.example.org/IMG_1.heic"))
 
     @Before

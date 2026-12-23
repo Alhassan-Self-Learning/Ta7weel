@@ -1,0 +1,185 @@
+{
+  "id": 1717,
+  "uuid": "9c9de5e8-0a1e-484a-b099-e80766180a6d",
+  "shortUUID": "kkGMgK9ZtnKfYAgnEtQxbv",
+  "url": "https://framatube.org/videos/watch/9c9de5e8-0a1e-484a-b099-e80766180a6d",
+  "name": "What is PeerTube?",
+  "category": {
+    "id": 15,
+    "label": "Science & Technology"
+  },
+  "licence": {
+    "id": 2,
+    "label": "Attribution - Share Alike"
+  },
+  "language": {
+    "id": "en",
+    "label": "English"
+  },
+  "privacy": {
+    "id": 1,
+    "label": "Public"
+  },
+  "nsfw": false,
+  "nsfwFlags": 0,
+  "nsfwSummary": null,
+  "aiUsage": {
+    "id": 1,
+    "label": "Not specified"
+  },
+  "commercialContent": {
+    "id": 1,
+    "label": "None"
+  },
+  "recommendationScope": {
+    "id": 1,
+    "label": "All videos"
+  },
+  "truncatedDescription": "**[Want to help to translate this video?](https://weblate.framasoft.org/projects/what-is-peertube-video/)**\r\n\r\n**Take back the control of your videos! [#JoinPeertube](https://joinpeertube.org)**\r\n*A decentralized video hosting network, based on fr...",
+  "description": "**[Want to help to translate this video?](https://weblate.framasoft.org/projects/what-is-peertube-video/)**\r\n\r\n**Take back the control of your videos! [#JoinPeertube](https://joinpeertube.org)**\r\n*A decentralized video hosting network, based on free/libre software!*\r\n\r\n**Animation Produced by:** [LILA](https://libreart.info) - [ZeMarmot Team](https://film.zemarmot.net)\r\n*Directed by* Aryeom\r\n*Assistant* Jehan\r\n**Licence**: [CC-By-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)\r\n\r\n**Sponsored by** [Framasoft](https://framasoft.org)\r\n\r\n**Music**: [Red Step Forward](http://play.dogmazic.net/song.php?song_id=52491) - CC-By Ken Bushima\r\n\r\n**Movie Clip**: [Caminades 3: Llamigos](http://www.caminandes.com/) CC-By Blender Institute\r\n\r\n**Video sources**: https://gitlab.gnome.org/Jehan/what-is-peertube/",
+  "isLocal": true,
+  "duration": 113,
+  "aspectRatio": null,
+  "views": 149884,
+  "viewers": 1,
+  "downloads": 6142,
+  "likes": 40,
+  "dislikes": 0,
+  "thumbnailPath": "/lazy-static/thumbnails/2463a64d-561c-4442-9a76-15337b58a4b2.jpg",
+  "previewPath": "/lazy-static/thumbnails/294e3020-218a-4af6-b1e9-b755102a5c5a.jpg",
+  "thumbnails": [
+    {
+      "height": 1080,
+      "width": 1920,
+      "aspectRatio": "16:9",
+      "fileUrl": "https://framatube.org/lazy-static/thumbnails/294e3020-218a-4af6-b1e9-b755102a5c5a.jpg"
+    },
+    {
+      "height": 1400,
+      "width": 1400,
+      "aspectRatio": "1:1",
+      "fileUrl": "https://framatube.org/lazy-static/thumbnails/12a66841-e3e3-4798-b009-b6e831b1112e.jpg"
+    },
+    {
+      "height": 720,
+      "width": 1280,
+      "aspectRatio": "16:9",
+      "fileUrl": "https://framatube.org/lazy-static/thumbnails/a95516e9-6ece-42d4-8eff-c59a44fa3aaa.jpg"
+    },
+    {
+      "height": 480,
+      "width": 850,
+      "aspectRatio": "16:9",
+      "fileUrl": "https://framatube.org/lazy-static/thumbnails/7d9ce872-a59a-47d0-b778-fc8c671e366d.jpg"
+    },
+    {
+      "height": 157,
+      "width": 280,
+      "aspectRatio": "16:9",
+      "fileUrl": "https://framatube.org/lazy-static/thumbnails/2463a64d-561c-4442-9a76-15337b58a4b2.jpg"
+    }
+  ],
+  "embedPath": "/videos/embed/kkGMgK9ZtnKfYAgnEtQxbv",
+  "createdAt": "2018-09-28T13:43:34.834Z",
+  "updatedAt": "2026-12-23T07:43:35.751Z",
+  "publishedAt": "2018-10-01T10:52:46.396Z",
+  "originallyPublishedAt": null,
+  "isLive": false,
+  "account": {
+    "id": 3,
+    "name": "framasoft",
+    "displayName": "Framasoft",
+    "host": "framatube.org",
+    "url": "https://framatube.org/accounts/framasoft"
+  },
+  "channel": {
+    "id": 2215,
+    "name": "joinpeertube",
+    "displayName": "A propos de PeerTube",
+    "host": "framatube.org",
+    "url": "https://framatube.org/video-channels/joinpeertube"
+  },
+  "comments": 13,
+  "pluginData": {},
+  "blacklisted": false,
+  "blacklistedReason": null,
+  "streamingPlaylists": [
+    {
+      "id": 83114,
+      "type": 1,
+      "playlistUrl": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/c28d0633-b88d-44c0-a236-e5f40f7e2d35-master.m3u8",
+      "segmentsSha256Url": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/d552334b-51a3-4210-aaf9-3a94e53fc876-segments-sha256.json",
+      "redundancies": [],
+      "files": [
+        {
+          "id": 1337952,
+          "resolution": {
+            "id": 1080,
+            "label": "1080p"
+          },
+          "width": 1920,
+          "height": 1080,
+          "magnetUri": "magnet:?xs=https%3A%2F%2Fframatube.org%2Flazy-static%2Ftorrents%2Fc8bd9d69-e76f-4344-b404-f8346192a027-1080-hls.torrent&xt=urn:btih:a07901ac6782e8986ffc65a94c2a472d088afa6d&dn=What+is+PeerTube%3F&tr=https%3A%2F%2Fframatube.org%2Ftracker%2Fannounce&tr=wss%3A%2F%2Fframatube.org%3A443%2Ftracker%2Fsocket&ws=https%3A%2F%2Fframatube.org%2Fstatic%2Fstreaming-playlists%2Fhls%2F9c9de5e8-0a1e-484a-b099-e80766180a6d%2F9c9de5e8-0a1e-484a-b099-e80766180a6d-1080-fragmented.mp4",
+          "size": 16815344,
+          "fps": 24,
+          "torrentUrl": "https://framatube.org/lazy-static/torrents/c8bd9d69-e76f-4344-b404-f8346192a027-1080-hls.torrent",
+          "torrentDownloadUrl": "https://framatube.org/download/torrents/c8bd9d69-e76f-4344-b404-f8346192a027-1080-hls.torrent",
+          "fileUrl": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/9c9de5e8-0a1e-484a-b099-e80766180a6d-1080-fragmented.mp4",
+          "fileDownloadUrl": "https://framatube.org/download/streaming-playlists/hls/videos/9c9de5e8-0a1e-484a-b099-e80766180a6d-1080-fragmented.mp4",
+          "metadataUrl": "https://framatube.org/api/v1/videos/9c9de5e8-0a1e-484a-b099-e80766180a6d/metadata/1337952",
+          "hasAudio": true,
+          "hasVideo": true,
+          "playlistUrl": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/9c9de5e8-0a1e-484a-b099-e80766180a6d-1080.m3u8",
+          "storage": 0
+        },
+        {
+          "id": 1337950,
+          "resolution": {
+            "id": 720,
+            "label": "720p"
+          },
+          "width": 1280,
+          "height": 720,
+          "magnetUri": "magnet:?xs=https%3A%2F%2Fframatube.org%2Flazy-static%2Ftorrents%2F72ab52e0-ae8a-4e46-8cf6-6f64f1c8a697-720-hls.torrent&xt=urn:btih:9e2fea01362a7e53f99112460dc64d3883d1b376&dn=What+is+PeerTube%3F&tr=https%3A%2F%2Fframatube.org%2Ftracker%2Fannounce&tr=wss%3A%2F%2Fframatube.org%3A443%2Ftracker%2Fsocket&ws=https%3A%2F%2Fframatube.org%2Fstatic%2Fstreaming-playlists%2Fhls%2F9c9de5e8-0a1e-484a-b099-e80766180a6d%2F9c9de5e8-0a1e-484a-b099-e80766180a6d-720-fragmented.mp4",
+          "size": 10017104,
+          "fps": 24,
+          "torrentUrl": "https://framatube.org/lazy-static/torrents/72ab52e0-ae8a-4e46-8cf6-6f64f1c8a697-720-hls.torrent",
+          "torrentDownloadUrl": "https://framatube.org/download/torrents/72ab52e0-ae8a-4e46-8cf6-6f64f1c8a697-720-hls.torrent",
+          "fileUrl": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/9c9de5e8-0a1e-484a-b099-e80766180a6d-720-fragmented.mp4",
+          "fileDownloadUrl": "https://framatube.org/download/streaming-playlists/hls/videos/9c9de5e8-0a1e-484a-b099-e80766180a6d-720-fragmented.mp4",
+          "metadataUrl": "https://framatube.org/api/v1/videos/9c9de5e8-0a1e-484a-b099-e80766180a6d/metadata/1337950",
+          "hasAudio": true,
+          "hasVideo": true,
+          "playlistUrl": "https://framatube.org/static/streaming-playlists/hls/9c9de5e8-0a1e-484a-b099-e80766180a6d/9c9de5e8-0a1e-484a-b099-e80766180a6d-720.m3u8",
+          "storage": 0
+        }
+      ]
+    }
+  ],
+  "files": [],
+  "liveSchedules": [],
+  "support": null,
+  "tags": [
+    "framasoft",
+    "peertube"
+  ],
+  "commentsPolicy": {
+    "id": 1,
+    "label": "Enabled"
+  },
+  "downloadEnabled": true,
+  "waitTranscoding": true,
+  "inputFileUpdatedAt": null,
+  "state": {
+    "id": 1,
+    "label": "Published"
+  },
+  "trackerUrls": [
+    "https://framatube.org/tracker/announce",
+    "wss://framatube.org:443/tracker/socket"
+  ],
+  "embedPrivacyPolicy": {
+    "id": 1,
+    "label": "All allowed"
+  }
+}

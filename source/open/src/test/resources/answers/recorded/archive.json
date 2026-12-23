@@ -1,0 +1,84 @@
+{
+  "created": 1798006965,
+  "dir": "/34/items/principleofrelat00eins",
+  "files": [
+    {
+      "name": "principleofrelat00eins.gif",
+      "source": "derivative",
+      "format": "Animated GIF",
+      "original": "principleofrelat00eins_jp2.zip",
+      "md5": "941955f9800e90f7fde19e455d967046",
+      "mtime": "1208461106",
+      "size": "341260",
+      "crc32": "d598acda",
+      "sha1": "287ab47470f9900b7ff6f5d29b77d2a3d8b882f7"
+    },
+    {
+      "name": "principleofrelat00eins.pdf",
+      "source": "derivative",
+      "format": "Text PDF",
+      "original": "principleofrelat00eins_page_numbers.json",
+      "mtime": "1702494370",
+      "size": "16746808",
+      "md5": "b2b63cbcada70b190daf7ef248669235",
+      "crc32": "f6da93c7",
+      "sha1": "1adc7bed1db611e3c858f8d9511be82ef432004c"
+    },
+    {
+      "name": "principleofrelat00eins_bw.pdf",
+      "source": "derivative",
+      "format": "Grayscale PDF",
+      "original": "principleofrelat00eins_page_numbers.json",
+      "mtime": "1702494370",
+      "size": "13215798",
+      "md5": "c1e66004f02c60e24bde876d43021a93",
+      "crc32": "c35fe988",
+      "sha1": "adf63a1a8cab1da4c446fbfff24c962f72f1156c"
+    },
+    {
+      "name": "principleofrelat00eins_djvu.txt",
+      "source": "derivative",
+      "format": "DjVuTXT",
+      "original": "principleofrelat00eins_djvu.xml",
+      "mtime": "1702494121",
+      "size": "400305",
+      "md5": "7acb83ff47796647bedbde10231434df",
+      "crc32": "5c646c31",
+      "sha1": "6c9361705548326651cb2ad6d9df902cd1eea8c3"
+    },
+    {
+      "name": "principleofrelat00eins_meta.xml",
+      "source": "metadata",
+      "format": "Metadata",
+      "mtime": "1719737766",
+      "size": "2741",
+      "md5": "e0d89f9abec87a44820387ddaa367e44",
+      "crc32": "d81cc577",
+      "sha1": "c2abe44c45e93a14f62a5579fe577a299c050755"
+    }
+  ],
+  "files_count": 27,
+  "item_last_updated": 1783519900,
+  "item_size": 384734651,
+  "metadata": {
+    "identifier": "principleofrelat00eins",
+    "title": "The principle of relativity; original papers",
+    "creator": [
+      "Einstein, Albert, 1879-1955",
+      "Minkowski, H. (Hermann), 1864-1909",
+      "Saha, Meghnad, 1893-1956",
+      "Bose, Satyendranath, 1894-1974"
+    ],
+    "mediatype": "texts",
+    "collection": [
+      "mitlibraries",
+      "greatbooks",
+      "blc",
+      "americana"
+    ],
+    "date": "1920",
+    "possible-copyright-status": "NOT_IN_COPYRIGHT"
+  },
+  "server": "ia803108.us.archive.org",
+  "uniq": 1322684030
+}
