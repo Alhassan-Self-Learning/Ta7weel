@@ -27,6 +27,8 @@
     <string name="activity_fact_result">الحجم الجديد</string>
     <string name="activity_fact_size">الحجم</string>
     <string name="activity_fact_site">الموقع</string>
+    <string name="activity_fact_author">المؤلف</string>
+    <string name="activity_fact_licence">الرخصة</string>
     <string name="activity_fact_folder">المجلد</string>
     <string name="activity_queued">في انتظار الدور</string>
     <string name="activity_waiting_connection">في انتظار الاتصال بالإنترنت</string>

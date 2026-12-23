@@ -17,6 +17,7 @@ import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.engine.api.DownloadOptions
 
 /** Turns the state of a job into words and actions, in the language on screen. */
 internal class JobTexts(private val resources: Resources, private val format: ValueFormatter) {
@@ -50,6 +51,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         val (job, _, outputs) = snapshot
         val before = job.inputSize
         val isDownload = job.kind == JobKind.Download
+        val picked = DownloadOptions.fromJson(job.options)?.picked
         val after = outputs.takeIf { it.isNotEmpty() }?.sumOf { it.size }
         return JobUi(
             id = job.id,
@@ -60,6 +62,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             status = status(snapshot, after),
             facts = listOfNotNull(
                 siteOf(job)?.let { Fact(text(R.string.activity_fact_site), it) },
+                // What a licence asks to be named with the file.
+                picked?.author?.let { Fact(text(R.string.activity_fact_author), "\u2068$it\u2069") },
+                picked?.licence?.let { Fact(text(R.string.activity_fact_licence), "\u2068$it\u2069") },
                 // Loading a file does not change it, so there is only one size.
                 before?.takeIf { !isDownload || after == null }
                     ?.let { Fact(text(size(isDownload, R.string.activity_fact_original)), format.fileSize(it)) },

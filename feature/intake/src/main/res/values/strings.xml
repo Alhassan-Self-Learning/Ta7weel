@@ -13,7 +13,10 @@
     </plurals>
     <!-- %1$s is the name of an app, such as YouTube. -->
     <string name="intake_handoff_title">Save it in %1$s first</string>
-    <string name="intake_handoff_body">Ta7weel does not download from %1$s. If %1$s lets you save this photo or video, save it there. Then share the file with Ta7weel.</string>
+    <string name="intake_handoff_body">Ta7weel does not download from %1$s. Where %1$s allows it, you can save the file with its own app.</string>
+    <string name="intake_handoff_open">Open %1$s</string>
+    <!-- %1$s is a date, and %2$s the name of an app. -->
+    <string name="intake_handoff_date">These steps are from %1$s. %2$s can change its app at any time.</string>
     <!-- %1$s is a site, such as example.org. -->
     <string name="intake_download_from">From %1$s</string>
     <string name="intake_download_rights">Only download files that are yours or that you have permission to save.</string>
@@ -23,8 +26,61 @@
     <string name="intake_download_start">Download</string>
     <string name="intake_download_start_anyway">Download anyway</string>
     <!-- %1$s is the name of a platform, such as Internet Archive. -->
-    <string name="intake_link_title">Link to %1$s</string>
-    <string name="intake_link_body">Ta7weel understood the link and has not opened it. Downloading from this site comes in a later version.</string>
+    <string name="intake_off_title">No downloads from %1$s</string>
+    <string name="intake_off_body">This version of Ta7weel does not download from %1$s. Nothing was sent to it.</string>
+    <string name="intake_post_looking">Asking %1$s</string>
+    <string name="intake_post_author">Author</string>
+    <string name="intake_post_licence">Licence</string>
+    <string name="intake_post_unknown">Not named</string>
+    <string name="intake_post_no_licence">None given</string>
+    <string name="intake_post_http">One of these files comes over a connection without encryption. Others on the same network could see or change it on its way.</string>
+    <string name="intake_post_one">In this post</string>
+    <string name="intake_post_versions">Choose a version</string>
+    <string name="intake_post_sound">Sound only</string>
+    <string name="intake_post_all">Choose all</string>
+    <string name="intake_post_none">Choose none</string>
+    <string name="intake_post_gone_title">Nothing is there</string>
+    <string name="intake_post_gone_body">It was deleted, or the link is not complete.</string>
+    <string name="intake_post_private_title">This is not public</string>
+    <string name="intake_post_private_body">Only some people can see it, or only with an account. Ta7weel never signs in to %1$s.</string>
+    <string name="intake_post_off_title">Downloads are turned off</string>
+    <string name="intake_post_off_body">Whoever published this does not want it to be downloaded. You can still watch it on its page.</string>
+    <string name="intake_post_empty_title">There is no file in it</string>
+    <string name="intake_post_empty_body">Ta7weel found no photo, video or sound that it can use.</string>
+    <string name="intake_post_busy_title">%1$s needs a break</string>
+    <string name="intake_post_busy_body">It received too many requests. Try again in a few minutes.</string>
+    <string name="intake_post_live_title">This is still live</string>
+    <string name="intake_post_live_body">Try again when the broadcast has ended.</string>
+    <string name="intake_post_page_title">Use the link of the page</string>
+    <string name="intake_post_page_body">This link leads straight to the file. Only the page of the video says whether it may be downloaded. Share the link of the page instead.</string>
+    <string name="intake_post_http_title">Open it without encryption?</string>
+    <string name="intake_post_http_continue">Continue anyway</string>
+    <string name="intake_post_elsewhere_title">This link leads somewhere else</string>
+    <string name="intake_post_elsewhere_body">It goes on to a site or a network that Ta7weel does not download from.</string>
+    <string name="intake_post_no_answer_title">No answer from %1$s</string>
+    <string name="intake_post_no_answer_body">Check your connection, or try again later.</string>
+    <string name="intake_post_try_again">Try again</string>
+    <plurals name="intake_post_start">
+        <item quantity="one">Download %1$s file</item>
+        <item quantity="other">Download %1$s files</item>
+    </plurals>
+    <!-- %1$s is how many are chosen, and %2$s how many there are. -->
+    <plurals name="intake_post_count">
+        <item quantity="one">%1$s of %2$s file chosen</item>
+        <item quantity="other">%1$s of %2$s files chosen</item>
+    </plurals>
+    <plurals name="intake_post_more">
+        <item quantity="one">There is more. Ta7weel shows the first %1$s file.</item>
+        <item quantity="other">There is more. Ta7weel shows the first %1$s files.</item>
+    </plurals>
+    <plurals name="intake_post_busy_minutes">
+        <item quantity="one">It received too many requests. Try again in %1$s minute.</item>
+        <item quantity="other">It received too many requests. Try again in %1$s minutes.</item>
+    </plurals>
+    <plurals name="intake_post_busy_hours">
+        <item quantity="one">It received too many requests. Try again in %1$s hour.</item>
+        <item quantity="other">It received too many requests. Try again in %1$s hours.</item>
+    </plurals>
     <plurals name="intake_unreadable_title">
         <item quantity="one">The file could not be opened</item>
         <item quantity="other">The files could not be opened</item>

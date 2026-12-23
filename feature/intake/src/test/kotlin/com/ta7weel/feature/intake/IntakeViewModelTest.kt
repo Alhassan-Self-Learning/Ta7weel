@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -63,7 +65,13 @@ class IntakeViewModelTest {
     val network = NoNetworkRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val model = IntakeViewModel(InputReader(context)) { LinkClassifier.load(context) }
+    private val bluesky = FakePlatform()
+
+    private fun model(isOff: Boolean = false) = bluesky.sources(context, isOff).let { sources ->
+        IntakeViewModel(InputReader(context), { LinkClassifier.load(context) }, { sources })
+    }
+
+    private var model = model()
 
     @Before
     fun installOtherApp() {
@@ -124,15 +132,20 @@ class IntakeViewModelTest {
             "https://youtu.be/abc" to "youtube",
             "https://vm.tiktok.com/abc/" to "tiktok",
             "https://www.instagram.com/reel/abc/" to "instagram",
+            "https://www.threads.com/@user/post/abc" to "threads",
             "https://www.facebook.com/share/v/abc/" to "facebook",
             "https://fb.watch/abc/" to "facebook",
             "https://t.snapchat.com/abc" to "snapchat",
             "https://x.com/user/status/1" to "x",
             "https://t.co/abc" to "x",
             "https://www.reddit.com/r/a/s/abc" to "reddit",
-            "https://v.redd.it/abc" to "reddit"
+            "https://v.redd.it/abc" to "reddit",
+            "https://t.me/channel/1" to "telegram",
+            "https://wa.me/123" to "whatsapp"
         ).forEach { (link, platform) ->
-            assertEquals(link, platform, (text("Watch this $link!") as IntakeState.HandOff).platform.id)
+            val state = text("Watch this $link!") as IntakeState.HandOff
+            assertEquals(link to platform, state.link.address to state.platform.id)
+            assertNotNull("The way to do it", state.platform.guide)
             network.assertUnused()
         }
     }
@@ -142,9 +155,21 @@ class IntakeViewModelTest {
         val direct = text("The file: https://example.org/a.mp4.") as IntakeState.Download
         assertEquals("https://example.org/a.mp4" to null, direct.link.address to direct.platform)
         assertEquals("bluesky", (text("https://bsky.app/profile/a/post/b") as IntakeState.Download).platform?.id)
+        assertNull((text("https://bsky.app/profile/a") as IntakeState.Download).platform)
+        assertTrue(bluesky.questions.isEmpty())
         assertEquals(IntakeState.Refused(IntakeProblem.PrivateNetwork), text("http://192.168.1.1/admin"))
         assertEquals(IntakeState.Refused(IntakeProblem.BrokenLink), text("https://exam"))
         assertEquals(IntakeState.Refused(IntakeProblem.NoLink), text("Good morning"))
+        network.assertUnused()
+    }
+
+    @Test
+    fun aPlatformThatIsSwitchedOffGetsAMessage() {
+        model = model(isOff = true)
+        listOf("https://bsky.app/profile/a/post/b", "https://bsky.app/profile/a").forEach {
+            assertEquals(it, "bluesky", (text(it) as IntakeState.SwitchedOff).platform.id)
+        }
+        assertTrue(bluesky.questions.isEmpty())
         network.assertUnused()
     }
 

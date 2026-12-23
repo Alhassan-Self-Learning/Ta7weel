@@ -16,3 +16,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0010](0010-share-intake.md) | Choices made while building the share intake | 2026-12-22 |
 | [0011](0011-image-conversion.md) | Choices made while building image conversion | 2026-12-23 |
 | [0012](0012-direct-downloads.md) | Choices made while building direct downloads | 2026-12-23 |
+| [0015](0015-open-platforms-and-hand-off.md) | Choices made while building the open platforms and the hand-off | 2026-12-23 |

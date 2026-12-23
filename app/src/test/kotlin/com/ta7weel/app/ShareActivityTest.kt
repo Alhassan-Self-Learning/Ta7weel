@@ -93,6 +93,30 @@ class ShareActivityTest {
         network.assertUnused()
     }
 
+    /** With the whole app behind it, so anything that connects on its own would be caught as well. */
+    @Test
+    fun noRestrictedPlatformIsEverContacted() {
+        mapOf(
+            "https://www.youtube.com/watch?v=abc" to "YouTube",
+            "https://vm.tiktok.com/abc/" to "TikTok",
+            "https://www.instagram.com/reel/abc/" to "Instagram",
+            "https://www.threads.com/@user/post/abc" to "Threads",
+            "https://www.facebook.com/share/v/abc/" to "Facebook",
+            "https://t.snapchat.com/abc" to "Snapchat",
+            "https://x.com/user/status/1" to "X",
+            "https://www.reddit.com/r/a/s/abc" to "Reddit",
+            "https://t.me/channel/1" to "Telegram",
+            "https://wa.me/123" to "WhatsApp"
+        ).forEach { (link, name) ->
+            open(share { putExtra(Intent.EXTRA_TEXT, link) })
+            compose.awaitText("Save it in $name first").assertIsDisplayed()
+            compose.onNodeWithText("Open $name").assertIsDisplayed()
+            compose.waitForIdle()
+            network.assertUnused()
+            sheet.close()
+        }
+    }
+
     /** Nothing is sent before the user says so, and then only the job system does it. */
     @Test
     fun aLinkToAFileBecomesADownload() {

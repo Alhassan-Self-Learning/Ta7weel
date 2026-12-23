@@ -13,6 +13,15 @@ class DownloadOptionsTest {
         assertEquals(it, DownloadOptions.fromJson(it.toJson()))
     }
 
+    @Test
+    fun remembersWhoMadeAPickedFile() {
+        listOf(PickedFile("Ann \"A\"", "CC BY-SA 4.0"), PickedFile("آن", null), PickedFile()).forEach {
+            val options = DownloadOptions(picked = it)
+            assertEquals(options, DownloadOptions.fromJson(options.toJson()))
+        }
+        assertNull(DownloadOptions.fromJson(DownloadOptions(true).toJson())?.picked)
+    }
+
     /** Consent has to be there in so many words. */
     @Test
     fun withoutConsentThereIsNone() {
