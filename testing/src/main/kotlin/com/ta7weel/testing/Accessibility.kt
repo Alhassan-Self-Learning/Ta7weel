@@ -51,6 +51,7 @@ fun SemanticsNodeInteractionsProvider.accessibilityProblems(): List<String> {
 
 /** Draws the window this root belongs to. Capturing the screen instead would mix a sheet with what is behind it. */
 private fun SemanticsNode.drawWindow(): Bitmap {
+    drawAgain()
     val view = (root as ViewRootForTest).view
     return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
 }

@@ -2,8 +2,6 @@ package com.ta7weel.feature.intake
 
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.files.SafeName
 import com.ta7weel.source.api.Link
@@ -12,6 +10,7 @@ import com.ta7weel.source.api.Platform
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +57,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
                 }
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/intake_${case.fileName}_${variant.suffix}.png")
+        compose.assertLooksLike("intake_${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }
 

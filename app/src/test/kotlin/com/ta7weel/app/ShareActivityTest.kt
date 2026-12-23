@@ -12,8 +12,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
@@ -24,6 +22,7 @@ import com.ta7weel.testing.NoNetworkRule
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.assertScreenLooksLike
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -210,7 +209,6 @@ class ShareSheetScreenshotTest(private val variant: ScreenVariant) {
     @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
 
-    @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun looksRightAndIsAccessible() {
         SharingApp.install()
@@ -219,7 +217,7 @@ class ShareSheetScreenshotTest(private val variant: ScreenVariant) {
             scenario.onActivity { ready = it.getString(ConvertR.string.convert_to) }
             compose.awaitText(ready)
             compose.waitForIdle()
-            captureScreenRoboImage("src/test/screenshots/share_phone_${variant.suffix}.png")
+            compose.assertScreenLooksLike("share_phone_${variant.suffix}")
             compose.assertAccessible()
         }
     }

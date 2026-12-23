@@ -47,7 +47,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `app/src/debug/.../TestServer.kt`: the one server name that may have a private address. Debug builds only.
 - `.github/scripts/download_drills.py`: crash, changed file, network and restart, with a real download and checksums.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
-- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
+- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage
 
