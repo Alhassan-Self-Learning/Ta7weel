@@ -186,6 +186,14 @@ def connection():
     return f"{network}. Mobile: {mobile_data()}"
 
 
+def waiting_reasons():
+    """What Android still waits for before it runs the app's jobs, and what it did with them lately."""
+    lines = shell(f"dumpsys jobscheduler {APP}", check=False).splitlines()
+    return "\n".join([line[:300] for line in lines if APP in line or re.search(
+        r"onstraint|Ready|satisfied|Network|network|Signal|signal|Standby|Enqueue|Run time|backoff|failures|Stop|"
+        r"User-initiated|Pending|START|STOP", line)][:200])
+
+
 def prepare_mobile_data():
     """The emulator's modem sometimes does not connect. Turning flight mode on and off starts it again."""
     shell("svc data enable")
@@ -228,6 +236,7 @@ def drill_network():
         expect(before > 0, "The first part is lost")
     except DrillFailed:
         print(f"  {connection()}")
+        print(waiting_reasons())
         raise
     finally:
         # The drills after this one need the network too.
@@ -240,7 +249,7 @@ def drill_network():
     finally:
         if jobs()[0]["state"] != "Done":
             print(f"  {connection()}")
-            print(shell(f"dumpsys jobscheduler {APP} | head -120", check=False))
+            print(waiting_reasons())
     expect_complete(60)
 
 
@@ -381,7 +390,9 @@ def fresh():
 
 def explain():
     print("::group::What the app and Android said")
-    log = adb("logcat", "-d", "-t", "4000", check=False).decode(errors="replace").splitlines()
+    log = adb("logcat", "-d", "-t", "12000", check=False).decode(errors="replace").splitlines()
+    # The commands of the drills themselves would fill the whole report.
+    log = [line for line in log if " adbd " not in line]
     interesting = re.compile(r"ta7weel|Ta7weel|JobScheduler|WM-|AndroidRuntime|ForegroundService|FgsTimeout", re.I)
     print("\n".join([line[:300] for line in log if interesting.search(line)][-150:]))
     print("::endgroup::")
