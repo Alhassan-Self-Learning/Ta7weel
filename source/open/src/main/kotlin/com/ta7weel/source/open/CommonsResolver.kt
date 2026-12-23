@@ -55,15 +55,22 @@ internal class CommonsResolver(private val web: OpenWeb) : OpenResolver("wikimed
     }
 
     private fun item(file: JSONObject, name: String): RemoteItem? {
-        val address = file.text("url")?.let(Link::parse) ?: return null
+        val address = address(file, "url") ?: return null
         val format = FileFormat.fromName(name) ?: FileFormat.fromMimeType(file.text("mime"))
         return RemoteItem(
             link = address,
             name = name,
             size = file.optLong("size").takeIf { it > 0 },
             mimeType = file.text("mime"),
-            preview = file.text("thumburl")?.let(Link::parse)
+            preview = address(file, "thumburl")
         ).takeIf { usable(format) }
+    }
+
+    /** Commons adds marks that tell its statistics where a visitor came from. The file is the same without them. */
+    private fun address(file: JSONObject, what: String): Link? {
+        val url = file.text(what)?.let(Link::parse)?.url ?: return null
+        val marks = url.queryParameterNames.filter { it.startsWith("utm_") }
+        return Link.parse(url.newBuilder().apply { marks.forEach(::removeAllQueryParameters) }.build().toString())
     }
 
     /** What the page says, without its links and colours. */

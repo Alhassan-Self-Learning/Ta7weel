@@ -57,7 +57,7 @@ class ArchivesTest {
         assertEquals(700_000_000L to "Old film, whole reel", found.items[0].let { it.size to it.label })
         assertTrue("Nobody wants all of it unasked", found.items.none { it.isSuggested })
         val about = checkNotNull(found.post)
-        assertEquals("An Old Film" to "First Studio, Second Studio", about.title to about.author)
+        assertEquals("An Old Film" to "First Studio; Second Studio", about.title to about.author)
     }
 
     @Test

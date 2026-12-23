@@ -53,7 +53,14 @@ class LivePlatformsTest {
         val link = checkNotNull(Link.parse(address)) { address }
         val match = sources.find(link)
         assertTrue("$address gives $match", match is OpenSources.Match.On)
-        return patiently { (match as OpenSources.Match.On).source.resolve(link) }
+        val source = (match as OpenSources.Match.On).source
+        repeat(TRIES - 1) {
+            val found = patiently { source.resolve(link) }
+            if (found !is Resolution.Refused || found.problem != PostProblem.Busy) return found
+            // It asks for patience, which is an answer too, and no change of the platform.
+            runBlocking { delay((found.wait ?: 30.seconds).coerceAtMost(90.seconds)) }
+        }
+        return patiently { source.resolve(link) }
     }
 
     private fun json(address: String): JSONObject = patiently { open.json(address.toHttpUrl()) }
@@ -103,7 +110,8 @@ class LivePlatformsTest {
     }
 
     @Test
-    fun wikimediaCommons() = check("https://commons.wikimedia.org/wiki/File:Example.jpg", hasLicence = true)
+    fun wikimediaCommons() =
+        check("https://commons.wikimedia.org/wiki/File:PNG_transparency_demonstration_1.png", hasLicence = true)
 
     /** The example in the Archive's own documentation. */
     @Test
@@ -111,6 +119,10 @@ class LivePlatformsTest {
 
     @Test
     fun podcasts() = check("https://feeds.npr.org/510289/podcast.xml")
+
+    /** The videos about PeerTube as a podcast, with the newer tags. */
+    @Test
+    fun videoPodcasts() = check("https://framatube.org/feeds/podcast/videos.xml?videoChannelId=2215")
 
     private companion object {
         const val TRIES = 3

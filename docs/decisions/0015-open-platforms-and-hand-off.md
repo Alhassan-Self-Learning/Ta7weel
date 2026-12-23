@@ -22,7 +22,7 @@
 
 **Bluesky videos are streams.** They use the same code as other streams, with the best quality up to 1080p. 0012 left the choice of quality for streams to this stage. The brief does not ask for it, and no platform here needs it, so it is still open.
 
-**The tests' answers were not recorded.** They are written after the documentation and the published types of each platform, because the platforms could not be reached where this was built. `LivePlatformsTest` compares with the real ones. It has not succeeded anywhere yet.
+**Which test answers are real.** One answer of each platform was recorded on 2026-12-23, after the hosts were allowed where this was built. It showed two faults that are fixed: Commons adds marks for its statistics to file addresses, and names in the Archive have commas of their own. The answers for private posts, covered posts and downloads turned off are written after the documentation, because no real example was looked for. `LivePlatformsTest` got real files from PeerTube, the Internet Archive and a PeerTube podcast feed. For Mastodon, Bluesky and Commons it read the posts, but the servers with the files could not be reached from there, and neither could the NPR feed.
 
 **The weekly check** runs every Monday and by hand. It keeps one issue: opened on a failure, changed when others fail, and closed when all work. Weekly and not daily, because each run costs some minutes of the Actions allowance. It uses each platform's own account or a famous old item. GitHub only starts it from the main branch.
 

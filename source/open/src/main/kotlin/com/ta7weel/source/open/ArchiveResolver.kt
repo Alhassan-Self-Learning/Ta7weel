@@ -42,7 +42,7 @@ internal class ArchiveResolver(private val web: OpenWeb) : OpenResolver("interne
             items = files.take(MAX_ITEMS).mapNotNull { item(it, id) }.withoutSuggestions(),
             post = Post(
                 title = PostText.line(about.texts("title").firstOrNull()),
-                author = PostText.line(about.texts("creator").joinToString(", ")),
+                author = PostText.line(about.texts("creator").joinToString("; ")),
                 licence = PostText.licence(about.text("licenseurl") ?: about.text("rights")),
                 hasMore = files.size > MAX_ITEMS
             )
