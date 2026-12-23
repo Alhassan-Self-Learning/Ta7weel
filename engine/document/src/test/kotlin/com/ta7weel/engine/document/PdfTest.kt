@@ -8,11 +8,13 @@ import com.ta7weel.engine.api.PagePick
 import com.ta7weel.engine.api.Turn
 import com.ta7weel.engine.document.PdfFiles.Companion.mayChange
 import com.ta7weel.engine.document.PdfFiles.Companion.mayCopy
+import com.ta7weel.engine.document.text.ReadingOrder
 import com.ta7weel.testing.DocumentSamples
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -255,6 +257,54 @@ class PdfTest {
             document.save(lying)
         }
         assertEquals("First line of a table\nSecond line\n", text(LocalPdf(lying)))
+    }
+
+    private fun isArabic(part: String) = ReadingOrder.isFromTheRight(part) || part == "%)."
+
+    private fun wordsOf(part: String) = if (isArabic(part)) part.split(Regex("(?<= )")) else listOf(part)
+
+    private fun mirrored(part: String) = part.reversed().map {
+        when (it) {
+            '(' -> ')'
+            ')' -> '('
+            else -> it
+        }
+    }.joinToString("")
+
+    /** The first word is on the right, and the next one is drawn to the left of it. That is what Android does. */
+    @Test
+    fun aMixedLineIsReadInItsOrderHoweverItWasDrawn() {
+        val file = File(folder.root, "mixed.pdf")
+        val lines = listOf(
+            listOf("اسم التطبيق ", "Ta7weel", " ويعمل على ", "Android 10", " وما بعده."),
+            listOf("السعر ", "12.50", " ريال (شامل الضريبة ", "5", "%).")
+        )
+        PDDocument().use { document ->
+            val font = PDType0Font.load(document, context.assets.open("plex_sans_arabic_regular.ttf"))
+            val page = PDPage().also(document::addPage)
+            fun widthOf(text: String) = font.getStringWidth(text) / 1000 * 12
+            PDPageContentStream(document, page).use { content ->
+                content.setFont(font, 12f)
+                lines.forEachIndexed { row, parts ->
+                    // Once with the spaces in the text, and once with nothing but room between the words.
+                    for (hasSpaces in listOf(true, false)) {
+                        var right = 500f
+                        for (part in if (hasSpaces) parts else parts.flatMap(::wordsOf)) {
+                            right -= widthOf(part)
+                            val seen = if (isArabic(part)) mirrored(part) else part
+                            val room = if (hasSpaces) 0f else widthOf(seen.takeWhile { it == ' ' })
+                            content.beginText()
+                            content.newLineAtOffset(right + room, 700f - row * 60 - if (hasSpaces) 0 else 30)
+                            content.showText(if (hasSpaces) seen else seen.trim())
+                            content.endText()
+                        }
+                    }
+                }
+            }
+            document.save(file)
+        }
+        val expected = lines.flatMap { line -> List(2) { line.joinToString("") } }
+        assertEquals(expected, text(LocalPdf(file)).lines().filter { it.isNotBlank() }.map { it.trim() })
     }
 
     @Test

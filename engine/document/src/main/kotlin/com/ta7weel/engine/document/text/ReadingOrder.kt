@@ -6,11 +6,13 @@ import java.text.Normalizer
 /**
  * Turns letters as they stand on a page, from left to right, into the order in which they are read.
  *
- * A PDF stores where each letter is, and not what comes first. PdfBox orders each word on its own, which mixes up the
- * parts of a line that has Arabic and English.
+ * A PDF stores where each letter is, and not what comes first. PdfBox takes the parts of a line in the order in which
+ * they were drawn, which mixes up a line that has Arabic and English.
  */
 internal object ReadingOrder {
     private const val MIRRORED = "()[]{}<>«»"
+
+    fun isFromTheRight(text: String) = text.any(::isRightToLeft)
 
     /** What one place on the page stands for, prepared for [ofLine]. An Arabic sign can stand for several letters. */
     fun ofSign(sign: String): String {
@@ -46,11 +48,7 @@ internal object ReadingOrder {
         }
     }
 
-    /**
-     * Parts next to each other for which [test] of their level says the same, in the order of the text.
-     *
-     * The runs of [Bidi] would do, but Android counts them in the order in which they are seen, and Java does not.
-     */
+    /** Parts next to each other for which [test] of their level says the same, in the order of the text. */
     private fun pieces(levels: Bidi, test: (Int) -> Boolean): List<Pair<IntRange, Boolean>> {
         val pieces = mutableListOf<Pair<IntRange, Boolean>>()
         for (index in 0 until levels.length) {

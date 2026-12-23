@@ -54,6 +54,7 @@ internal class PdfText(private val files: PdfFiles, private val checkStop: () ->
 private class LevelText : PDFTextStripper() {
     private val directions = mutableMapOf<Int, Int>()
     private val line = StringBuilder()
+    private val signs = mutableListOf<TextPosition>()
 
     init {
         lineSeparator = "\n"
@@ -64,6 +65,7 @@ private class LevelText : PDFTextStripper() {
         endPage = page + 1
         directions.clear()
         line.clear()
+        signs.clear()
         document.getPage(page).rotation = 0
         val text = getText(document)
         val usual = directions.maxByOrNull { it.value }?.key ?: 0
@@ -73,7 +75,8 @@ private class LevelText : PDFTextStripper() {
     }
 
     override fun writeString(text: String, textPositions: List<TextPosition>) {
-        textPositions.forEach { line.append(ReadingOrder.ofSign(it.unicode)) }
+        line.append(text)
+        signs += textPositions
     }
 
     override fun writeWordSeparator() {
@@ -81,8 +84,24 @@ private class LevelText : PDFTextStripper() {
     }
 
     private fun endLine() {
-        if (line.isNotEmpty()) writeString(ReadingOrder.ofLine(line.toString()))
+        val hasArabic = signs.any { ReadingOrder.isFromTheRight(it.unicode) }
+        if (line.isNotEmpty()) writeString(if (hasArabic) ReadingOrder.ofLine(asSeen()) else line.toString())
         line.clear()
+        signs.clear()
+    }
+
+    /** From left to right. A program can draw the parts of a mixed line in any order, and Android does. */
+    private fun asSeen() = buildString {
+        var last: TextPosition? = null
+        for (sign in signs.sortedBy { it.xDirAdj }) {
+            val before = last
+            if (before != null && before.unicode.isNotBlank() && sign.unicode.isNotBlank()) {
+                val gap = sign.xDirAdj - before.xDirAdj - before.widthDirAdj
+                if (gap > sign.widthOfSpace * SHARE_OF_SPACE) append(' ')
+            }
+            append(ReadingOrder.ofSign(sign.unicode))
+            last = sign
+        }
     }
 
     override fun writeLineSeparator() {
@@ -108,5 +127,10 @@ private class LevelText : PDFTextStripper() {
     override fun processTextPosition(text: TextPosition) {
         directions.merge(text.dir.toInt(), 1, Int::plus)
         super.processTextPosition(text)
+    }
+
+    private companion object {
+        /** Words are apart when this much of a space is between them. PdfBox uses the same. */
+        const val SHARE_OF_SPACE = 0.5f
     }
 }

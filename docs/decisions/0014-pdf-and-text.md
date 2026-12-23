@@ -35,7 +35,7 @@
 
 **Large files.** A long text is written in parts of 100 pages and joined at the end, because Android keeps a new PDF in memory until it is closed. A page becomes at most 32 megapixels.
 
-**The order of extracted text.** A PDF stores where letters are and not what is read first. PdfBox orders each word alone, which mixed up lines with Arabic and English and turned around signs that stand for two letters, such as lam-alef. `ReadingOrder` orders the whole line. A number between an Arabic and an English word can belong to either, because both look the same on the page. Signs above Arabic letters can be missing, because some programs, Android among them, do not name them in the PDFs they write.
+**The order of extracted text.** A PDF stores where letters are and not what is read first. PdfBox takes the parts of a line in the order in which they were drawn, which mixed up lines with Arabic and English. It also turned around signs that stand for two letters, such as lam-alef. Lines with Arabic are therefore sorted by where the letters stand, and `ReadingOrder` puts them in the order of reading. A number between an Arabic and an English word can belong to either, because both look the same on the page. Signs above Arabic letters can be missing, because some programs, Android among them, do not name them in the PDFs they write.
 
 **A scanned PDF** ends with "no text" instead of an empty file. Reading the letters in a picture is not in the plan.
 
