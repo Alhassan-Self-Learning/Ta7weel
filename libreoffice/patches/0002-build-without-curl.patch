@@ -1,0 +1,127 @@
+Build without curl.
+
+Without --disable-curl, LibreOffice could open connections. The switch is meant for all platforms, but on Android some
+places ask for curl all the same: the time stamps of signatures, the dialogs for passwords, the grammar checker of
+LanguageTool, and the list of the finished parts, which names files that are not there.
+
+diff --git a/bin/lo-all-static-libs b/bin/lo-all-static-libs
+index 41bba54fe..46f6bed3a 100755
+--- a/bin/lo-all-static-libs
++++ b/bin/lo-all-static-libs
+@@ -106,7 +106,7 @@ iOS)
+     ;;
+ esac
+ 
+-echo $INSTDIR/$LIBO_LIB_FOLDER/lib*.a \
++for lib in $INSTDIR/$LIBO_LIB_FOLDER/lib*.a \
+      $foolibs \
+      $WORKDIR/LinkTarget/StaticLibrary/lib*.a \
+      $oslibs \
+@@ -134,3 +134,8 @@ echo $INSTDIR/$LIBO_LIB_FOLDER/lib*.a \
+      $WORKDIR/UnpackedTarball/redland/src/.libs/*.a \
+      $WORKDIR/UnpackedTarball/libxml2/.libs/*.a \
+      $WORKDIR/UnpackedTarball/libxslt/libxslt/.libs/*.a
++do
++    # Without some of the parts, a pattern above stays as it is.
++    test -f "$lib" && echo "$lib"
++done
++exit 0
+diff --git a/solenv/bin/native-code.py b/solenv/bin/native-code.py
+index b75a22b37..14d4c8423 100755
+--- a/solenv/bin/native-code.py
++++ b/solenv/bin/native-code.py
+@@ -303,7 +303,7 @@ core_constructor_list = [
+ # linguistic/source/spellcheck/MacOSXSpellMacOSXSpell.component
+     ("lingucomponent_MacSpellChecker_get_implementation", "#ifdef IOS"),
+ # lingucomponent/source/spellcheck/languagetool/LanguageTool.component
+-    ("lingucomponent_LanguageToolGrammarChecker_get_implementation", "#if !ENABLE_FUZZERS"),
++    ("lingucomponent_LanguageToolGrammarChecker_get_implementation", "#if !ENABLE_FUZZERS && HAVE_FEATURE_CURL"),
+     ("lingucomponent_NumberText_get_implementation", "#if !ENABLE_FUZZERS"),
+ # lingucomponent/source/thesaurus/libnth/lnth.component
+     "lingucomponent_Thesaurus_get_implementation",
+diff --git a/svl/Library_svl.mk b/svl/Library_svl.mk
+index f8fe1a073..b0ae1063e 100644
+--- a/svl/Library_svl.mk
++++ b/svl/Library_svl.mk
+@@ -21,7 +21,7 @@ $(eval $(call gb_Library_Library,svl))
+ 
+ $(eval $(call gb_Library_use_externals,svl,\
+     boost_headers \
+-    $(if $(filter LINUX MACOSX ANDROID iOS %BSD SOLARIS HAIKU,$(OS)), \
++    $(if $(ENABLE_CURL), \
+         curl) \
+     fast_float \
+     icu_headers \
+diff --git a/svl/source/crypto/cryptosign.cxx b/svl/source/crypto/cryptosign.cxx
+index f9e23c54d..dc1c5aa52 100644
+--- a/svl/source/crypto/cryptosign.cxx
++++ b/svl/source/crypto/cryptosign.cxx
+@@ -17,7 +17,8 @@
+ #include <config_crypto.h>
+ #include <o3tl/numeric.hxx>
+ 
+-#if USE_CRYPTO_NSS
++#include <config_features.h>
++#if USE_CRYPTO_NSS && HAVE_FEATURE_CURL
+ #include <systools/curlinit.hxx>
+ #endif
+ 
+@@ -49,7 +50,9 @@
+ #include <cmst.h>
+ 
+ // We use curl for RFC3161 time stamp requests
++#if HAVE_FEATURE_CURL
+ #include <curl/curl.h>
++#endif
+ 
+ #include <com/sun/star/xml/crypto/DigestID.hpp>
+ #include <com/sun/star/xml/crypto/NSSInitializer.hpp>
+@@ -405,6 +408,7 @@ const SEC_ASN1Template recode_message_template[] = {
+       offsetof(cms_recode_message, signedData), recode_signed_data_template, 0 },
+     {0, 0, nullptr, 0}};
+ 
++#if HAVE_FEATURE_CURL
+ size_t AppendToBuffer(char const *ptr, size_t size, size_t nmemb, void *userdata)
+ {
+     OStringBuffer *pBuffer = static_cast<OStringBuffer*>(userdata);
+@@ -412,6 +416,7 @@ size_t AppendToBuffer(char const *ptr, size_t size, size_t nmemb, void *userdata
+ 
+     return size*nmemb;
+ }
++#endif
+ 
+ OUString PKIStatusToString(int n)
+ {
+@@ -1116,6 +1121,11 @@ bool Signing::Sign(OStringBuffer& rCMSHexBuffer)
+ 
+         // Send time stamp request to TSA server, receive response
+ 
++#if !HAVE_FEATURE_CURL
++        SAL_WARN("svl.crypto", "No time stamps without curl");
++        SECITEM_FreeItem(timestamp_request, PR_TRUE);
++        return false;
++#else
+         CURL* curl = curl_easy_init();
+         CURLcode rc;
+         struct curl_slist* slist = nullptr;
+@@ -1209,6 +1219,7 @@ bool Signing::Sign(OStringBuffer& rCMSHexBuffer)
+         curl_slist_free_all(slist);
+         curl_easy_cleanup(curl);
+         SECITEM_FreeItem(timestamp_request, PR_TRUE);
++#endif
+ 
+         memset(&response, 0, sizeof(response));
+ 
+diff --git a/uui/Library_uui.mk b/uui/Library_uui.mk
+index 0e82e131b..11dbe4c1c 100644
+--- a/uui/Library_uui.mk
++++ b/uui/Library_uui.mk
+@@ -17,7 +17,7 @@ $(eval $(call gb_Library_set_include,uui,\
+ $(eval $(call gb_Library_set_componentfile,uui,uui/util/uui,services))
+ 
+ $(eval $(call gb_Library_use_external,uui,boost_headers))
+-$(eval $(call gb_Library_use_external,uui,curl))
++$(if $(ENABLE_CURL),$(eval $(call gb_Library_use_external,uui,curl)))
+ 
+ $(eval $(call gb_Library_use_custom_headers,uui,\
+     officecfg/registry \

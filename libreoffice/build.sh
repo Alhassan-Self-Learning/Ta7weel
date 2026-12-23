@@ -25,7 +25,7 @@ ndk="$sdk/ndk/$ANDROID_NDK_VERSION"
 source="$work/source"
 logs="$work/logs"
 mkdir -p "$logs" "$work/downloads"
-export CCACHE_DIR="$work/ccache" CCACHE_BASEDIR="$work" CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=3G
+export CCACHE_DIR="$work/ccache" CCACHE_BASEDIR="$work" CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=2G
 
 run() { # Keeps the output in a file, and shows the end of it when something fails.
   local log="$logs/$1.log"
