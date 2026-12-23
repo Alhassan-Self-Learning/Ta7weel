@@ -11,6 +11,7 @@ import com.ta7weel.engine.document.DocumentConverter
 import com.ta7weel.engine.document.PhonePageViewer
 import com.ta7weel.engine.document.text.DocumentFonts
 import com.ta7weel.engine.image.ImageConverter
+import com.ta7weel.engine.media.MediaConverter
 import com.ta7weel.engine.office.OfficeConverter
 import dagger.Module
 import dagger.Provides
@@ -29,6 +30,7 @@ object EngineModule {
         ConversionPlanner(
             converters = listOf(
                 ImageConverter.create(context),
+                MediaConverter(context),
                 DocumentConverter.create(context, documentFonts(context), passwords),
                 OfficeConverter(context)
             ),

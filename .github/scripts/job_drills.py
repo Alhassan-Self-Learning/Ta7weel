@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The six failure drills of the blueprint, with the real app on the emulator that is connected.
+"""The six failure drills of the blueprint, with the real app on the emulator that is connected, and one more.
 
 Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
-state, the finished file has every line exactly once, and nothing half written is left. Needs the debug app.
+state, the finished file has every line exactly once, and nothing half written is left. The last one does the same
+with a real video. Needs the debug app.
 
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
@@ -10,6 +11,7 @@ Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 import itertools
 import json
 import os
+import pathlib
 import re
 import sqlite3
 import subprocess
@@ -21,6 +23,9 @@ APP = "com.ta7weel.app.debug"
 TEST_JOBS = f"{APP}/com.ta7weel.app.TestJobsActivity"
 MAIN = f"{APP}/com.ta7weel.app.MainActivity"
 SAVED = "/sdcard/Download/Ta7weel"
+SAVED_VIDEOS = "/sdcard/Movies/Ta7weel"
+LONG_VIDEO = pathlib.Path(__file__).parents[2] / "testing/src/main/assets/samples/clip-long.mp4"
+LONG_VIDEO_MS = 30_000
 LINE_BYTES = 9
 LINES_PER_SECOND = 10
 TRANSFER_JOB = 7001
@@ -115,9 +120,9 @@ def wait_for_percent(job, percent, seconds):
     wait(f"{percent}% of {job}", lambda: staged_bytes(job) >= size, seconds * 2 + 60)
 
 
-def visible_files():
+def visible_files(folder=SAVED):
     """What the user could see. Android hides names that begin with a dot, and so does its own media provider."""
-    names = shell(f"ls {SAVED} 2>/dev/null", check=False).splitlines()
+    names = shell(f"ls {folder} 2>/dev/null", check=False).splitlines()
     return [name for name in names if name.startswith("test")]
 
 
@@ -367,8 +372,57 @@ def drill_limit():
     print("  The limit paused the conversion, and opening the app continued it")
 
 
+# 7. Kill the app in the middle of a real video.
+
+
+def unfinished_videos(job):
+    """What a run has written so far, and not the copy of the input."""
+    names = as_app(f"ls files/staging/{job} 2>/dev/null").splitlines()
+    return [name for name in names if not name.startswith("input.")]
+
+
+def percent_of(job):
+    found = query(f"SELECT percent FROM job_progress WHERE job_id = '{job}'")
+    return (found[0]["percent"] or 0) if found else 0
+
+
+def drill_video():
+    adb("push", str(LONG_VIDEO), "/data/local/tmp/drill.mp4")
+    as_app("mkdir -p files", check=True)
+    as_app("cp /data/local/tmp/drill.mp4 files/drill.mp4", check=True)
+    name = f"test{next(rounds)}"
+    began = time.monotonic()
+    shell(f"am start -W -n {TEST_JOBS} --es video drill.mp4 --es name {name}")
+    job = wait("the job to exist", jobs, 30)[0]["id"]
+    go_home()
+    ended = ("Done", "Failed", "Paused")
+    wait("15% of the video", lambda: percent_of(job) >= 15 or jobs()[0]["state"] in ended, 240)
+    reached = percent_of(job)
+    kill_app()
+    expect(jobs()[0]["state"] == "Running", "The drill came too late. It needs a longer video")
+    expect(not visible_files(SAVED_VIDEOS), "A file was visible before the job was done")
+    first = unfinished_videos(job)
+    expect(len(first) == 1, f"Expected one unfinished file, found {first}")
+    print(f"  Killed at {reached}%, {time.monotonic() - began:.0f} s after the start")
+    open_app()
+    wait("the second run", lambda: jobs()[0]["interruptions"] == 1, 30)
+    # Nothing of the first run may stay, whether the second one is still at it or already done.
+    wait("the end of the unfinished file", lambda: first[0] not in unfinished_videos(job), 30)
+    wait_for_states(["Done"], 300)
+    output = query("SELECT name, size, height, duration_ms FROM output")
+    names = visible_files(SAVED_VIDEOS)
+    expect(len(output) == 1 and names == [output[0]["name"]], f"Expected one file, found {names} and {output}")
+    data = adb("exec-out", f"cat '{SAVED_VIDEOS}/{names[0]}'")
+    expect(len(data) == output[0]["size"] and b"moov" in data, f"The file has {len(data)} bytes, or no index")
+    expect(output[0]["height"] == 480, f"The wrong size: {output}")
+    expect(abs(output[0]["duration_ms"] - LONG_VIDEO_MS) <= 500, f"The wrong length: {output}")
+    expect_empty_staging()
+    print(f"  Back in the queue, and done again from the start: {output[0]}")
+
+
 DRILLS = {
     "kill": drill_kill,
+    "video": drill_video,
     "network": drill_network,
     "storage": drill_storage,
     "files": drill_files,
@@ -385,7 +439,7 @@ def sdk():
 def fresh():
     """An app that was just installed. Files it saved earlier are removed too."""
     shell(f"pm clear {APP}")
-    shell(f"rm -rf {SAVED} /sdcard/Download/drill-input*", check=False)
+    shell(f"rm -rf {SAVED} {SAVED_VIDEOS} /sdcard/Download/drill-input*", check=False)
 
 
 def explain():

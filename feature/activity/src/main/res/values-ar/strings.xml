@@ -44,9 +44,10 @@
     <string name="activity_open">فتح</string>
     <string name="activity_open_nothing">لا يوجد على هذا الهاتف تطبيق يفتح هذا النوع من الملفات</string>
     <string name="activity_convert_again">تحويل مرة أخرى</string>
-    <string name="activity_problem_large">الحجم أكبر مما يحتمله هذا الهاتف. اختر حجمًا أو ملفًا أصغر وأعد المحاولة.</string>
+    <string name="activity_problem_large">الحجم كبير جدًا. اختر حجمًا أو ملفًا أصغر أو حدًّا آخر وأعد المحاولة.</string>
     <string name="activity_use_mobile_data">استخدام بيانات الهاتف</string>
     <string name="activity_waiting_wifi">في انتظار شبكة Wi-Fi</string>
+    <string name="activity_problem_no_sound">لا يوجد صوت في هذا الفيديو لاستخراجه</string>
     <string name="activity_failed_damaged">الملف ناقص أو تالف</string>
     <string name="activity_done">اكتمل</string>
     <string name="activity_done_smaller">اكتمل، أصغر بنسبة %1$s</string>
@@ -104,6 +105,9 @@
     <string name="activity_folder_read_only">حُفظ هنا لأن المجلد الذي اخترته للقراءة فقط.</string>
     <string name="activity_folder_full">حُفظ هنا لأن المجلد الذي اخترته ممتلئ.</string>
     <string name="activity_folder_failed">حُفظ هنا لأن الحفظ في المجلد الذي اخترته لم ينجح.</string>
+    <string name="activity_note_h264">تعذّر على هذا الهاتف حفظ الفيديو بالترميز الذي اخترته، فحُفظ بترميز H.264 الذي يعمل على كل الأجهزة.</string>
+    <string name="activity_note_colors">تعذّر على هذا الهاتف الاحتفاظ بألوان HDR، فحُفظ الفيديو بالألوان العادية.</string>
+    <string name="activity_note_smaller">لا يستطيع هذا الهاتف حفظ فيديو بهذه الدقة، فجاءت دقة النتيجة أقل.</string>
     <string name="activity_help_title">إبقاء العمليات مستمرة</string>
     <string name="activity_help_body">لتوفير البطارية، تُوقف بعض الهواتف التطبيقات عند إطفاء الشاشة. يتابع تحويل عندما يُسمح له، لكن العملية الطويلة تستغرق وقتًا أطول. هذه الإعدادات تمنع ذلك.</string>
     <string name="activity_help_names">قد تختلف الأسماء قليلًا بين إصدارات نظام الهاتف.</string>

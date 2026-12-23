@@ -78,6 +78,7 @@ data class JobSnapshot(
             ErrorCode.ProtectedStream,
             ErrorCode.TooLarge,
             ErrorCode.UnsafeFile,
+            ErrorCode.NoSound,
             // A password is not kept, so only choosing the file again brings the question back.
             ErrorCode.PasswordNeeded,
             ErrorCode.NotAllowed,

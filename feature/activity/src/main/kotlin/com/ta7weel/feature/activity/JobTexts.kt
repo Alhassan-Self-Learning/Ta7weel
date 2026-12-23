@@ -18,6 +18,7 @@ import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.core.model.SearchText
 import com.ta7weel.engine.api.DownloadOptions
 
@@ -83,6 +84,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             actions = actions(snapshot),
             note = text(R.string.activity_original_saved).takeIf { snapshot.next != null && hasOnlyOriginal(snapshot) }
                 ?: outputs.firstNotNullOfOrNull { it.folderProblem }?.let(::folderProblem)
+                ?: outputs.firstNotNullOfOrNull { it.note }?.let(::resultNote)
                 ?: text(R.string.activity_restarted).takeIf { job.restarted }
         )
     }
@@ -220,7 +222,17 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 R.string.activity_problem_no_text
             }
 
+            ErrorCode.NoSound -> R.string.activity_problem_no_sound
+
             ErrorCode.Unknown -> R.string.activity_problem_unknown
+        }
+    )
+
+    fun resultNote(note: ResultNote): String = text(
+        when (note) {
+            ResultNote.SavedAsH264 -> R.string.activity_note_h264
+            ResultNote.StandardColors -> R.string.activity_note_colors
+            ResultNote.SmallerPicture -> R.string.activity_note_smaller
         }
     )
 
@@ -257,7 +269,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                     add(JobAction.Share)
                     add(JobAction.Open)
                 }
-                val isUsable = job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf
+                val isUsable = job.targetFormat?.kind in convertible || job.targetFormat == FileFormat.Pdf
                 if (job.state == JobState.Done && job.kind == JobKind.Conversion && isUsable &&
                     snapshot.results.isNotEmpty()
                 ) {
@@ -272,6 +284,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     private fun counted(plural: Int, count: Int) = resources.getQuantityString(plural, count, format.count(count))
 
     private companion object {
+        /** What Ta7weel makes and can read again. */
+        val convertible = setOf(MediaKind.Image, MediaKind.Video, MediaKind.Audio)
+
         const val LONGEST_GUESS_HOURS = 24
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
     }

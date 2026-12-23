@@ -49,11 +49,13 @@ internal fun ConvertOptions(
     choices: Choices.Ready,
     actions: ConvertActions,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    playback: (@Composable () -> Playback)? = null
 ) {
     val selection = choices.selection
     val options = selection.options
     fun change(new: ConversionOptions) = actions.onChoose(selection.copy(options = new))
+    val isMedia = choices.sources.any { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }
     var arranging by rememberSaveable { mutableStateOf(false) }
     val document = choices.document
     if (arranging && document != null && choices.showsPages) {
@@ -69,9 +71,7 @@ internal fun ConvertOptions(
         return
     }
     // Whatever a preset or the last time set is never hidden.
-    var more by rememberSaveable {
-        mutableStateOf(options.copy(quality = Quality.High, document = DocumentOptions()) != ConversionOptions())
-    }
+    var more by rememberSaveable { mutableStateOf(options.hasMore(isMedia)) }
     SheetLayout(
         title = files.title,
         supporting = files.supporting,
@@ -95,27 +95,40 @@ internal fun ConvertOptions(
         val ready = choices.isAboutPictures || document == null || document.isReadyFor(selection.target)
         if (document != null && !choices.isAboutPictures) DocumentNotices(document, selection.target, actions.onUnlock)
         if (!ready) return@SheetLayout
-        if (choices.hasQuality() && (options.maxBytes == null || !choices.isAboutPictures)) {
+        // A size limit of a picture or video decides the quality.
+        val limited = options.maxBytes != null &&
+            (choices.isAboutPictures || selection.target.kind == MediaKind.Video)
+        if (choices.hasQuality() && !limited) {
             Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
                 change(options.copy(quality = it))
             }
         }
+        if (isMedia) MediaOptions(choices, playback, ::change)
         when {
-            !choices.isAboutPictures -> {
+            !isMedia && !choices.isAboutPictures -> {
                 DocumentChoices(choices, { change(options.copy(document = it)) }, { arranging = true })
                 PresetButtons(choices.preset, actions)
             }
 
-            more -> MoreOptions(choices.preset, options, ::change, actions)
+            more -> {
+                when {
+                    !isMedia -> MorePictureOptions(options, ::change)
+                    selection.target.kind == MediaKind.Video -> MoreVideoOptions(choices, ::change)
+                }
+                PresetButtons(choices.preset, actions)
+            }
 
             else -> QuietButton(stringResource(R.string.convert_more), { more = true })
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            EstimateText(choices)
             when {
-                choices.isAboutPictures -> Details(options)
+                isMedia -> MediaDetails(choices)
+
+                choices.isAboutPictures -> PictureDetails(options)
 
                 // Whatever the switches say, a PDF gets nothing but the picture.
-                choices.sources.any { it.kind == MediaKind.Image } -> Details(ConversionOptions())
+                choices.sources.any { it.kind == MediaKind.Image } -> PictureDetails(ConversionOptions())
             }
             if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
                 Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
@@ -133,13 +146,18 @@ internal fun ConvertLoading(files: FilesUi, modifier: Modifier = Modifier) = She
     action = {}
 ) { LoadingState(rows = 2) }
 
+/** Something is chosen that only the part behind "More options" shows. */
+private fun ConversionOptions.hasMore(isMedia: Boolean): Boolean {
+    val shown = copy(quality = Quality.High, document = DocumentOptions())
+    return if (isMedia) {
+        shown.copy(shortestSide = null, mute = false, trim = null) != ConversionOptions()
+    } else {
+        shown != ConversionOptions()
+    }
+}
+
 @Composable
-private fun MoreOptions(
-    preset: Preset?,
-    options: ConversionOptions,
-    onChange: (ConversionOptions) -> Unit,
-    actions: ConvertActions
-) {
+private fun MorePictureOptions(options: ConversionOptions, onChange: (ConversionOptions) -> Unit) {
     val format = rememberValueFormatter()
     Options(
         R.string.convert_longest_side,
@@ -173,9 +191,9 @@ private fun MoreOptions(
             { onChange(options.copy(keepDetails = it)) }
         )
     }
-    PresetButtons(preset, actions)
 }
 
+/** Saves the choices, or deletes the user's own preset that they came from. */
 @Composable
 private fun PresetButtons(preset: Preset?, actions: ConvertActions) {
     if (preset?.name != null) {
@@ -201,17 +219,22 @@ private fun PresetButtons(preset: Preset?, actions: ConvertActions) {
 
 /** Says in every case what happens to the place, the date and the camera. */
 @Composable
-private fun Details(options: ConversionOptions) = Row(
-    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    val icon = if (options.keepLocation) DesignR.drawable.ic_location else DesignR.drawable.ic_location_off
-    val text = when {
+private fun PictureDetails(options: ConversionOptions) = Details(
+    options.keepLocation,
+    when {
         options.keepLocation && options.keepDetails -> R.string.convert_details_all
         options.keepLocation -> R.string.convert_details_location
         options.keepDetails -> R.string.convert_details_camera
         else -> R.string.convert_details_none
     }
+)
+
+@Composable
+internal fun Details(keepsLocation: Boolean, @StringRes text: Int) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val icon = if (keepsLocation) DesignR.drawable.ic_location else DesignR.drawable.ic_location_off
     Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
 }
@@ -220,7 +243,7 @@ private val sides = listOf(null, 3840, 2560, 1600, 1080)
 private val fileSizes = listOf(null, 2_000_000L, 1_000_000L, 500_000L, 200_000L)
 
 /** A preset can hold a value that is not in the list. */
-private fun <T : Comparable<T>> withCurrent(values: List<T?>, current: T?): List<T?> = if (current in
+internal fun <T : Comparable<T>> withCurrent(values: List<T?>, current: T?): List<T?> = if (current in
     values
 ) {
     values

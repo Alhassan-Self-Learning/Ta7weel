@@ -5,8 +5,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
@@ -14,8 +19,12 @@ import com.ta7weel.core.files.InputFile
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.Estimate
+import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.PagePick
+import com.ta7weel.engine.api.Trim
 import com.ta7weel.engine.api.Turn
+import com.ta7weel.engine.api.VideoCodec
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.WindowSize
@@ -54,10 +63,34 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
         More("convert_more", WindowSize.Component, { Sheet(photos, ready(options = everything)) }),
         OwnPreset("convert_own_preset", WindowSize.Component, { Sheet(photos, ready(options = kept, preset = own())) }),
         Unsupported("convert_unsupported", content = {
-            Sheet(listOf(file("clip.mp4", FileFormat.Mp4)), Choices.Unsupported(listOf(FileFormat.Mp4)))
+            Sheet(listOf(file("letter.docx", FileFormat.Docx)), Choices.Unsupported(listOf(FileFormat.Docx)))
         }),
         UnsupportedPicture("convert_unsupported_picture", content = {
             Sheet(listOf(file("scan.tiff", FileFormat.Tiff)), Choices.Unsupported(listOf(FileFormat.Tiff)))
+        }),
+        Video("convert_video", content = { Sheet(listOf(video), aVideo()) }),
+        Videos("convert_videos", content = {
+            Sheet(
+                List(2) { video },
+                aVideo(ConversionOptions(shortestSide = 720))
+                    .copy(media = null, estimate = Estimate(3_100_000, losesQuality = true))
+            )
+        }),
+        VideoMore("convert_video_more", WindowSize.Component, {
+            Sheet(listOf(video), aVideo(allForVideo).copy(hdr = true, estimate = Estimate(15_200_000, true)))
+        }),
+        Cutting("convert_cutting", WindowSize.Component, {
+            Sheet(listOf(video), aVideo(ConversionOptions(trim = Trim(12_300, 65_000))), playback = { FakePlayback() })
+        }),
+        CuttingUnplayable("convert_cutting_unplayable", WindowSize.Component, {
+            Sheet(listOf(sound), aSound(ConversionOptions(trim = Trim(0, 20_000))), playback = { FakePlayback(true) })
+        }),
+        SoundOfVideo("convert_sound_of_video", content = {
+            Sheet(listOf(video), aVideo(target = FileFormat.M4a).copy(estimate = Estimate(1_400_000, false)))
+        }),
+        Sound("convert_sound", content = { Sheet(listOf(sound), aSound()) }),
+        UnsupportedVideo("convert_unsupported_video", content = {
+            Sheet(listOf(file("clip.avi", FileFormat.Avi)), Choices.Unsupported(listOf(FileFormat.Avi)))
         }),
         Mixed("convert_mixed", content = { Sheet(photos, Choices.Mixed) }),
         PhotosToPdf("convert_pdf_photos", WindowSize.Component, { Sheet(photos, photosToPdf) }),
@@ -118,8 +151,53 @@ private fun Screen(state: ConvertUiState, offline: Boolean = false) = ConvertScr
 private fun presets() = ConvertUiState.Ready((listOf(own()) + PresetStore.builtIn).map { it.toUi() })
 
 @Composable
-private fun Sheet(files: List<InputFile>, choices: Choices, note: String? = null) =
-    ConvertSheet(rememberFiles(files, note), choices, ConvertActions())
+private fun Sheet(
+    files: List<InputFile>,
+    choices: Choices,
+    note: String? = null,
+    playback: @Composable () -> Playback = { FakePlayback() }
+) = ConvertSheet(rememberFiles(files, note), choices, ConvertActions(), playback = playback)
+
+/** Shows a grey area where the video would be. */
+private class FakePlayback(override val failed: Boolean = false) : Playback {
+    override val positionMs = 12_300L
+    override val isPlaying = false
+    override fun play(untilMs: Long) = Unit
+    override fun pause() = Unit
+    override fun seek(positionMs: Long) = Unit
+
+    @Composable
+    override fun Picture(modifier: Modifier) = Box(modifier.fillMaxSize().background(ComposeColor.DarkGray))
+}
+
+private val video = file("VID_20260715.mov", FileFormat.Mov)
+private val sound = file("voice.opus", FileFormat.Opus)
+private val allForVideo = ConversionOptions(
+    shortestSide = 720,
+    maxBytes = 16_000_000,
+    videoCodec = VideoCodec.Hevc,
+    mute = true,
+    keepHdr = true,
+    keepLocation = true
+)
+
+private fun aVideo(options: ConversionOptions = ConversionOptions(), target: FileFormat = FileFormat.Mp4) =
+    Choices.Ready(
+        targets = listOf(FileFormat.Mp4, FileFormat.M4a, FileFormat.Wav),
+        selection = Selection(target, options),
+        sources = listOf(FileFormat.Mov),
+        media = MediaInfo(1920, 1080, durationMs = 95_400, canTrim = true, hasSound = true),
+        videoCodecs = VideoCodec.entries,
+        estimate = Estimate(4_730_000, losesQuality = false)
+    )
+
+private fun aSound(options: ConversionOptions = ConversionOptions()) = Choices.Ready(
+    targets = listOf(FileFormat.M4a, FileFormat.Wav),
+    selection = Selection(FileFormat.M4a, options),
+    sources = listOf(FileFormat.Opus),
+    media = MediaInfo(0, 0, durationMs = 48_200, canTrim = true, hasSound = true),
+    estimate = Estimate(1_160_000, losesQuality = true)
+)
 
 @Composable
 private fun own() = Preset(

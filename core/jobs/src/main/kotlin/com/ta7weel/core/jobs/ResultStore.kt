@@ -39,7 +39,8 @@ internal class ResultStore(
                 createdAt = now(),
                 folder = published.folder,
                 folderProblem = published.folderProblem,
-                sourceFormat = job.sourceFormat.takeIf { job.kind == JobKind.Conversion }
+                sourceFormat = job.sourceFormat.takeIf { job.kind == JobKind.Conversion },
+                note = produced.note
             ).also { store.addOutput(it) }
         }
     }

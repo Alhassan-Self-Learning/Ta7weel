@@ -31,7 +31,7 @@ show_failures() {
     grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
   echo '::endgroup::'
   echo '::group::What the app and the codecs logged'
-  grep -rhaE 'Ta7weel(Timing|Images)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif)' \
+  grep -rhaE 'Ta7weel(Timing|Images|Media)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif|Transformer|GlUtil|FrameProcessor)| F DEBUG +: (Abort|signal|Cmdline| +#0)' \
     app/build/outputs engine/*/build/outputs --include='*.txt' 2> /dev/null |
     grep -v 'Stop() called but track is not started' | cut -c1-400 | sort -u | tail -300 || true
   echo '::endgroup::'
@@ -47,6 +47,38 @@ explain_device() {
   echo '::endgroup::'
 }
 
+# Android 10's image starts zygote, the parent of all apps, before it sets how much memory an app may use.
+# On a slow start zygote is first, and every app then gets 16 MB instead of 512. See docs/decisions/0005.
+app_memory_mb() {
+  local range
+  # shellcheck disable=SC2016 # The device expands these.
+  range=$(adb shell 'grep -m 1 "dalvik-main space" "/proc/$(pidof zygote64)/maps"' | cut -d ' ' -f 1)
+  # Half of the space is for moving things.
+  echo $(((0x${range#*-} - 0x${range%-*}) / 2097152))
+}
+
+check_app_memory() {
+  [ "$(adb shell getprop ro.build.version.sdk)" = 29 ] || return 0
+  adb root
+  adb wait-for-device
+  local memory
+  memory=$(app_memory_mb)
+  echo "Each app may use $memory MB."
+  if [ "$memory" -lt 64 ]; then
+    echo 'Starting Android again, because it did not read its own setting in time.'
+    adb shell 'setprop sys.boot_completed 0; stop; start'
+    # shellcheck disable=SC2016 # The device expands these.
+    timeout 300 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
+    adb shell input keyevent 82
+    memory=$(app_memory_mb)
+    echo "Each app may use $memory MB now."
+    [ "$memory" -ge 64 ]
+  fi
+  adb unroot
+  adb wait-for-device
+}
+
+check_app_memory
 for attempt in 1 2 3; do
   wait_until_apps_install
   # Everything is already compiled. A small heap leaves the memory to the emulator.
@@ -54,13 +86,13 @@ for attempt in 1 2 3; do
     show_failures
     exit 1
   fi
-  if tests_ran app && tests_ran core/files && tests_ran engine/image && tests_ran engine/document &&
-    tests_ran engine/office; then
+  if tests_ran app && tests_ran core/files && tests_ran engine/image && tests_ran engine/media &&
+    tests_ran engine/document && tests_ran engine/office; then
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' \
       app/"$results" core/files/"$results" engine/*/"$results" --include='*.xml'
-    grep -rhoE 'Ta7weel(Timing|Images).*' app/build/outputs engine/*/build/outputs --include='*.txt' | sort -u || true
+    grep -rhoE 'Ta7weel(Timing|Images|Media).*' app/build/outputs engine/*/build/outputs --include='*.txt' | sort -u || true
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null
     wait_until_apps_install

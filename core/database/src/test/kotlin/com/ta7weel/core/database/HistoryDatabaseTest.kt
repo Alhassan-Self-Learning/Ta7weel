@@ -9,6 +9,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.core.model.SearchText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -233,9 +234,10 @@ class HistoryDatabaseTest {
             "NoConnection WaitingForWifi LinkExpired SignInNeeded RestrictedPlatform ProtectedStream NotEnoughSpace " +
                 "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown TooHot TimeLimit " +
                 "TooLarge ServerProblem PrivateAddress InsecureLink NotAFile UnsafeFile LiveStream " +
-                "PasswordNeeded NotAllowed NoText",
+                "PasswordNeeded NotAllowed NoText NoSound",
             ErrorCode.entries.joinToString(" ")
         )
         assertEquals("AccessLost NotFound ReadOnly Full CannotWrite", FolderProblem.entries.joinToString(" "))
+        assertEquals("SavedAsH264 StandardColors SmallerPicture", ResultNote.entries.joinToString(" "))
     }
 }

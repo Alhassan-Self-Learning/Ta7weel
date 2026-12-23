@@ -19,9 +19,12 @@ import com.ta7weel.core.jobs.JobWork
 import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.jobs.countingJob
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.settings.LanguageSettings
+import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.DownloadOptions
+import java.io.File
 import kotlinx.coroutines.launch
 
 internal fun testJobsOpener(context: Context): (() -> Unit)? =
@@ -55,7 +58,7 @@ data class TestJobs(
 }
 
 /**
- * Starts jobs that only count, and downloads from a server of the tests.
+ * Starts jobs that only count, one real conversion, and downloads from a server of the tests.
  *
  * The failure drills (job_drills.py and download_drills.py in .github/scripts) start it with the values already
  * filled in. Only adb and the app itself can open it, because the manifest asks callers for a permission that other
@@ -79,6 +82,7 @@ class TestJobsActivity : ComponentActivity() {
                 )
             )
         }
+        if (savedInstanceState == null) intent.getStringExtra(VIDEO)?.let(::convert)
         if (savedInstanceState == null) intent.getStringExtra(LINK)?.let(::download)
         setContent {
             Ta7weelTheme {
@@ -107,6 +111,23 @@ class TestJobsActivity : ComponentActivity() {
 
     private fun start(jobs: TestJobs) = submit(jobs.jobs())
 
+    /**
+     * A real conversion that takes a while, of a video that the drill has put into the private folder of the app. The
+     * app refuses to read from there, as it must, so the video goes to the downloads first.
+     */
+    private fun convert(video: String) = submit(
+        listOf(
+            NewJob(
+                kind = JobKind.Conversion,
+                inputName = "${intent.getStringExtra(NAME)}.mp4",
+                inputUri = createInput("drill-input-$video", File(filesDir, video).readBytes()),
+                sourceFormat = FileFormat.Mp4,
+                targetFormat = FileFormat.Mp4,
+                options = ConversionOptions(shortestSide = 480).toJson()
+            )
+        )
+    )
+
     /** A real download, from a server that has only a private address. See [TestServer]. */
     private fun download(link: String) {
         TestServer.set(this, intent.getStringExtra(SERVER))
@@ -130,10 +151,10 @@ class TestJobsActivity : ComponentActivity() {
         }
     }
 
-    private fun createInput(name: String): Uri? {
+    private fun createInput(name: String, content: ByteArray = "input".encodeToByteArray()): Uri? {
         val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }
         return contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.also { uri ->
-            contentResolver.openOutputStream(uri)?.use { it.write("input".encodeToByteArray()) }
+            contentResolver.openOutputStream(uri)?.use { it.write(content) }
         }
     }
 
@@ -143,6 +164,7 @@ class TestJobsActivity : ComponentActivity() {
         const val COUNT = "count"
         const val INPUT = "input"
         const val NAME = "name"
+        const val VIDEO = "video"
         const val LINK = "link"
         const val SERVER = "server"
     }

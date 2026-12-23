@@ -53,7 +53,7 @@
     </plurals>
     <string name="settings_about">About</string>
     <string name="settings_version">Ta7weel %1$s</string>
-    <string name="settings_preview">Early version. It converts photos and downloads files.</string>
+    <string name="settings_preview">Early version. It converts photos, videos, sound, PDFs and Office files, and downloads files.</string>
     <string name="settings_gallery">Open component gallery</string>
     <string name="settings_background">Background work</string>
     <string name="settings_background_help">Keep tasks running</string>
