@@ -20,7 +20,12 @@ rm -rf "$result" "$work/unpacked"
 mkdir -p "$result" "$work/unpacked"
 
 echo "Packing the library"
-(cd "$kit/android" && ./gradlew -q --no-daemon ffmpeg-kit-next-android-lib:assembleRelease)
+for try in 1 2 3; do
+  (cd "$kit/android" && ./gradlew -q --no-daemon --init-script "$here/mirror.init.gradle" \
+    ffmpeg-kit-next-android-lib:assembleRelease) && break
+  [ "$try" -lt 3 ] || refuse "the library could not be packed"
+  sleep 60 # What it needs is downloaded, and a server may be busy.
+done
 cp "$kit/android/ffmpeg-kit-next-android-lib/build/outputs/aar/ffmpeg-kit-next-release.aar" "$result/$name.aar"
 unzip -q "$result/$name.aar" -d "$work/unpacked"
 

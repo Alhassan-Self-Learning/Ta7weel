@@ -1,0 +1,6 @@
+// Google's copy of Maven Central first, because Central itself often turns GitHub's machines away (429).
+def mirror = "https://maven-central.storage-download.googleapis.com/maven2"
+allprojects {
+    buildscript.repositories.maven { url = mirror }
+    repositories.maven { url = mirror }
+}
