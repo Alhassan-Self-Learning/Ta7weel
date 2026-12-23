@@ -11,6 +11,8 @@ enum class JobState { Queued, Waiting, Running, Paused, Verifying, Done, Failed,
 enum class ErrorCode {
     NoConnection,
     WaitingForWifi,
+
+    /** The site does not give the file under this address, any more or at all. */
     LinkExpired,
     SignInNeeded,
     RestrictedPlatform,
@@ -31,7 +33,25 @@ enum class ErrorCode {
     TooHot,
 
     /** Android lets background work run for six hours a day. Opening the app starts a new count. */
-    TimeLimit
+    TimeLimit,
+
+    /** The site does not answer, or not properly. Another try can help. */
+    ServerProblem,
+
+    /** The address leads to the phone itself or into a private network. */
+    PrivateAddress,
+
+    /** The way to the site is not encrypted and the user has not agreed to that, or its certificate is wrong. */
+    InsecureLink,
+
+    /** There is a web page or a message instead of a file. */
+    NotAFile,
+
+    /** An app or another program. */
+    UnsafeFile,
+
+    /** A broadcast that is still going on, so it has no end. */
+    LiveStream
 }
 
 /** Why a file could not go to the folder the user picked. */

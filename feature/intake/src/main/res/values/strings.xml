@@ -15,8 +15,16 @@
     <string name="intake_handoff_title">Save it in %1$s first</string>
     <string name="intake_handoff_body">Ta7weel does not download from %1$s. If %1$s lets you save this photo or video, save it there. Then share the file with Ta7weel.</string>
     <!-- %1$s is a site, such as example.org. -->
+    <string name="intake_download_from">From %1$s</string>
+    <string name="intake_download_rights">Only download files that are yours or that you have permission to save.</string>
+    <string name="intake_download_http">This link is not encrypted. Others on the same network could see or change the file on its way.</string>
+    <string name="intake_download_private">Private download</string>
+    <string name="intake_download_private_body">The file is saved, but Activity and Library do not remember it.</string>
+    <string name="intake_download_start">Download</string>
+    <string name="intake_download_start_anyway">Download anyway</string>
+    <!-- %1$s is the name of a platform, such as Internet Archive. -->
     <string name="intake_link_title">Link to %1$s</string>
-    <string name="intake_link_body">Ta7weel understood the link and has not opened it. Downloading comes in a later version.</string>
+    <string name="intake_link_body">Ta7weel understood the link and has not opened it. Downloading from this site comes in a later version.</string>
     <plurals name="intake_unreadable_title">
         <item quantity="one">The file could not be opened</item>
         <item quantity="other">The files could not be opened</item>

@@ -29,5 +29,7 @@
     <string name="ds_sample_convert">Convert</string>
     <string name="ds_sample_fact_size">Size</string>
     <string name="ds_sample_fact_folder">Saved in</string>
+    <string name="ds_sample_wifi">Wi-Fi only</string>
+    <string name="ds_sample_wifi_body">Without Wi-Fi, downloads wait.</string>
     <string name="ds_sample_type">Change one form into another</string>
 </resources>

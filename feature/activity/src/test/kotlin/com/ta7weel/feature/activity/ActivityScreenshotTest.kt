@@ -6,11 +6,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
+import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.testing.SampleJobs
 import com.ta7weel.testing.SampleJobs.Companion.change
@@ -43,6 +45,8 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         Finished("job_finished", { Detail("photos") }),
         Stopped("job_stopped", { Detail("stopped", otherStates) }),
         OtherFolder("job_other_folder", { Detail("folder", otherStates) }),
+        Downloads("activity_downloads", { Screen(rememberJobTexts().list(downloads)) }),
+        Restarted("job_restarted", { Detail("restarted", downloads) }),
         HelpXiaomi("help_xiaomi", { Help(PhoneMaker.Xiaomi, offerStrongest = true) }),
         HelpSamsung("help_samsung", { Help(PhoneMaker.Samsung) }),
         HelpOther("help_other", { Help(PhoneMaker.Other) })
@@ -86,6 +90,32 @@ private val otherStates = listOf(
     job("folder", "plan.png", FileFormat.Png, FileFormat.WebP, 5_000_000)
         .done("plan.webp", 1_000_000, "Pictures/Ta7weel")
         .run { copy(outputs = outputs.map { it.copy(folderProblem = FolderProblem.AccessLost) }) }
+)
+
+private fun download(id: String, name: String, size: Long, change: JobEntity.() -> JobEntity) =
+    job(id, name, null, checkNotNull(FileFormat.fromName(name)), size, JobKind.Download)
+        .change { copy(sourceLink = "https://files.example.org/$name") }
+        .change(change)
+
+private val downloads = listOf(
+    download("restarted", "lecture-07.mp4", 734_000_000) { copy(restarted = true) }
+        .running(percent = 31, speed = 9_000_000),
+    download("offline", "interview.mp3", 52_000_000) {
+        copy(state = JobState.Waiting, errorCode = ErrorCode.NoConnection)
+    },
+    download("busy", "archive.pdf", 90_000_000) { this }
+        .running(percent = 64, speed = null)
+        .change { copy(state = JobState.Paused, errorCode = ErrorCode.ServerProblem) },
+    download("expired", "song.flac", 31_000_000) {
+        copy(state = JobState.Failed, errorCode = ErrorCode.LinkExpired)
+    },
+    download("sign-in", "contract.pdf", 1_000_000) {
+        copy(state = JobState.Failed, errorCode = ErrorCode.SignInNeeded)
+    },
+    download("stream", "concert.mp4", 1_000_000) {
+        copy(state = JobState.Failed, errorCode = ErrorCode.ProtectedStream)
+    },
+    download("done", "photo.jpg", 3_400_000) { this }.done("photo.jpg", 3_400_000, "Pictures/Ta7weel")
 )
 
 @Composable

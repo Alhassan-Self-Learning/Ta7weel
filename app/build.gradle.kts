@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.7.0"
     }
 
     androidResources {
@@ -27,6 +27,9 @@ android {
             keyPassword = "android"
         }
     }
+
+    // The small streams that the tests of the engine use as well.
+    sourceSets.getByName("androidTest").assets.srcDir("../engine/download/src/test/resources/streams")
 
     buildTypes {
         debug {
@@ -75,4 +78,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }

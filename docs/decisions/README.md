@@ -14,3 +14,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0008](0008-storage.md) | Choices made while building storage | 2026-12-22 |
 | [0009](0009-job-system.md) | Choices made while building the job system, and two more permissions | 2026-12-22 |
 | [0010](0010-share-intake.md) | Choices made while building the share intake | 2026-12-22 |
+| [0012](0012-direct-downloads.md) | Choices made while building direct downloads | 2026-12-23 |

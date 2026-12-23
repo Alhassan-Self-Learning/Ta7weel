@@ -19,6 +19,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -27,13 +28,14 @@ import kotlinx.coroutines.flow.map
 object JobsModule {
     @Provides
     @Singleton
-    fun jobSystem(
+    internal fun jobSystem(
         @ApplicationContext context: Context,
         database: HistoryDatabase,
         staging: StagingArea,
         publisher: Publisher,
         inputs: InputReader,
-        settings: SettingsStore
+        settings: SettingsStore,
+        downloads: DownloadWork
     ): JobSystem = JobSystem.create(
         context = context,
         database = database,
@@ -41,7 +43,7 @@ object JobsModule {
         publisher = publisher,
         inputs = inputs,
         // The engines come here, one for each stage from 5 on.
-        works = testWorks(context),
+        works = testWorks(context) + downloads,
         environment = AppJobEnvironment(context, settings)
     )
 }
@@ -49,7 +51,14 @@ object JobsModule {
 /** Gives the job system the settings, language and number style of the app. */
 private class AppJobEnvironment(private val context: Context, store: SettingsStore) : JobEnvironment {
     override val settings = store.settings
-        .map { JobSettings(it.saveFolder?.let(Uri::parse), it.wifiOnly, it.parallelDownloads) }
+        .map {
+            JobSettings(
+                saveFolder = it.saveFolder?.let(Uri::parse),
+                wifiOnly = it.wifiOnly,
+                parallelDownloads = it.parallelDownloads,
+                keepLinksFor = it.linkHistory.days?.days
+            )
+        }
         .distinctUntilChanged()
 
     override fun localizedContext(): Context = LanguageSettings.wrap(context)

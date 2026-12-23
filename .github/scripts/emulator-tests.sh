@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the emulator tests and then the failure drills of the job system. Fails if no test ran.
+# Runs the emulator tests, and then the failure drills of the job system and of downloads. Fails if no test ran.
 #
 # If Android restarts its system processes, the app cannot be installed for a while, and Gradle then
 # passes without running a test. Only that case is tried again.
@@ -57,8 +57,11 @@ for attempt in 1 2 3; do
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null
     wait_until_apps_install
-    python3 .github/scripts/job_drills.py
-    exit 0
+    # Both always run, so that one fault does not hide another.
+    drills=0
+    python3 .github/scripts/job_drills.py || drills=1
+    python3 .github/scripts/download_drills.py || drills=1
+    exit "$drills"
   fi
   explain_device
 done

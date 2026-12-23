@@ -145,6 +145,8 @@ class JobSystem internal constructor(
             }
             hosts.cleanUpRegularly()
             JobKind.entries.forEach { ensureRunning(it) }
+            // Now, and whenever the user chooses another time.
+            environment.settings.map { it.keepLinksFor }.distinctUntilChanged().collect { forget() }
         }
     }
 
@@ -186,7 +188,8 @@ class JobSystem internal constructor(
                 createdAt = batch.createdAt + index,
                 inputSize = job.inputSize,
                 sourceFormat = job.sourceFormat,
-                targetFormat = job.targetFormat
+                targetFormat = job.targetFormat,
+                isPrivate = job.isPrivate
             )
         }
         created.zip(newJobs).forEach { (job, new) -> new.copyOf?.let { startCopy(job.id, it) } }
@@ -296,9 +299,12 @@ class JobSystem internal constructor(
         }
         val batch = job.batchId?.let { store.batch(it) } ?: return
         val all = store.inBatch(batch.id)
-        val atRest = all.all { it.state.hasEnded || (it.state == JobState.Paused && it.errorCode != null) }
-        if (atRest) notices.showResult(batch, all)
+        if (all.all(store::isAtRest)) notices.showResult(batch, all)
+        forget()
     }
+
+    /** Removes links and private downloads that have been kept for long enough. */
+    internal suspend fun forget() = store.forget(environment.settings.first().keepLinksFor)
 
     /** How the job system saves and removes files. Tests have no media storage. */
     internal class PublisherAccess(

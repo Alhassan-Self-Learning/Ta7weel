@@ -29,5 +29,7 @@
     <string name="ds_sample_convert">تحويل</string>
     <string name="ds_sample_fact_size">الحجم</string>
     <string name="ds_sample_fact_folder">محفوظ في</string>
+    <string name="ds_sample_wifi">شبكة Wi-Fi فقط</string>
+    <string name="ds_sample_wifi_body">تنتظر التنزيلات حتى يتصل الهاتف بشبكة Wi-Fi.</string>
     <string name="ds_sample_type">التحويل من شكل إلى آخر</string>
 </resources>

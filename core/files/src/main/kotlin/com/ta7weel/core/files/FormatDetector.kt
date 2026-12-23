@@ -15,13 +15,14 @@ import java.util.zip.ZipInputStream
  * The name and the type another app reports only settle what bytes cannot: which kind of text it is, which kind
  * of old Office file, and whether a Windows Media file holds video.
  */
-internal object FormatDetector {
+object FormatDetector {
     private const val HEAD_BYTES = 8 * 1024
 
     /** An archive can claim to be endless. Office files name their parts early. */
     private const val MAX_ZIP_ENTRIES = 100
     private const val MAX_UNZIPPED_BYTES = 4L * 1024 * 1024
 
+    /** [open] is called up to twice, and starts at the beginning each time. */
     fun detect(name: String, reportedType: String?, open: () -> InputStream): FileFormat? {
         val head = open().use { it.readUpTo(HEAD_BYTES) }
         if (head.isEmpty()) return null

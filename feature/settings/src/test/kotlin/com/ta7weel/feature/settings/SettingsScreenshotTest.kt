@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.settings.AppLanguage
+import com.ta7weel.core.settings.LinkHistory
 import com.ta7weel.core.settings.ThemeMode
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
@@ -47,11 +48,19 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
 
 @Composable
 private fun Screen(wallpaper: Boolean) = SettingsScreen(
-    state = SettingsUiState(AppLanguage.System, ThemeMode.System, false, wallpaper, version = "0.2.0"),
+    state = SettingsUiState(
+        language = AppLanguage.System,
+        theme = ThemeMode.System,
+        wallpaperColors = false,
+        wallpaperColorsAvailable = wallpaper,
+        downloads = DownloadSettings(wifiOnly = true, parallel = 2, LinkHistory.ThirtyDays),
+        version = "0.2.0"
+    ),
     onBack = {},
     onLanguage = {},
     onTheme = {},
     onWallpaperColors = {},
+    onDownloads = {},
     onBackgroundHelp = {},
     onOpenGallery = null,
     onOpenTestJobs = null

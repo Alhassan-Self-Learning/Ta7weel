@@ -66,7 +66,11 @@ data class JobEntity(
     /** The user allowed mobile data for this one, whatever the setting says. */
     @ColumnInfo(name = "any_network", defaultValue = "0") val anyNetwork: Boolean = false,
     /** How often the app was killed while this job ran, since the user last started it. */
-    @ColumnInfo(defaultValue = "0") val interruptions: Int = 0
+    @ColumnInfo(defaultValue = "0") val interruptions: Int = 0,
+    /** Nothing about it is kept once it is done. */
+    @ColumnInfo(name = "is_private", defaultValue = "0") val isPrivate: Boolean = false,
+    /** The file changed on the server during the download, so it began again. */
+    @ColumnInfo(defaultValue = "0") val restarted: Boolean = false
 )
 
 /** Kept apart from [JobEntity], so that frequent writes do not refresh the whole list. */

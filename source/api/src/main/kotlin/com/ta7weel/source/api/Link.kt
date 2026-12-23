@@ -1,5 +1,6 @@
 package com.ta7weel.source.api
 
+import com.ta7weel.core.network.PublicAddress
 import java.net.IDN
 
 /**
@@ -77,20 +78,7 @@ class Link private constructor(
 /** The four numbers of an address such as `192.168.1.1`. */
 internal class IpAddress private constructor(private val parts: List<Int>) {
     /** Everything that is not a public address of one computer on the internet. */
-    val isPrivate: Boolean
-        get() {
-            val (first, second, third) = parts
-            return when (first) {
-                0, 10, 127 -> true
-                100 -> second in 64..127
-                169 -> second == 254
-                172 -> second in 16..31
-                192 -> second == 168 || (second == 0 && third in setOf(0, 2)) || (second == 88 && third == 99)
-                198 -> second in 18..19 || (second == 51 && third == 100)
-                203 -> second == 0 && third == 113
-                else -> first >= 224
-            }
-        }
+    val isPrivate: Boolean get() = !PublicAddress.isPublic(ByteArray(parts.size) { parts[it].toByte() })
 
     companion object {
         private val number = Regex("0|[1-9][0-9]{0,2}")

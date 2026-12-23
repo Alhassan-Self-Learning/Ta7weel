@@ -1,0 +1,22 @@
+package com.ta7weel.engine.api
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DownloadOptionsTest {
+    @Test
+    fun comesBackAsItWasStored() = listOf(true, false).map(::DownloadOptions).forEach {
+        assertEquals(it, DownloadOptions.fromJson(it.toJson()))
+    }
+
+    /** Consent has to be there in so many words. */
+    @Test
+    fun withoutConsentThereIsNone() {
+        assertEquals(DownloadOptions(allowHttp = false), DownloadOptions.fromJson("""{"download":1}"""))
+        listOf("", "{}", "[]", """{"conversion":1}""").forEach { assertNull(it, DownloadOptions.fromJson(it)) }
+    }
+}

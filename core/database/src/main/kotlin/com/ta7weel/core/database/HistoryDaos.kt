@@ -6,6 +6,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.SearchText
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +77,59 @@ interface JobDao {
 
     @Query("UPDATE job SET any_network = 1 WHERE id = :id")
     suspend fun allowAnyNetwork(id: String)
+
+    /** What a download turned out to be. Values that are null stay as they are. */
+    @Query(
+        """
+        UPDATE job SET input_name = COALESCE(:name, input_name), search_name = COALESCE(:searchName, search_name),
+            input_size = COALESCE(:size, input_size), target_format = COALESCE(:format, target_format)
+        WHERE id = :id
+        """
+    )
+    suspend fun describe(
+        id: String,
+        name: String?,
+        size: Long?,
+        format: FileFormat?,
+        searchName: String? = name?.let(SearchText::normalize)
+    )
+
+    @Query("UPDATE job SET restarted = :restarted WHERE id = :id")
+    suspend fun setRestarted(id: String, restarted: Boolean)
+
+    /** Removes the links of jobs that ended before these times. The entries stay. */
+    @Query(
+        """
+        UPDATE job SET source_link = NULL WHERE source_link IS NOT NULL AND (
+            (state = 'Done' AND finished_at <= :doneBefore) OR
+            (state IN ('Failed', 'Cancelled') AND finished_at <= :otherBefore)
+        )
+        """
+    )
+    suspend fun forgetLinks(doneBefore: Long, otherBefore: Long)
+
+    /** Private jobs that are done or cancelled, and failed ones that nobody has started again in time. */
+    @Query(
+        """
+        SELECT * FROM job WHERE is_private = 1 AND
+            (state IN ('Done', 'Cancelled') OR (state = 'Failed' AND finished_at <= :failedBefore))
+        """
+    )
+    suspend fun findEndedPrivate(failedBefore: Long): List<JobEntity>
+
+    /** Leaves no trace of a job here. The files it saved are not touched. */
+    @Transaction
+    suspend fun erase(job: JobEntity) {
+        deleteOutputsOf(job.id)
+        delete(job.id)
+        job.batchId?.let { deleteEmptyBatch(it) }
+    }
+
+    @Query("DELETE FROM output WHERE job_id = :jobId")
+    suspend fun deleteOutputsOf(jobId: String)
+
+    @Query("DELETE FROM batch WHERE id = :id AND NOT EXISTS (SELECT 1 FROM job WHERE batch_id = :id)")
+    suspend fun deleteEmptyBatch(id: String)
 
     /** Files made by the job stay in the library. */
     @Query("DELETE FROM job WHERE id = :id")

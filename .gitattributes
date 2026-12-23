@@ -3,3 +3,6 @@
 *.jar binary
 *.png binary
 *.keystore binary
+*.ts binary
+*.m4s binary
+*.mp4 binary

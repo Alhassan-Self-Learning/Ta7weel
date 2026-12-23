@@ -20,7 +20,7 @@ internal class ResultStore(
 ) {
     suspend fun save(job: JobEntity, produced: ProducedFile, folder: Uri?) {
         val worker = currentCoroutineContext()
-        val finished = FinishedFile(produced.file, job.inputName, produced.format, produced.preset)
+        val finished = FinishedFile(produced.file, produced.name ?: job.inputName, produced.format, produced.preset)
         // Cancelling still works between two parts of the copy. After the last part the file is there, and has to
         // be written down before anything else happens, or nobody could find or remove it.
         withContext(NonCancellable) {

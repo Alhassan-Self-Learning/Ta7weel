@@ -27,6 +27,7 @@ import com.ta7weel.feature.activity.JobDetailRoute
 import com.ta7weel.feature.convert.ConvertRoute
 import com.ta7weel.feature.convert.ConvertSamples
 import com.ta7weel.feature.convert.ConvertScreen
+import com.ta7weel.feature.intake.DownloadRoute
 import com.ta7weel.feature.intake.FilePickers
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeSheet
@@ -36,6 +37,7 @@ import com.ta7weel.feature.library.FileAction
 import com.ta7weel.feature.library.FileDetailScreen
 import com.ta7weel.feature.library.LibrarySamples
 import com.ta7weel.feature.library.LibraryScreen
+import com.ta7weel.feature.settings.DownloadSettings
 import com.ta7weel.feature.settings.SettingsScreen
 import com.ta7weel.feature.settings.SettingsUiState
 
@@ -43,6 +45,7 @@ class SettingsActions(
     val onLanguage: (AppLanguage) -> Unit,
     val onTheme: (ThemeMode) -> Unit,
     val onWallpaperColors: (Boolean) -> Unit,
+    val onDownloads: (DownloadSettings) -> Unit,
     val onOpenGallery: (() -> Unit)?,
     val onOpenTestJobs: (() -> Unit)?
 )
@@ -121,19 +124,17 @@ internal class AppScreens(
         IntakeSheet(
             state = state,
             onClose = navigator::back,
-            modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier
+            modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier,
+            download = { DownloadRoute(it, onStarted = { follow() }) }
         ) { files, note ->
-            ConvertRoute(
-                files = files.files,
-                note = note,
-                // The sheet closes at once, and the work goes on in Activity.
-                onStarted = {
-                    navigator.back()
-                    navigator.select(Destination.Activity)
-                },
-                onClose = navigator::back
-            )
+            ConvertRoute(files = files.files, note = note, onStarted = { follow() }, onClose = navigator::back)
         }
+    }
+
+    /** The sheet closes at once, and the work goes on in Activity. */
+    private fun follow() {
+        navigator.back()
+        navigator.select(Destination.Activity)
     }
 
     private fun openHelp() = navigator.open(Route.BackgroundHelp)
@@ -177,6 +178,7 @@ internal class AppScreens(
         onLanguage = settingsActions.onLanguage,
         onTheme = settingsActions.onTheme,
         onWallpaperColors = settingsActions.onWallpaperColors,
+        onDownloads = settingsActions.onDownloads,
         onBackgroundHelp = ::openHelp,
         onOpenGallery = settingsActions.onOpenGallery,
         onOpenTestJobs = settingsActions.onOpenTestJobs
