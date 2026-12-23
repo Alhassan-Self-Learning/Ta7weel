@@ -79,7 +79,7 @@
     <string name="convert_moving">Only the first picture of a moving image is used.</string>
     <!-- %1$s is a format such as MP4. -->
     <string name="convert_unsupported_title">%1$s cannot be converted yet</string>
-    <string name="convert_unsupported_body">Ta7weel cannot convert documents yet. They follow in a later version.</string>
+    <string name="convert_unsupported_body">This version of Ta7weel cannot read this kind of file.</string>
     <string name="convert_unsupported_media">Ta7weel does not open this kind of video or sound yet. More of them follow in a later version.</string>
     <string name="convert_unsupported_picture">Ta7weel or this phone cannot read this kind of picture.</string>
     <string name="convert_save_preset">Save as preset</string>
@@ -136,4 +136,62 @@
     <!-- Times such as 0:12.3: where the player is, and the whole length. -->
     <string name="convert_position">%1$s of %2$s</string>
     <string name="convert_no_preview">This phone cannot play the file here. Cutting it still works.</string>
+    <!-- Several files become one. %1$s is the name of the first one, without its ending. -->
+    <string name="convert_joined_name">%1$s merged.pdf</string>
+    <string name="convert_files_made">New files</string>
+    <string name="convert_one_pdf">One PDF</string>
+    <string name="convert_one_each_photo">One for each photo</string>
+    <string name="convert_one_each_page">One for each page</string>
+    <string name="convert_paper">Page size</string>
+    <string name="convert_paper_a4">A4</string>
+    <string name="convert_paper_letter">Letter</string>
+    <string name="convert_paper_picture">Like the photo</string>
+    <string name="convert_margin">Margins</string>
+    <string name="convert_margin_none">None</string>
+    <string name="convert_margin_narrow">Narrow</string>
+    <string name="convert_margin_wide">Wide</string>
+    <string name="convert_detail">Resolution</string>
+    <!-- Dots per inch. %1$s is a number. -->
+    <string name="convert_dots">%1$s dpi</string>
+    <string name="convert_pages">Pages</string>
+    <!-- %1$s is a number, already formatted. -->
+    <plurals name="convert_pages_all">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">All %1$s pages</item>
+    </plurals>
+    <plurals name="convert_pages_arranged">
+        <item quantity="one">%1$s page, changed by you</item>
+        <item quantity="other">%1$s pages, changed by you</item>
+    </plurals>
+    <!-- How many pages are used, and how many there are. -->
+    <string name="convert_pages_some">%1$s of %2$s</string>
+    <string name="convert_arrange">Choose and arrange pages</string>
+    <string name="convert_arrange_hint">Tap pages to select them. Hold a page to drag it.</string>
+    <string name="convert_arrange_done">Done</string>
+    <string name="convert_arrange_reset">Undo all changes</string>
+    <string name="convert_select_all">Select all</string>
+    <string name="convert_select_none">Select none</string>
+    <!-- These two move the selected pages by one place. -->
+    <string name="convert_earlier">Earlier</string>
+    <string name="convert_later">Later</string>
+    <string name="convert_remove">Remove</string>
+    <string name="convert_start_here">Start a new PDF here</string>
+    <string name="convert_start_undo">Do not start a new PDF</string>
+    <!-- Read out for a small picture of a page. %1$s is a number. -->
+    <string name="convert_page_spoken">Page %1$s</string>
+    <!-- Below the picture of a page. -->
+    <string name="convert_page_starts">New PDF</string>
+    <!-- %1$s is the name of a file. -->
+    <string name="convert_locked">%1$s is locked with a password.</string>
+    <string name="convert_restricted">The author of %1$s does not allow this without the owner\'s password.</string>
+    <string name="convert_password">Password</string>
+    <string name="convert_password_kept">Ta7weel never saves it, and forgets it when the app is closed.</string>
+    <string name="convert_password_wrong">This password does not fit</string>
+    <string name="convert_unlock">Unlock</string>
+    <string name="convert_no_password">The new PDF will open without a password.</string>
+    <string name="convert_left_out">%1$s is damaged or cannot be read, and will be left out.</string>
+    <string name="convert_damaged_title">This PDF is damaged</string>
+    <string name="convert_damaged_body">A part of it is missing or cannot be read. Try to get the file again from where it came.</string>
+    <string name="convert_unreadable_title">The file cannot be opened</string>
+    <string name="convert_unreadable_body">It may have been moved or deleted. Try to choose it again.</string>
 </resources>

@@ -51,8 +51,12 @@ class StagingArea(
     }
 
     /** The complete copy of what a job converts. Null when there is none. */
-    fun inputOf(jobId: String): File? =
-        folderFile(jobId).listFiles().orEmpty().find { it.name.startsWith(INPUT) && !it.name.endsWith(PART) }
+    fun inputOf(jobId: String): File? = inputsOf(jobId).firstOrNull()
+
+    /** The complete copies of everything that goes into one result, in the order they were given in. */
+    fun inputsOf(jobId: String): List<File> = folderFile(jobId).listFiles().orEmpty()
+        .filter { it.name.startsWith(INPUT) && !it.name.endsWith(PART) }
+        .sortedBy { it.name }
 
     /** Call when a job ends, however it ended. */
     fun delete(jobId: String) {
@@ -86,22 +90,29 @@ class StagingArea(
          * Copies the input of the job here, for [inputOf] to find. Leaves nothing behind when it fails.
          *
          * [stream] is opened by the caller, because the permission for a shared file can end at any moment. What
-         * is open already stays readable.
+         * is open already stays readable. [place] counts from zero, and is only for a job
+         * with several inputs.
          */
-        suspend fun copyIn(input: InputFile, stream: InputStream, onBytes: (Long) -> Unit = {}): File =
-            withContext(io) {
-                val file = File(directory, "$INPUT${input.format?.extension ?: "bin"}")
-                val part = File(directory, file.name + PART)
-                try {
-                    input.size?.let(::requireRoomFor)
-                    stream.use { copyWithinLimit(it, part, onBytes) }
-                    if (!part.renameTo(file)) throw IOException("Cannot name the copy")
-                    file
-                } catch (e: Throwable) {
-                    part.delete()
-                    throw e
-                }
+        suspend fun copyIn(
+            input: InputFile,
+            stream: InputStream,
+            place: Int? = null,
+            onBytes: (Long) -> Unit = {}
+        ): File = withContext(io) {
+            // Zeros in front, so that the tenth is not between the first and the second.
+            val number = place?.let { it.toString().padStart(PLACE_DIGITS, '0') + "." }.orEmpty()
+            val file = File(directory, "$INPUT$number${input.format?.extension ?: "bin"}")
+            val part = File(directory, file.name + PART)
+            try {
+                input.size?.let(::requireRoomFor)
+                stream.use { copyWithinLimit(it, part, onBytes) }
+                if (!part.renameTo(file)) throw IOException("Cannot name the copy")
+                file
+            } catch (e: Throwable) {
+                part.delete()
+                throw e
             }
+        }
 
         /** The size an app reports can be wrong, so the free space is checked during the copy as well. */
         private suspend fun copyWithinLimit(stream: InputStream, file: File, onBytes: (Long) -> Unit) {
@@ -135,6 +146,7 @@ class StagingArea(
 
         /** Starts the name of the copied input. The name another app gave it is never used for a path. */
         private const val INPUT = "input."
+        private const val PLACE_DIGITS = 6
 
         /** Ends the name while the copy is not complete, so that a crash never leaves half a file that looks whole. */
         private const val PART = ".part"

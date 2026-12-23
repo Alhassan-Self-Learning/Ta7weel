@@ -94,8 +94,10 @@ class JobTextsTest {
         assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(photo).actions)
         val film = video().done("a.mp4", 1, "Movies/Ta7weel")
         assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(film).actions)
-        val document = job("a", "a.docx", FileFormat.Docx, FileFormat.Pdf, 2).done("a.pdf", 1, "Documents/Ta7weel")
-        assertEquals("No engine reads it yet", listOf(JobAction.Share, JobAction.Open), texts.job(document).actions)
+        val document = job("a", "a.txt", FileFormat.Txt, FileFormat.Pdf, 2).done("a.pdf", 1, "Documents/Ta7weel")
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(document).actions)
+        val text = job("a", "a.pdf", FileFormat.Pdf, FileFormat.Txt, 2).done("a.txt", 1, "Documents/Ta7weel")
+        assertEquals(listOf(JobAction.Share, JobAction.Open), texts.job(text).actions)
     }
 
     @Test

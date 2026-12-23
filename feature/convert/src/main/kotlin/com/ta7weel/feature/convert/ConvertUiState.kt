@@ -2,6 +2,7 @@ package com.ta7weel.feature.convert
 
 import androidx.compose.runtime.Immutable
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.Estimate
 import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.VideoCodec
@@ -58,7 +59,9 @@ internal sealed interface Choices {
         /** What this phone can store a video as. */
         val videoCodecs: List<VideoCodec> = emptyList(),
         /** For all files together. Null until it is known, and when nobody can say. */
-        val estimate: Estimate? = null
+        val estimate: Estimate? = null,
+        /** Only for files that have pages or can become pages of one file. */
+        val document: DocumentState? = null
     ) : Choices
 }
 
@@ -66,5 +69,26 @@ internal sealed interface Choices {
 internal val seeThrough = setOf(FileFormat.Png, FileFormat.WebP, FileFormat.Gif, FileFormat.Avif)
 internal val keepsTransparency = setOf(FileFormat.Png, FileFormat.WebP)
 
-/** PNG keeps every pixel and WAV every sample, so there is no quality to choose. */
-internal val FileFormat.hasQuality get() = this != FileFormat.Png && this != FileFormat.Wav
+/** PNG keeps every pixel, WAV every sample, and a text has none, so there is no quality to choose. A PDF keeps what it is made of. */
+internal fun Choices.Ready.hasQuality() = when (selection.target) {
+    FileFormat.Png, FileFormat.Wav, FileFormat.Txt -> false
+    FileFormat.Pdf -> sources.any { it.kind == MediaKind.Image }
+    else -> true
+}
+
+/** One new file is made out of all of them, unless the user wants one for each photo. */
+internal val Choices.Ready.joinsAll
+    get() = document != null && selection.target == FileFormat.Pdf &&
+        !(document.arePhotos && selection.options.document.everyPage)
+
+/** Pages can be chosen for one new file, or for the pictures and the text of a single PDF. */
+internal val Choices.Ready.showsPages
+    get() = document != null && !isAboutPictures && document.pages.total > 1 &&
+        (joinsAll || document.files.size - document.failed.size == 1)
+
+internal val Choices.Ready.canStart
+    get() = document == null || isAboutPictures || document.isReadyFor(selection.target)
+
+/** One picture becomes another, which has choices of its own. */
+internal val Choices.Ready.isAboutPictures
+    get() = selection.target.kind == MediaKind.Image && sources.all { it.kind == MediaKind.Image }

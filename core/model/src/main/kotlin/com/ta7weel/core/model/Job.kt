@@ -56,6 +56,15 @@ enum class ErrorCode {
     /** A broadcast that is still going on, so it has no end. */
     LiveStream,
 
+    /** The PDF is locked. Ta7weel never stores a password, so it is gone when the app was closed. */
+    PasswordNeeded,
+
+    /** The PDF opens, but its author does not allow this without another password. */
+    NotAllowed,
+
+    /** The pages of the PDF are only pictures, such as scans. */
+    NoText,
+
     /** Only the sound was asked for, and there is none. */
     NoSound
 }

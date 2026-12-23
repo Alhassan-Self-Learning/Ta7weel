@@ -6,6 +6,7 @@ import com.ta7weel.core.jobs.JobTask
 import com.ta7weel.core.jobs.JobWork
 import com.ta7weel.core.jobs.ProducedFile
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.ConversionPlanner
 import com.ta7weel.engine.api.ConvertRequest
@@ -19,16 +20,21 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
     override suspend fun run(task: JobTask): List<ProducedFile> {
         val options = checkNotNull(ConversionOptions.fromJson(task.job.options))
         val target = checkNotNull(task.job.targetFormat)
-        val input = task.input ?: throw FileProblem(ErrorCode.InputUnreadable, "The job has no input")
+        // Files that are joined can have different formats. Each copy then has its own in its name.
+        val inputs = task.inputs.map { uri ->
+            val format = task.job.sourceFormat ?: uri.lastPathSegment?.let(FileFormat::fromName)
+            InputRef(uri, format ?: throw FileProblem(ErrorCode.UnsupportedFormat, "The format is not known"))
+        }
+        val input = inputs.firstOrNull() ?: throw FileProblem(ErrorCode.InputUnreadable, "The job has no input")
         // An update of Android can take a format away while a job waits.
-        val converter = task.job.sourceFormat?.let { planner.converterFor(it, target) }
-            ?: throw FileProblem(ErrorCode.UnsupportedFormat, "No engine makes $target from ${task.job.sourceFormat}")
-        val source = InputRef(input, checkNotNull(task.job.sourceFormat))
-        // Nothing can be added to half a video, so a job that was interrupted starts over.
+        val converter = planner.converterFor(input.format, target)
+            ?: throw FileProblem(ErrorCode.UnsupportedFormat, "No engine makes $target from ${input.format}")
+        // Nothing can be added to half a file, so a job that was interrupted starts over.
         task.folder.clearResults()
         val output = task.folder.newFile(target)
+        val request = ConvertRequest(input, target, options, output, inputs.drop(1)) { task.folder.newFile(target) }
         var end: EngineEvent.Output? = null
-        converter.convert(ConvertRequest(source, target, options, output)).collect { event ->
+        converter.convert(request).collect { event ->
             when (event) {
                 is EngineEvent.Progress -> task.report(bytesDone = 0, percent = event.percent)
                 is EngineEvent.Failed -> throw FileProblem(event.code, event.message)
@@ -36,6 +42,13 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
             }
         }
         val result = checkNotNull(end) { "The engine ended without a result" }
+        // Zeros in front keep the pages in order wherever files are sorted by name.
+        val digits = result.parts.size.toString().length
+        if (result.parts.isNotEmpty()) {
+            return result.parts.mapIndexed { index, part ->
+                ProducedFile(part, target, preset = "${index + 1}".padStart(digits, '0'))
+            }
+        }
         return listOf(
             ProducedFile(
                 output,

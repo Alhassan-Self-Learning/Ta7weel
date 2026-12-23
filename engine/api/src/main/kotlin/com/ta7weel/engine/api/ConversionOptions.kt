@@ -38,7 +38,9 @@ data class ConversionOptions(
     val mute: Boolean = false,
     val trim: Trim? = null,
     /** Off gives a video with HDR the standard colours that every screen shows correctly. */
-    val keepHdr: Boolean = false
+    val keepHdr: Boolean = false,
+    /** Only for documents, and for pictures that become one. */
+    val document: DocumentOptions = DocumentOptions()
 ) {
     init {
         require(longestSide == null || longestSide >= LEAST_SIDE) { "$longestSide pixels" }
@@ -60,6 +62,7 @@ data class ConversionOptions(
         .put(TRIM_START, trim?.startMs)
         .put(TRIM_END, trim?.endMs)
         .put(KEEP_HDR, keepHdr)
+        .put(DOCUMENT, document.takeIf { it != DocumentOptions() }?.toJson())
         .toString()
 
     companion object {
@@ -79,6 +82,7 @@ data class ConversionOptions(
         private const val TRIM_START = "trim_start_ms"
         private const val TRIM_END = "trim_end_ms"
         private const val KEEP_HDR = "keep_hdr"
+        private const val DOCUMENT = "document"
 
         /**
          * Null when the text belongs to another kind of job. A value that is missing or makes no sense becomes its
@@ -97,10 +101,14 @@ data class ConversionOptions(
                     videoCodec = VideoCodec.entries.find { it.name == optString(VIDEO_CODEC) },
                     mute = optBoolean(MUTE),
                     trim = trim(),
-                    keepHdr = optBoolean(KEEP_HDR)
+                    keepHdr = optBoolean(KEEP_HDR),
+                    document = DocumentOptions.fromJson(optJSONObject(DOCUMENT))
                 )
             }
         } catch (_: JSONException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            // A list of pages that makes no sense. Nobody can guess which pages were meant.
             null
         }
 

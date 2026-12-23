@@ -1,6 +1,7 @@
 package com.ta7weel.engine.api
 
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.MediaKind
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -23,6 +24,10 @@ sealed interface Offer {
     /** Each file can become something, but they have no format in common. */
     data object NothingInCommon : Offer
 }
+
+/** True when files of this kind go into one [target] together, such as photos into a PDF. */
+fun FileFormat.joins(target: FileFormat): Boolean =
+    target == FileFormat.Pdf && (this == FileFormat.Pdf || kind == MediaKind.Image)
 
 /** Knows the engines, and picks one for each conversion. Create one for the whole app. */
 class ConversionPlanner(converters: Collection<Converter>, private val cache: CapabilityCache) {
@@ -68,7 +73,8 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
 
     /** Null when no engine can look into the file. */
     suspend fun probe(input: InputRef): MediaInfo? = capabilities()
-        .firstOrNull { input.format in it.sources }
-        ?.let { converters[it.engine] }
-        ?.probe(input)
+        .filter { input.format in it.sources }
+        .map { it.engine }
+        .distinct()
+        .firstNotNullOfOrNull { converters[it]?.probe(input) }
 }

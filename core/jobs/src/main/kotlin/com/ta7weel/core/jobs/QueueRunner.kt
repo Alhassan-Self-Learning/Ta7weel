@@ -78,8 +78,8 @@ internal class RunnerParts(
     val staging: StagingArea,
     val results: ResultStore,
     val copies: InputCopies,
-    /** Where the input of a job is now. Throws a [FileProblem] when it cannot be read any more. */
-    val findInput: suspend (JobEntity) -> Uri?,
+    /** Where the inputs of a job are now. Throws a [FileProblem] when they cannot be read any more. */
+    val findInputs: suspend (JobEntity) -> List<Uri>,
     val conditions: Flow<Conditions>,
     val settings: Flow<JobSettings>,
     val lowMemory: Boolean,
@@ -365,12 +365,12 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             val work = parts.works.firstOrNull { it.handles(job) }
                 ?: throw FileProblem(ErrorCode.UnsupportedFormat, "Nothing can do this job")
             parts.copies.await(job.id)
-            val input = parts.findInput(job)
+            val inputs = parts.findInputs(job)
             val files = coroutineScope {
                 val watcher = ProgressWatcher(job.id, parts)
                 val watching = launch { watcher.watch() }
                 try {
-                    work.run(JobTask(job, parts.staging.folder(job.id), input, store.notesOf(job.id), watcher::report))
+                    work.run(JobTask(job, parts.staging.folder(job.id), inputs, store.notesOf(job.id), watcher::report))
                 } finally {
                     watching.cancel()
                     withContext(NonCancellable) { watcher.save() }

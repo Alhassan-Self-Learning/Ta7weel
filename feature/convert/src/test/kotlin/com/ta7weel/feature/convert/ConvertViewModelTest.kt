@@ -2,6 +2,7 @@ package com.ta7weel.feature.convert
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.ta7weel.core.database.HistoryDatabase
@@ -13,6 +14,8 @@ import com.ta7weel.core.files.StagingArea
 import com.ta7weel.core.jobs.JobEnvironment
 import com.ta7weel.core.jobs.JobSettings
 import com.ta7weel.core.jobs.JobSystem
+import com.ta7weel.core.jobs.NewJob
+import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
 import com.ta7weel.core.settings.SettingsStore
@@ -27,6 +30,10 @@ import com.ta7weel.engine.api.EngineId
 import com.ta7weel.engine.api.Estimate
 import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.MediaInfo
+import com.ta7weel.engine.api.PageFile
+import com.ta7weel.engine.api.PageViewer
+import com.ta7weel.engine.api.PagesResult
+import com.ta7weel.engine.api.Passwords
 import com.ta7weel.engine.api.Quality
 import com.ta7weel.engine.api.Trim
 import com.ta7weel.engine.api.Turn
@@ -37,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -48,6 +56,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -110,8 +119,55 @@ class ConvertViewModelTest {
         override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
     }
 
+    private val documents = object : Converter {
+        override val id = EngineId.Document
+
+        override suspend fun capabilities(): Set<Capability> = setOf(
+            Capability(id, FileFormat.Pdf, setOf(FileFormat.Heic, FileFormat.Txt, FileFormat.Pdf)),
+            Capability(id, FileFormat.Txt, setOf(FileFormat.Pdf)),
+            Capability(id, FileFormat.Png, setOf(FileFormat.Pdf))
+        )
+
+        override suspend fun probe(input: InputRef): MediaInfo? = null
+        override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
+    }
+
+    /** The name of a file says what is wrong with it. Every PDF has three pages. */
+    private val viewer = object : PageViewer {
+        var open = 0
+
+        override suspend fun open(input: InputRef, password: String?): PagesResult {
+            val name = input.uri.lastPathSegment.orEmpty()
+            return when {
+                "damaged" in name -> PagesResult.Failed(ErrorCode.DamagedFile)
+
+                "locked" in name && password != "right" -> PagesResult.Locked(wrong = password != null)
+
+                "restricted" in name && password == "nonsense" -> PagesResult.Locked(wrong = true)
+
+                else -> PagesResult.Open(
+                    object : PageFile {
+                        init {
+                            open++
+                        }
+
+                        override val pages = if (input.format == FileFormat.Pdf) 3 else 1
+                        override val mayChange = "restricted" !in name || password == "owner"
+                        override val mayCopy = true
+                        override suspend fun picture(page: Int, width: Int): Bitmap? = null
+
+                        override fun close() {
+                            open--
+                        }
+                    }
+                )
+            }
+        }
+    }
+    private val passwords = Passwords()
+
     private val planner = ConversionPlanner(
-        listOf(converter, mediaConverter),
+        listOf(converter, mediaConverter, documents),
         object : CapabilityCache {
             override suspend fun load(): Set<Capability>? = null
             override suspend fun save(capabilities: Set<Capability>) = Unit
@@ -134,7 +190,7 @@ class ConvertViewModelTest {
         }
     )
 
-    private val model by lazy { ConvertViewModel(jobs, planner, presets, settings) }
+    private val model by lazy { ConvertViewModel(jobs, planner, presets, settings, viewer, passwords) }
 
     @Before
     fun prepare() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -156,7 +212,7 @@ class ConvertViewModelTest {
         return InputFile(address, "a", 1, format) { error("Nothing is read here") }
     }
 
-    private suspend fun lookAt(vararg files: InputFile, preset: String? = null): Choices.Ready {
+    private suspend fun lookAtMedia(vararg files: InputFile, preset: String? = null): Choices.Ready {
         checked.complete(Unit)
         model.look(files.toList(), preset)
         return ready { it.estimate != null }
@@ -180,7 +236,7 @@ class ConvertViewModelTest {
         model.look(files(FileFormat.Heic), null)
         assertEquals(Choices.Loading, model.choices.value)
         assertEquals(
-            listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Png),
+            listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Png, FileFormat.Pdf),
             lookReady(FileFormat.Heic).targets
         )
     }
@@ -237,7 +293,7 @@ class ConvertViewModelTest {
 
     @Test
     fun `a video starts with MP4 when it is something new, and says how large it gets`() = runBlocking {
-        val ready = lookAt(mediaFile(FileFormat.Mkv, video))
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video))
         assertEquals(listOf(FileFormat.Mp4, FileFormat.M4a, FileFormat.Wav), ready.targets)
         assertEquals(FileFormat.Mp4, ready.selection.target)
         assertEquals(video, ready.media)
@@ -249,22 +305,25 @@ class ConvertViewModelTest {
 
     @Test
     fun `an MP4 can stay an MP4, to be made smaller or cut`() = runBlocking {
-        val ready = lookAt(mediaFile(FileFormat.Mp4, video))
+        val ready = lookAtMedia(mediaFile(FileFormat.Mp4, video))
         assertEquals(FileFormat.M4a, ready.selection.target)
         assertTrue(FileFormat.Mp4 in ready.targets)
     }
 
     @Test
     fun `no sound is offered from a silent video, and no video without a picture`() = runBlocking {
-        assertEquals(listOf(FileFormat.Mp4), lookAt(mediaFile(FileFormat.Mkv, video.copy(hasSound = false))).targets)
+        assertEquals(
+            listOf(FileFormat.Mp4),
+            lookAtMedia(mediaFile(FileFormat.Mkv, video.copy(hasSound = false))).targets
+        )
         val onlySound = video.copy(width = 0, height = 0)
-        assertEquals(listOf(FileFormat.M4a, FileFormat.Wav), lookAt(mediaFile(FileFormat.Mp4, onlySound)).targets)
+        assertEquals(listOf(FileFormat.M4a, FileFormat.Wav), lookAtMedia(mediaFile(FileFormat.Mp4, onlySound)).targets)
     }
 
     @Test
     fun `several videos are added up, and nothing is said about one of them`() = runBlocking {
         val hdr = video.copy(durationMs = 5_000, hdr = true)
-        val ready = lookAt(mediaFile(FileFormat.Mkv, video), mediaFile(FileFormat.Mov, hdr))
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video), mediaFile(FileFormat.Mov, hdr))
         assertEquals(95_000L, ready.estimate?.bytes)
         assertNull(ready.media)
         assertTrue(ready.hdr)
@@ -284,11 +343,11 @@ class ConvertViewModelTest {
     fun `the part that was cut out and the silence are not kept for the next video`() = runBlocking {
         val options = ConversionOptions(shortestSide = 720, mute = true, trim = Trim(5_000, 9_000))
         presets.rememberChoice(MediaKind.Video, Selection(FileFormat.Mp4, options))
-        val ready = lookAt(mediaFile(FileFormat.Mkv, video))
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video))
         assertEquals(Selection(FileFormat.Mp4, ConversionOptions(shortestSide = 720)), ready.selection)
         val preset = PresetStore.builtIn.first { it.id == "videos-720p" }
         val cut = Selection(preset.selection.target, preset.selection.options.copy(trim = Trim(1_000)))
-        lookAt(mediaFile(FileFormat.Mkv, video), preset = preset.id)
+        lookAtMedia(mediaFile(FileFormat.Mkv, video), preset = preset.id)
         model.choose(cut)
         assertEquals("Cutting does not change the preset", preset, ready { it.selection == cut }.preset)
         model.savePreset("Mine")
@@ -298,7 +357,7 @@ class ConvertViewModelTest {
 
     @Test
     fun `sound is estimated without what was chosen for the video`() = runBlocking {
-        lookAt(mediaFile(FileFormat.Mkv, video))
+        lookAtMedia(mediaFile(FileFormat.Mkv, video))
         val options = ConversionOptions(Quality.Small, maxBytes = 16_000_000, mute = true, trim = Trim(1_000))
         model.choose(Selection(FileFormat.M4a, options))
         ready { it.selection.target == FileFormat.M4a && it.estimate != null }
@@ -327,5 +386,147 @@ class ConvertViewModelTest {
                 model.choices.first { (it as Choices.Ready).preset == null } as Choices.Ready
             }.preset
         )
+    }
+
+    private fun file(name: String, format: FileFormat = FileFormat.Pdf) =
+        InputFile(Uri.parse("content://org.example/$name"), name, 10, format) { "x".byteInputStream() }
+
+    private suspend fun lookAt(vararg files: InputFile): Choices.Ready {
+        checked.complete(Unit)
+        model.look(files.toList(), null)
+        return settled()
+    }
+
+    private suspend fun settled() = withTimeout(10_000) {
+        model.choices.first { it is Choices.Ready && it.document?.isOpening != true } as Choices.Ready
+    }
+
+    /** What the button hands to the job system. */
+    private fun started(vararg files: InputFile): List<NewJob> =
+        model.newJobs(model.choices.value as Choices.Ready, files.toList()) { "$it, joined" }
+
+    private fun optionsOf(job: NewJob) = checkNotNull(ConversionOptions.fromJson(job.options)).document
+
+    @Test
+    fun `several PDFs become one, in the order of their pages`() = runBlocking {
+        val files = arrayOf(file("a.pdf"), file("b.pdf"))
+        val ready = lookAt(*files)
+        assertEquals(FileFormat.Pdf, ready.selection.target)
+        assertEquals(6, checkNotNull(ready.document).pages.total)
+        model.arrange { it.toggle(0).removeSelected().move(5, 1) }
+        val job = started(*files).single()
+        assertEquals("b.pdf, joined", job.inputName)
+        assertEquals(files.toList(), listOf(job.copyOf) + job.joined)
+        assertEquals(listOf(1 to 2, 0 to 1, 0 to 2, 1 to 0, 1 to 1), optionsOf(job).pages?.map { it.file to it.page })
+        assertEquals(20L, job.inputSize)
+    }
+
+    @Test
+    fun `one PDF is offered as something else first, and its pages can be chosen for that too`() = runBlocking {
+        val pdf = file("a.pdf")
+        assertEquals(FileFormat.Png, lookAt(pdf).selection.target)
+        model.arrange { it.toggle(1).removeSelected() }
+        val job = started(pdf).single()
+        assertEquals(listOf(0, 2), optionsOf(job).pages?.map { it.page })
+        assertEquals(pdf to emptyList<InputFile>(), job.copyOf to job.joined)
+    }
+
+    @Test
+    fun `untouched pages are not listed, and never become part of a preset`() = runBlocking {
+        val files = arrayOf(file("a.pdf"), file("b.pdf"))
+        lookAt(*files)
+        assertNull(optionsOf(started(*files).single()).pages)
+        model.arrange { it.toggle(0).turnSelected() }
+        assertEquals(6, optionsOf(started(*files).single()).pages?.size)
+        assertNull(settled().selection.options.document.pages)
+    }
+
+    @Test
+    fun `a locked file waits for its password, and the job gets only a key`() = runBlocking {
+        val files = arrayOf(file("a.pdf"), file("locked.pdf"))
+        var ready = lookAt(*files)
+        assertFalse(ready.canStart)
+        val question = checkNotNull(ready.document?.question(FileFormat.Pdf))
+        assertEquals(PasswordQuestion(1, "locked.pdf", wrong = false, forRights = false), question)
+
+        model.unlock(question, "guess")
+        ready = settled()
+        assertEquals(true, ready.document?.question(FileFormat.Pdf)?.wrong)
+        assertFalse(ready.canStart)
+
+        model.unlock(question, "right")
+        ready = settled()
+        assertTrue(ready.canStart)
+        assertEquals(6, ready.document?.pages?.total)
+        val job = started(*files).single()
+        val keys = optionsOf(job).passwordKeys
+        assertNull(keys[0])
+        assertEquals("right", passwords.find(checkNotNull(keys[1])))
+        assertFalse("right" in job.options)
+    }
+
+    @Test
+    fun `what the author forbids needs the password of the owner`() = runBlocking {
+        val pdf = file("restricted.pdf")
+        val ready = lookAt(pdf)
+        assertTrue("Making a picture is allowed", ready.canStart)
+        model.choose(ready.selection.copy(target = FileFormat.Pdf))
+        assertFalse(settled().canStart)
+        val question = checkNotNull(settled().document?.question(FileFormat.Pdf))
+        assertTrue(question.forRights && !question.wrong)
+        for (wrong in listOf("reader", "nonsense")) {
+            model.unlock(question, wrong)
+            assertEquals(wrong, true, settled().document?.question(FileFormat.Pdf)?.wrong)
+        }
+        model.choose(ready.selection)
+        assertTrue("The file still opens", settled().canStart)
+        model.choose(ready.selection.copy(target = FileFormat.Pdf))
+        model.unlock(question, "owner")
+        assertTrue(settled().canStart)
+    }
+
+    @Test
+    fun `a damaged file is left out, and alone it is named`() = runBlocking {
+        val files = arrayOf(file("damaged.pdf"), file("a.pdf"), file("b.pdf"))
+        val ready = lookAt(*files)
+        assertEquals(listOf("damaged.pdf"), ready.document?.failed?.map { it.name })
+        assertNull(ready.document?.problem)
+        model.arrange { it.move(it.items.last().id, it.items.first().id) }
+        val job = started(*files).single()
+        assertEquals(listOf("a.pdf", "b.pdf"), (listOf(job.copyOf) + job.joined).map { it?.name })
+        assertEquals(listOf(1, 0, 0, 0, 1, 1), optionsOf(job).pages?.map { it.file })
+        assertEquals(ErrorCode.DamagedFile, lookAt(file("damaged.pdf")).document?.problem)
+    }
+
+    @Test
+    fun `photos go into one PDF, or each into its own`() = runBlocking {
+        val files = arrayOf(file("a.heic", FileFormat.Heic), file("b.heic", FileFormat.Heic))
+        val ready = lookAt(*files)
+        assertEquals("A photo is still a photo first", FileFormat.Jpeg, ready.selection.target)
+        val pdf = ready.selection.copy(target = FileFormat.Pdf)
+        model.choose(pdf)
+        assertTrue(settled().joinsAll)
+        val each = pdf.copy(options = pdf.options.copy(document = pdf.options.document.copy(everyPage = true)))
+        model.choose(each)
+        assertEquals(listOf("a.heic", "b.heic"), started(*files).map { it.inputName })
+    }
+
+    @Test
+    fun `texts become one PDF each, and a photo can go between PDFs`() = runBlocking {
+        assertNull(lookAt(file("a.txt", FileFormat.Txt), file("b.txt", FileFormat.Txt)).document)
+        val mixed = lookAt(file("a.pdf"), file("b.heic", FileFormat.Heic))
+        assertEquals(listOf(FileFormat.Pdf), mixed.targets)
+        assertEquals(4, mixed.document?.pages?.total)
+        assertEquals(Choices.Mixed, look(FileFormat.Txt, FileFormat.Heic))
+    }
+
+    @Test
+    fun `no file stays open`() = runBlocking {
+        lookAt(file("a.pdf"), file("b.pdf"))
+        assertEquals(2, viewer.open)
+        lookAt(file("c.pdf"))
+        withTimeout(10_000) { while (viewer.open != 1) delay(10) }
+        lookAt(file("a.txt", FileFormat.Txt))
+        withTimeout(10_000) { while (viewer.open != 0) delay(10) }
     }
 }

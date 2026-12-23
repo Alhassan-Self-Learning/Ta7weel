@@ -23,6 +23,7 @@ import com.ta7weel.core.jobs.notice.JobNotices
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import java.io.InputStream
 import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -89,7 +90,7 @@ class JobSystem internal constructor(
                 staging = staging,
                 results = ResultStore(store, publisher.publish, publisher.remove, now),
                 copies = copies,
-                findInput = ::findInput,
+                findInputs = ::findInputs,
                 conditions = this.conditions,
                 settings = environment.settings,
                 lowMemory = lowMemory,
@@ -150,15 +151,18 @@ class JobSystem internal constructor(
         }
     }
 
-    private suspend fun findInput(job: JobEntity): Uri? {
-        val address = job.inputUri ?: return null
-        staging.inputOf(job.id)?.let { return Uri.fromFile(it) }
-        if (!canRead(address)) throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
-        return Uri.parse(address)
+    private suspend fun findInputs(job: JobEntity): List<Uri> {
+        val address = job.inputUri ?: return emptyList()
+        val copies = staging.inputsOf(job.id)
+        val expected = SeveralInputs.countIn(address)
+        // Several inputs have no address to fall back on. A result without some of them would be wrong.
+        if (copies.isNotEmpty() && copies.size == (expected ?: 1)) return copies.map(Uri::fromFile)
+        if (expected != null || !canRead(address)) throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
+        return listOf(Uri.parse(address))
     }
 
     private suspend fun hasInput(job: JobEntity): Boolean = try {
-        findInput(job)
+        findInputs(job)
         true
     } catch (_: FileProblem) {
         false
@@ -180,7 +184,7 @@ class JobSystem internal constructor(
                 batchId = batch.id,
                 kind = job.kind,
                 priority = job.priority,
-                inputUri = (job.inputUri ?: job.copyOf?.uri)?.toString(),
+                inputUri = addressOf(job),
                 inputName = job.inputName,
                 sourceLink = job.sourceLink,
                 options = job.options,
@@ -192,20 +196,28 @@ class JobSystem internal constructor(
                 isPrivate = job.isPrivate
             )
         }
-        created.zip(newJobs).forEach { (job, new) -> new.copyOf?.let { startCopy(job.id, it) } }
+        created.zip(newJobs).forEach { (job, new) -> startCopy(job.id, listOfNotNull(new.copyOf) + new.joined) }
         store.add(batch, created)
         created.map { it.kind }.distinct().forEach { ensureRunning(it) }
         return batch.id
     }
 
-    private suspend fun startCopy(jobId: String, input: InputFile) {
-        val stream = try {
-            withContext(Dispatchers.IO) { input.open() }
+    private fun addressOf(job: NewJob): String? = when {
+        job.joined.isNotEmpty() -> SeveralInputs.address(job.joined.size + 1)
+        else -> (job.inputUri ?: job.copyOf?.uri)?.toString()
+    }
+
+    private suspend fun startCopy(jobId: String, inputs: List<InputFile>) {
+        if (inputs.isEmpty()) return
+        val streams = mutableListOf<InputStream>()
+        try {
+            withContext(Dispatchers.IO) { inputs.forEach { streams += it.open() } }
         } catch (_: FileProblem) {
             // The job finds out by itself, and tells the user.
+            streams.forEach { it.close() }
             return
         }
-        copies.start(jobId, input, stream)
+        copies.start(jobId, inputs.zip(streams))
     }
 
     suspend fun pause(id: String) {
@@ -349,4 +361,14 @@ private fun <T> Flow<T>.paced(every: Duration): Flow<T> = flow {
         emit(it)
         delay(every)
     }
+}
+
+/** What stands in place of an address when a job has several inputs. Only their copies can be read. */
+internal object SeveralInputs {
+    private const val START = "copies:"
+
+    fun address(count: Int) = "$START$count"
+
+    fun countIn(address: String): Int? =
+        if (address.startsWith(START)) address.removePrefix(START).toIntOrNull() else null
 }

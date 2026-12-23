@@ -39,7 +39,7 @@ class StagingAreaTest {
         InputFile(Uri.EMPTY, "photo.jpg", size, FileFormat.Jpeg) { content }
 
     private suspend fun copyIn(jobId: String, input: InputFile, onBytes: (Long) -> Unit = {}) =
-        staging.folder(jobId).copyIn(input, input.open(), onBytes)
+        staging.folder(jobId).copyIn(input, input.open(), onBytes = onBytes)
 
     /** As long as it is told to be, without holding it in memory. */
     private class Endless(private val length: Long, private val onRead: (Long) -> Unit = {}) : InputStream() {
@@ -77,6 +77,14 @@ class StagingAreaTest {
         File(folder.directory, "frames").apply { mkdir() }.resolve("1").writeText("a picture")
         folder.clearResults()
         assertEquals(listOf(copy), folder.directory.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun severalInputsKeepTheirOrder() = runBlocking {
+        val folder = staging.folder("job-1")
+        repeat(12) { place -> folder.copyIn(input("$place".byteInputStream()), "$place".byteInputStream(), place) }
+        assertEquals(List(12) { "$it" }, staging.inputsOf("job-1").map { it.readText() })
+        assertTrue(staging.inputsOf("job-1").all { FileFormat.fromName(it.name) == FileFormat.Jpeg })
     }
 
     @Test

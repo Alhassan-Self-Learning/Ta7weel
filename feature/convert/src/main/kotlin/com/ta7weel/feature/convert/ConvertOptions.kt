@@ -1,5 +1,6 @@
 package com.ta7weel.feature.convert
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,8 +35,10 @@ import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.DocumentOptions
 import com.ta7weel.engine.api.Quality
 import com.ta7weel.engine.api.Turn
 
@@ -53,6 +56,20 @@ internal fun ConvertOptions(
     val options = selection.options
     fun change(new: ConversionOptions) = actions.onChoose(selection.copy(options = new))
     val isMedia = choices.sources.any { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    val document = choices.document
+    if (arranging && document != null && choices.showsPages) {
+        BackHandler { arranging = false }
+        ArrangePages(
+            document.pages,
+            canStartFiles = selection.target == FileFormat.Pdf && !options.document.everyPage,
+            onChange = actions.onArrange,
+            picture = actions.picture,
+            onDone = { arranging = false },
+            modifier = modifier
+        )
+        return
+    }
     // Whatever a preset or the last time set is never hidden.
     var more by rememberSaveable { mutableStateOf(options.hasMore(isMedia)) }
     SheetLayout(
@@ -64,7 +81,7 @@ internal fun ConvertOptions(
                 stringResource(R.string.convert_action),
                 onClick = actions.onConvert,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !busy
+                enabled = !busy && choices.canStart
             )
         }
     ) {
@@ -74,24 +91,44 @@ internal fun ConvertOptions(
         Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
             actions.onChoose(selection.copy(target = it))
         }
-        if (selection.target.hasQuality && (options.maxBytes == null || selection.target.kind == MediaKind.Audio)) {
+        val ready = choices.isAboutPictures || document == null || document.isReadyFor(selection.target)
+        if (document != null && !choices.isAboutPictures) DocumentNotices(document, selection.target, actions.onUnlock)
+        if (!ready) return@SheetLayout
+        // A size limit of a picture or video decides the quality.
+        val limited = options.maxBytes != null &&
+            (choices.isAboutPictures || selection.target.kind == MediaKind.Video)
+        if (choices.hasQuality() && !limited) {
             Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
                 change(options.copy(quality = it))
             }
         }
         if (isMedia) MediaOptions(choices, playback, ::change)
-        if (more) {
-            when {
-                !isMedia -> MorePictureOptions(options, ::change)
-                selection.target.kind == MediaKind.Video -> MoreVideoOptions(choices, ::change)
+        when {
+            !isMedia && !choices.isAboutPictures -> {
+                DocumentChoices(choices, { change(options.copy(document = it)) }, { arranging = true })
+                PresetButtons(choices.preset, actions)
             }
-            PresetButton(choices.preset, actions)
-        } else {
-            QuietButton(stringResource(R.string.convert_more), { more = true })
+
+            more -> {
+                when {
+                    !isMedia -> MorePictureOptions(options, ::change)
+                    selection.target.kind == MediaKind.Video -> MoreVideoOptions(choices, ::change)
+                }
+                PresetButtons(choices.preset, actions)
+            }
+
+            else -> QuietButton(stringResource(R.string.convert_more), { more = true })
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             EstimateText(choices)
-            if (isMedia) MediaDetails(choices) else PictureDetails(options)
+            when {
+                isMedia -> MediaDetails(choices)
+
+                choices.isAboutPictures -> PictureDetails(options)
+
+                // Whatever the switches say, a PDF gets nothing but the picture.
+                choices.sources.any { it.kind == MediaKind.Image } -> PictureDetails(ConversionOptions())
+            }
             if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
                 Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
             }
@@ -110,7 +147,7 @@ internal fun ConvertLoading(files: FilesUi, modifier: Modifier = Modifier) = She
 
 /** Something is chosen that only the part behind "More options" shows. */
 private fun ConversionOptions.hasMore(isMedia: Boolean): Boolean {
-    val shown = copy(quality = Quality.High)
+    val shown = copy(quality = Quality.High, document = DocumentOptions())
     return if (isMedia) {
         shown.copy(shortestSide = null, mute = false, trim = null) != ConversionOptions()
     } else {
@@ -157,7 +194,7 @@ private fun MorePictureOptions(options: ConversionOptions, onChange: (Conversion
 
 /** Saves the choices, or deletes the user's own preset that they came from. */
 @Composable
-private fun PresetButton(preset: Preset?, actions: ConvertActions) {
+private fun PresetButtons(preset: Preset?, actions: ConvertActions) {
     if (preset?.name != null) {
         QuietButton(
             stringResource(R.string.convert_delete_preset, "\u2068${preset.name}\u2069"),

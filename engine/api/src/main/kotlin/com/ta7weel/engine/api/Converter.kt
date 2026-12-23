@@ -8,10 +8,10 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 
 /** The database stores these names with what each engine can do on this phone. */
-enum class EngineId { Image, Media }
+enum class EngineId { Image, Media, Document }
 
 /**
- * Turns one file into another format.
+ * Turns a file into another format. Some targets take several files at once, and some become several: see [joins].
  *
  * An engine writes only to the file it is given. It never touches shared storage, notifications or the state of
  * a job, and it stops within two seconds of being cancelled.
@@ -86,8 +86,14 @@ class ConvertRequest(
     val target: FileFormat,
     val options: ConversionOptions,
     /** An empty file in staging. Files beside it with other names are the engine's own, until the job ends. */
-    val output: File
-)
+    val output: File,
+    /** What goes into the same result after [input], in this order. Only for a target that [joins]. */
+    val others: List<InputRef> = emptyList(),
+    /** Makes one more empty file in staging, for a file that becomes several. */
+    val newFile: () -> File = { error("This request allows only one result") }
+) {
+    val inputs: List<InputRef> get() = listOf(input) + others
+}
 
 sealed interface EngineEvent {
     /** Only for a real percentage. An engine that does not know one reports nothing. */
@@ -98,7 +104,9 @@ sealed interface EngineEvent {
         val width: Int? = null,
         val height: Int? = null,
         val durationMs: Long? = null,
-        val note: ResultNote? = null
+        val note: ResultNote? = null,
+        /** All results in their order, when there are several. The request's own output is then not used. */
+        val parts: List<File> = emptyList()
     ) : EngineEvent
 
     /** [message] is for the log and must not hold the name of a file. */
