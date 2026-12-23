@@ -9,6 +9,7 @@ import com.ta7weel.engine.api.Capability
 import com.ta7weel.engine.api.CapabilityCache
 import com.ta7weel.engine.api.EngineId
 import com.ta7weel.engine.api.Route
+import com.ta7weel.engine.api.VideoCodec
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -27,6 +28,7 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
                 .put(VERSION, 1)
                 .put(SOURCES, JSONArray(capability.sources.map { it.name }))
                 .put(ROUTE, capability.route.name)
+                .put(VIDEO_CODECS, JSONArray(capability.videoCodecs.map { it.name }))
             EncoderCapabilityEntity("${capability.engine.name}/${capability.target.name}", limits.toString(), version)
         }
     )
@@ -35,12 +37,12 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
     private fun read(row: EncoderCapabilityEntity): Capability? = try {
         val (engine, target) = row.codec.split('/')
         val limits = JSONObject(row.limits)
-        val sources = limits.getJSONArray(SOURCES)
         Capability(
             engine = EngineId.valueOf(engine),
             target = FileFormat.valueOf(target),
-            sources = (0 until sources.length()).map { FileFormat.valueOf(sources.getString(it)) }.toSet(),
-            route = Route.valueOf(limits.getString(ROUTE))
+            sources = limits.names(SOURCES).map(FileFormat::valueOf).toSet(),
+            route = Route.valueOf(limits.getString(ROUTE)),
+            videoCodecs = limits.names(VIDEO_CODECS).map(VideoCodec::valueOf).toSet()
         )
     } catch (_: JSONException) {
         null
@@ -50,10 +52,14 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
         null
     }
 
+    private fun JSONObject.names(key: String): List<String> =
+        getJSONArray(key).let { names -> (0 until names.length()).map(names::getString) }
+
     companion object {
         private const val VERSION = "version"
         private const val SOURCES = "sources"
         private const val ROUTE = "route"
+        private const val VIDEO_CODECS = "video_codecs"
 
         /** Changes with every update of Android and of Ta7weel, because both can bring other codecs. */
         fun versionOf(context: Context): String {

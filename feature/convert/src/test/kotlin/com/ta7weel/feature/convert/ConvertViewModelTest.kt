@@ -27,6 +27,7 @@ import com.ta7weel.engine.api.ConvertRequest
 import com.ta7weel.engine.api.Converter
 import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.EngineId
+import com.ta7weel.engine.api.Estimate
 import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.PageFile
@@ -34,7 +35,9 @@ import com.ta7weel.engine.api.PageViewer
 import com.ta7weel.engine.api.PagesResult
 import com.ta7weel.engine.api.Passwords
 import com.ta7weel.engine.api.Quality
+import com.ta7weel.engine.api.Trim
 import com.ta7weel.engine.api.Turn
+import com.ta7weel.engine.api.VideoCodec
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +76,7 @@ class ConvertViewModelTest {
     private val scope = CoroutineScope(Dispatchers.IO + Job())
     private val settings = SettingsStore(context, scope)
     private val checked = CompletableDeferred<Unit>()
+    private val video = MediaInfo(1920, 1080, durationMs = 90_000, canTrim = true, hasSound = true)
 
     private val converter = object : Converter {
         override val id = EngineId.Image
@@ -86,6 +90,32 @@ class ConvertViewModelTest {
         }
 
         override suspend fun probe(input: InputRef) = MediaInfo(1, 1, moving = input.format == FileFormat.Gif)
+        override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
+    }
+
+    /** What each file holds, by its address. */
+    private val media = mutableMapOf<Uri, MediaInfo>()
+    private val estimated = mutableListOf<Selection>()
+
+    private val mediaConverter = object : Converter {
+        override val id = EngineId.Media
+
+        override suspend fun capabilities(): Set<Capability> {
+            val videos = setOf(FileFormat.Mp4, FileFormat.Mkv, FileFormat.Mov)
+            return setOf(
+                Capability(id, FileFormat.Wav, videos + FileFormat.Opus),
+                Capability(id, FileFormat.M4a, videos + FileFormat.Opus),
+                Capability(id, FileFormat.Mp4, videos, videoCodecs = setOf(VideoCodec.H264))
+            )
+        }
+
+        override suspend fun probe(input: InputRef) = media[input.uri]
+
+        override suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate? {
+            estimated += Selection(target, options)
+            return media[input.uri]?.let { Estimate(it.durationMs ?: 0, losesQuality = options.shortestSide != null) }
+        }
+
         override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
     }
 
@@ -137,7 +167,7 @@ class ConvertViewModelTest {
     private val passwords = Passwords()
 
     private val planner = ConversionPlanner(
-        listOf(converter, documents),
+        listOf(converter, mediaConverter, documents),
         object : CapabilityCache {
             override suspend fun load(): Set<Capability>? = null
             override suspend fun save(capabilities: Set<Capability>) = Unit
@@ -176,6 +206,22 @@ class ConvertViewModelTest {
     private fun files(vararg formats: FileFormat) =
         formats.map { InputFile(Uri.EMPTY, "a", 1, it) { error("Nothing is read here") } }
 
+    private fun mediaFile(format: FileFormat, info: MediaInfo?): InputFile {
+        val address = Uri.parse("content://media/${media.size}")
+        info?.let { media[address] = it }
+        return InputFile(address, "a", 1, format) { error("Nothing is read here") }
+    }
+
+    private suspend fun lookAtMedia(vararg files: InputFile, preset: String? = null): Choices.Ready {
+        checked.complete(Unit)
+        model.look(files.toList(), preset)
+        return ready { it.estimate != null }
+    }
+
+    private suspend fun ready(condition: (Choices.Ready) -> Boolean) = withTimeout(10_000) {
+        model.choices.first { it is Choices.Ready && condition(it) } as Choices.Ready
+    }
+
     private suspend fun look(vararg formats: FileFormat, preset: String? = null): Choices {
         checked.complete(Unit)
         model.look(files(*formats), preset)
@@ -206,7 +252,7 @@ class ConvertViewModelTest {
     @Test
     fun `files that do not go together, or that nothing reads, get a message of their own`() = runBlocking {
         assertEquals(Choices.Mixed, look(FileFormat.Jpeg, FileFormat.Mp4))
-        assertEquals(Choices.Unsupported(listOf(FileFormat.Mp4)), look(FileFormat.Mp4))
+        assertEquals(Choices.Unsupported(listOf(FileFormat.Avi)), look(FileFormat.Avi))
         assertEquals(Choices.Unsupported(listOf(FileFormat.Tiff)), look(FileFormat.Jpeg, FileFormat.Tiff))
     }
 
@@ -243,6 +289,82 @@ class ConvertViewModelTest {
         assertEquals(small, ready.preset)
         model.choose(ready.selection.copy(target = FileFormat.Png))
         assertNull((model.choices.value as Choices.Ready).preset)
+    }
+
+    @Test
+    fun `a video starts with MP4 when it is something new, and says how large it gets`() = runBlocking {
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video))
+        assertEquals(listOf(FileFormat.Mp4, FileFormat.M4a, FileFormat.Wav), ready.targets)
+        assertEquals(FileFormat.Mp4, ready.selection.target)
+        assertEquals(video, ready.media)
+        assertEquals(listOf(VideoCodec.H264), ready.videoCodecs)
+        assertEquals(Estimate(90_000, losesQuality = false), ready.estimate)
+        model.choose(ready.selection.copy(options = ConversionOptions(shortestSide = 720)))
+        assertEquals(Estimate(90_000, losesQuality = true), ready { it.estimate != null }.estimate)
+    }
+
+    @Test
+    fun `an MP4 can stay an MP4, to be made smaller or cut`() = runBlocking {
+        val ready = lookAtMedia(mediaFile(FileFormat.Mp4, video))
+        assertEquals(FileFormat.M4a, ready.selection.target)
+        assertTrue(FileFormat.Mp4 in ready.targets)
+    }
+
+    @Test
+    fun `no sound is offered from a silent video, and no video without a picture`() = runBlocking {
+        assertEquals(
+            listOf(FileFormat.Mp4),
+            lookAtMedia(mediaFile(FileFormat.Mkv, video.copy(hasSound = false))).targets
+        )
+        val onlySound = video.copy(width = 0, height = 0)
+        assertEquals(listOf(FileFormat.M4a, FileFormat.Wav), lookAtMedia(mediaFile(FileFormat.Mp4, onlySound)).targets)
+    }
+
+    @Test
+    fun `several videos are added up, and nothing is said about one of them`() = runBlocking {
+        val hdr = video.copy(durationMs = 5_000, hdr = true)
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video), mediaFile(FileFormat.Mov, hdr))
+        assertEquals(95_000L, ready.estimate?.bytes)
+        assertNull(ready.media)
+        assertTrue(ready.hdr)
+    }
+
+    @Test
+    fun `a file that cannot be looked into gets no estimate and no wrong promise`() = runBlocking {
+        checked.complete(Unit)
+        model.look(listOf(mediaFile(FileFormat.Mkv, null)), null)
+        val ready = ready { true }
+        assertEquals(3, ready.targets.size)
+        assertNull(ready.media)
+        assertNull(ready.estimate)
+    }
+
+    @Test
+    fun `the part that was cut out and the silence are not kept for the next video`() = runBlocking {
+        val options = ConversionOptions(shortestSide = 720, mute = true, trim = Trim(5_000, 9_000))
+        presets.rememberChoice(MediaKind.Video, Selection(FileFormat.Mp4, options))
+        val ready = lookAtMedia(mediaFile(FileFormat.Mkv, video))
+        assertEquals(Selection(FileFormat.Mp4, ConversionOptions(shortestSide = 720)), ready.selection)
+        val preset = PresetStore.builtIn.first { it.id == "videos-720p" }
+        val cut = Selection(preset.selection.target, preset.selection.options.copy(trim = Trim(1_000)))
+        lookAtMedia(mediaFile(FileFormat.Mkv, video), preset = preset.id)
+        model.choose(cut)
+        assertEquals("Cutting does not change the preset", preset, ready { it.selection == cut }.preset)
+        model.savePreset("Mine")
+        val saved = withTimeout(10_000) { presets.presets.first { it.size > PresetStore.builtIn.size } }.first()
+        assertNull(saved.selection.options.trim)
+    }
+
+    @Test
+    fun `sound is estimated without what was chosen for the video`() = runBlocking {
+        lookAtMedia(mediaFile(FileFormat.Mkv, video))
+        val options = ConversionOptions(Quality.Small, maxBytes = 16_000_000, mute = true, trim = Trim(1_000))
+        model.choose(Selection(FileFormat.M4a, options))
+        ready { it.selection.target == FileFormat.M4a && it.estimate != null }
+        assertEquals(
+            Selection(FileFormat.M4a, ConversionOptions(Quality.Small, trim = Trim(1_000))),
+            estimated.last()
+        )
     }
 
     @Test

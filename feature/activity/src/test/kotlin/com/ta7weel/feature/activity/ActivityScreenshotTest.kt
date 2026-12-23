@@ -15,6 +15,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.ResultNote
 import com.ta7weel.engine.api.DownloadOptions
 import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.testing.SampleJobs
@@ -63,6 +64,7 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         Finished("job_finished", { Detail("photos") }),
         Stopped("job_stopped", { Detail("stopped", otherStates) }),
         OtherFolder("job_other_folder", { Detail("folder", otherStates) }),
+        OtherCodec("job_other_codec", { Detail("codec", listOf(otherCodec)) }),
         Downloads("activity_downloads", { Screen(rememberJobTexts().list(downloads)) }),
         FromAPost("job_from_post", { Detail("post", listOf(fromAPost)) }),
         Restarted("job_restarted", { Detail("restarted", downloads) }),
@@ -117,6 +119,10 @@ private val otherStates = listOf(
         .done("plan.webp", 1_000_000, "Pictures/Ta7weel")
         .run { copy(outputs = outputs.map { it.copy(folderProblem = FolderProblem.AccessLost) }) }
 )
+
+private val otherCodec = job("codec", "VID_2041.MOV", FileFormat.Mov, FileFormat.Mp4, 412_000_000)
+    .done("VID_2041.mp4", 96_000_000, "Movies/Ta7weel")
+    .run { copy(outputs = outputs.map { it.copy(note = ResultNote.SavedAsH264) }) }
 
 private fun download(id: String, name: String, size: Long, change: JobEntity.() -> JobEntity) =
     job(id, name, null, checkNotNull(FileFormat.fromName(name)), size, JobKind.Download)

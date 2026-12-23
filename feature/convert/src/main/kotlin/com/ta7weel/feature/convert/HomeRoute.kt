@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
+import com.ta7weel.core.model.MediaKind
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,14 +44,17 @@ internal class HomeViewModel @Inject constructor(store: PresetStore) : ViewModel
     }
 }
 
-/** The home screen with the presets of this phone. [onPreset] gets the id of the one that was tapped. */
+/**
+ * The home screen with the presets of this phone. [onPreset] gets the id of the one that was tapped, and whether its
+ * files can be something that the photo picker does not show.
+ */
 @Composable
 fun HomeRoute(
     offline: Boolean,
     onChooseFiles: () -> Unit,
     onChoosePhotos: () -> Unit,
     onLink: (String) -> Unit,
-    onPreset: (String) -> Unit,
+    onPreset: (id: String, anyFile: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -67,7 +71,7 @@ fun HomeRoute(
         onChooseFiles = onChooseFiles,
         onChoosePhotos = onChoosePhotos,
         onLink = onLink,
-        onPreset = { onPreset(it.id) },
+        onPreset = { tapped -> onPreset(tapped.id, presets?.find { it.id == tapped.id }?.needsFilePicker == true) },
         onRetry = model::reload,
         modifier = modifier,
         actions = actions
@@ -78,9 +82,20 @@ fun HomeRoute(
 internal fun Preset.toUi() = PresetUi(
     id = id,
     name = title(),
-    source = stringResource(R.string.convert_preset_photos),
+    source = stringResource(
+        when {
+            id == PresetStore.SOUND_OF_VIDEOS -> R.string.convert_preset_videos
+            selection.target.kind == MediaKind.Video -> R.string.convert_preset_videos
+            selection.target.kind == MediaKind.Audio -> R.string.convert_preset_sounds
+            else -> R.string.convert_preset_photos
+        }
+    ),
     target = selection.target.label
 )
+
+/** The photo picker of Android shows no sounds. */
+internal val Preset.needsFilePicker get() =
+    selection.target.kind == MediaKind.Audio && id != PresetStore.SOUND_OF_VIDEOS
 
 @Composable
 internal fun Preset.title(): String {

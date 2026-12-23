@@ -27,12 +27,13 @@ jobs:
             target: default
             cores: 2
             ram-size: 2560M
-          # Google's image for automated tests. The display service in the normal Android 17 images
-          # crashes on CI machines, which have no graphics card. See docs/decisions/0005.
+          # Google's image for automated tests. See docs/decisions/0005.
           - api-level: '37.0'
             target: aosp_atd
             cores: 4
             ram-size: 4096M
+            # Android 17 reads pictures back through these, and stops the reading program without them.
+            features: -feature GLDirectMem,HasSharedSlotsHostMemoryAllocator
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -51,7 +52,8 @@ jobs:
       - name: Build before the emulator starts
         run: >-
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest
-          :engine:image:assembleDebugAndroidTest :engine:document:assembleDebugAndroidTest :benchmark:assembleDebug
+          :engine:image:assembleDebugAndroidTest :engine:media:assembleDebugAndroidTest
+          :engine:document:assembleDebugAndroidTest :benchmark:assembleDebug
       - name: Free the memory the build used
         run: ./gradlew --stop
       - name: Run emulator tests
@@ -64,6 +66,8 @@ jobs:
           ram-size: ${{ matrix.ram-size }}
           disk-size: 4096M
           emulator-boot-timeout: 900
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.features }}
           script: .github/scripts/emulator-tests.sh
       - name: Attach reports when something failed
         if: failure()

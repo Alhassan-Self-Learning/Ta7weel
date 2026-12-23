@@ -253,6 +253,37 @@ class DownloadOnDeviceTest {
     }
 
     @Test
+    fun aVideoFromALinkBecomesAnotherVideoOrOnlyItsSound() {
+        val expected = mapOf(
+            FileFormat.Mp4 to setOf("video/avc", "audio/mp4a-latm"),
+            FileFormat.M4a to setOf("audio/mp4a-latm")
+        )
+        expected.forEach { (target, types) ->
+            val conversion = NewJob(
+                kind = JobKind.Conversion,
+                inputName = "clip.mkv",
+                options = ConversionOptions().toJson(),
+                sourceFormat = FileFormat.Mkv,
+                targetFormat = target
+            )
+            val batch = runBlocking { submit("/samples/clip.mkv", then = conversion) }
+            val done = waitFor(batch) { it.current.job.state in setOf(JobState.Done, JobState.Failed) }
+            assertEquals("$done", JobState.Done to JobKind.Conversion, done.current.job.state to done.current.job.kind)
+            val result = done.current.outputs.single()
+            assertEquals("clip.${target.extension}", result.name)
+            assertEquals(3_000.0, checkNotNull(result.durationMs).toDouble(), 500.0)
+            val file = Uri.parse(result.uri)
+            val extractor = MediaExtractor().apply { setDataSource(application, file, null) }
+            val found = (0 until extractor.trackCount).map {
+                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)
+            }
+            extractor.release()
+            application.contentResolver.delete(file, null, null)
+            assertEquals(types, found.toSet())
+        }
+    }
+
+    @Test
     fun cancellingALinkedJobStopsTheDownloadAndLeavesNothing() {
         val batch = runBlocking { submit("/slow.jpg", then = toWebP()) }
         val running = waitFor(batch) { it.job.state == JobState.Running && (it.progress?.bytesDone ?: 0) > 0 }

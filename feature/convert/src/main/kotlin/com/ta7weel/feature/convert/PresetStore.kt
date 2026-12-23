@@ -15,7 +15,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** What the files become, and how. */
-data class Selection(val target: FileFormat, val options: ConversionOptions)
+data class Selection(val target: FileFormat, val options: ConversionOptions) {
+    /** Without the part of one video that was cut out. It would make no sense for the next one. */
+    internal fun forAnyFile() = copy(options = options.copy(trim = null))
+
+    /** Without what was chosen for another format, and is not on the screen any more. */
+    internal fun relevant() = if (target.kind == MediaKind.Audio) {
+        copy(options = ConversionOptions(quality = options.quality, trim = options.trim))
+    } else {
+        this
+    }
+}
 
 /** A saved [Selection]. The built-in ones have a name in every language, and the user's own one that they typed. */
 data class Preset(val id: String, val name: String?, @param:StringRes val builtInName: Int?, val selection: Selection)
@@ -54,9 +64,9 @@ class PresetStore @Inject constructor(database: PresetDatabase) {
     suspend fun lastChoice(kind: MediaKind): Selection? =
         dao.observeAll().first().find { it.id == lastId(kind) }?.toPreset()?.selection
 
-    /** Leaves out what belongs to one picture, and the place, which nobody should share without a new decision. */
+    /** Leaves out what belongs to one picture or video, and the place, which nobody should share without a new decision. */
     suspend fun rememberChoice(kind: MediaKind, selection: Selection) {
-        val options = selection.options.copy(turn = Turn.None, keepLocation = false)
+        val options = selection.options.copy(turn = Turn.None, mute = false, trim = null, keepLocation = false)
         dao.save(Preset(lastId(kind), null, null, selection.copy(options = options)).toRow("", lastUsedAt = null))
     }
 
@@ -75,6 +85,8 @@ class PresetStore @Inject constructor(database: PresetDatabase) {
     )
 
     companion object {
+        internal const val SOUND_OF_VIDEOS = "videos-sound"
+
         /** The ids are stored. A changed one is a new preset. */
         val builtIn = listOf(
             Preset(
@@ -94,6 +106,30 @@ class PresetStore @Inject constructor(database: PresetDatabase) {
                 null,
                 R.string.convert_preset_1mb,
                 Selection(FileFormat.Jpeg, ConversionOptions(maxBytes = 1_000_000))
+            ),
+            Preset(
+                "videos-messages",
+                null,
+                R.string.convert_preset_video_messages,
+                Selection(FileFormat.Mp4, ConversionOptions(shortestSide = 720, maxBytes = 16_000_000))
+            ),
+            Preset(
+                "videos-1080p",
+                null,
+                R.string.convert_preset_video_1080,
+                Selection(FileFormat.Mp4, ConversionOptions(shortestSide = 1080))
+            ),
+            Preset(
+                "videos-720p",
+                null,
+                R.string.convert_preset_video_720,
+                Selection(FileFormat.Mp4, ConversionOptions(shortestSide = 720))
+            ),
+            Preset(
+                SOUND_OF_VIDEOS,
+                null,
+                R.string.convert_preset_video_sound,
+                Selection(FileFormat.M4a, ConversionOptions())
             )
         )
     }

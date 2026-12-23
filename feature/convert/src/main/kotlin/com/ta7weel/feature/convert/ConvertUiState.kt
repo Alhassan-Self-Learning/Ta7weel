@@ -3,6 +3,9 @@ package com.ta7weel.feature.convert
 import androidx.compose.runtime.Immutable
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.engine.api.Estimate
+import com.ta7weel.engine.api.MediaInfo
+import com.ta7weel.engine.api.VideoCodec
 
 /** The presets on the home screen. */
 @Immutable
@@ -49,6 +52,14 @@ internal sealed interface Choices {
         val preset: Preset? = null,
         /** At least one file moves, and the result will not. */
         val moving: Boolean = false,
+        /** What is in the video or sound. Null when there are several, or it is something else. */
+        val media: MediaInfo? = null,
+        /** At least one video has HDR. */
+        val hdr: Boolean = false,
+        /** What this phone can store a video as. */
+        val videoCodecs: List<VideoCodec> = emptyList(),
+        /** For all files together. Null until it is known, and when nobody can say. */
+        val estimate: Estimate? = null,
         /** Only for files that have pages or can become pages of one file. */
         val document: DocumentState? = null
     ) : Choices
@@ -58,9 +69,9 @@ internal sealed interface Choices {
 internal val seeThrough = setOf(FileFormat.Png, FileFormat.WebP, FileFormat.Gif, FileFormat.Avif)
 internal val keepsTransparency = setOf(FileFormat.Png, FileFormat.WebP)
 
-/** PNG keeps every pixel, and a text has none, so there is no quality to choose. A PDF keeps what it is made of. */
+/** PNG keeps every pixel, WAV every sample, and a text has none, so there is no quality to choose. A PDF keeps what it is made of. */
 internal fun Choices.Ready.hasQuality() = when (selection.target) {
-    FileFormat.Png, FileFormat.Txt -> false
+    FileFormat.Png, FileFormat.Wav, FileFormat.Txt -> false
     FileFormat.Pdf -> sources.any { it.kind == MediaKind.Image }
     else -> true
 }

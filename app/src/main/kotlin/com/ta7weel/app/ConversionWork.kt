@@ -29,6 +29,8 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
         // An update of Android can take a format away while a job waits.
         val converter = planner.converterFor(input.format, target)
             ?: throw FileProblem(ErrorCode.UnsupportedFormat, "No engine makes $target from ${input.format}")
+        // Nothing can be added to half a file, so a job that was interrupted starts over.
+        task.folder.clearResults()
         val output = task.folder.newFile(target)
         val request = ConvertRequest(input, target, options, output, inputs.drop(1)) { task.folder.newFile(target) }
         var end: EngineEvent.Output? = null
@@ -48,7 +50,14 @@ class ConversionWork(private val planner: ConversionPlanner) : JobWork {
             }
         }
         return listOf(
-            ProducedFile(output, target, width = result.width, height = result.height, durationMs = result.durationMs)
+            ProducedFile(
+                output,
+                target,
+                width = result.width,
+                height = result.height,
+                durationMs = result.durationMs,
+                note = result.note
+            )
         )
     }
 }

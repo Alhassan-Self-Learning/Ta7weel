@@ -43,9 +43,10 @@
     <!-- Shown when no app on the phone opens this kind of file. -->
     <string name="activity_open_nothing">No app on this phone opens this kind of file</string>
     <string name="activity_convert_again">Convert again</string>
-    <string name="activity_problem_large">Too large for this phone. Choose a smaller size or file and try again.</string>
+    <string name="activity_problem_large">Too large. Choose a smaller size, another limit or a smaller file and try again.</string>
     <string name="activity_use_mobile_data">Use mobile data</string>
     <string name="activity_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="activity_problem_no_sound">This video has no sound to take out</string>
     <string name="activity_failed_damaged">The file ends early or is damaged</string>
     <string name="activity_done">Done</string>
     <!-- %1$s is a percentage. -->
@@ -102,6 +103,9 @@
     <string name="activity_folder_read_only">Saved here because your chosen folder can only be read.</string>
     <string name="activity_folder_full">Saved here because your chosen folder is full.</string>
     <string name="activity_folder_failed">Saved here because saving to your chosen folder failed.</string>
+    <string name="activity_note_h264">This phone could not write the video format you chose, so the video is saved as H.264, which plays everywhere.</string>
+    <string name="activity_note_colors">This phone could not keep HDR, so the video has standard colours.</string>
+    <string name="activity_note_smaller">This phone cannot write a video this large, so the result has a lower resolution.</string>
     <string name="activity_help_title">Keep tasks running</string>
     <string name="activity_help_body">To save battery, some phones stop apps when the screen is off. Ta7weel then continues the next time it can, but a long task takes longer. These settings prevent it.</string>
     <string name="activity_help_names">The names can differ a little between versions of the phone\'s software.</string>
