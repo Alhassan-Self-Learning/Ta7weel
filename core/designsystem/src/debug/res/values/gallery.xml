@@ -35,4 +35,6 @@
     <string name="ds_sample_step_two">Tap Save video.</string>
     <string name="ds_sample_switch">Keep the location</string>
     <string name="ds_sample_switch_body">Everyone who gets the photo can see where it was taken.</string>
+    <string name="ds_sample_search">File name</string>
+    <string name="ds_sample_more">More options</string>
 </resources>

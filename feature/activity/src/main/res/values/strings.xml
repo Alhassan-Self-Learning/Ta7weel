@@ -5,6 +5,31 @@
     <string name="activity_live">In progress</string>
     <string name="activity_finished">Finished</string>
     <string name="activity_offline">You are offline. Downloads continue when the connection returns.</string>
+    <string name="activity_more">More options</string>
+    <string name="activity_search">Search</string>
+    <string name="activity_search_label">Name of a file</string>
+    <string name="activity_search_close">Close search</string>
+    <string name="activity_filter_all">All</string>
+    <string name="activity_filter_conversions">Conversions</string>
+    <string name="activity_filter_downloads">Downloads</string>
+    <string name="activity_filter_failed">Failed</string>
+    <string name="activity_none_title">Nothing found</string>
+    <string name="activity_none_body">No task of this kind is in the list.</string>
+    <string name="activity_not_found">No task has a file with this name.</string>
+    <string name="activity_retry_all">Try all failed again</string>
+    <string name="activity_clear">Clear history</string>
+    <string name="activity_clear_title">Clear the history?</string>
+    <string name="activity_clear_body">Finished tasks disappear from this list. Your files are not deleted. They stay on the phone and in the Library.</string>
+    <string name="activity_clear_everything">Everything finished</string>
+    <!-- %1$s is the number, already formatted. -->
+    <plurals name="activity_clear_older">
+        <item quantity="one">Older than %1$s day</item>
+        <item quantity="other">Older than %1$s days</item>
+    </plurals>
+    <string name="activity_keep">Keep it</string>
+    <!-- A download that is converted afterwards. %1$s and %2$s are 1 and 2, %3$s is the rest, such as "About 5 min left". -->
+    <string name="activity_step">Step %1$s of %2$s. %3$s</string>
+    <string name="activity_original_saved">The conversion did not work, so Ta7weel saved the original file.</string>
     <string name="activity_empty_title">Nothing is running</string>
     <string name="activity_empty_body">Choose files, or share them to Ta7weel from another app. Their progress appears here.</string>
     <string name="activity_choose">Choose files</string>

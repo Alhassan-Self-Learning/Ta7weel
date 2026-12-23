@@ -14,11 +14,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.ta7weel.core.designsystem.R as DesignR
+import com.ta7weel.core.designsystem.component.Fact
+import com.ta7weel.core.designsystem.component.FactList
+import com.ta7weel.core.designsystem.component.Notice
 import com.ta7weel.core.designsystem.component.OptionChip
 import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.ScreenLayout
@@ -28,37 +31,20 @@ import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.settings.AppLanguage
 import com.ta7weel.core.settings.AppSettings
 import com.ta7weel.core.settings.LinkHistory
 import com.ta7weel.core.settings.ThemeMode
 
-@Immutable
-data class SettingsUiState(
-    val language: AppLanguage,
-    val theme: ThemeMode,
-    val wallpaperColors: Boolean,
-    /** Wallpaper colours need Android 12. The switch is hidden on older phones. */
-    val wallpaperColorsAvailable: Boolean,
-    val downloads: DownloadSettings,
-    val version: String
-)
-
-@Immutable
-data class DownloadSettings(val wifiOnly: Boolean, val parallel: Int, val linkHistory: LinkHistory)
-
-/** Every change shows at once. [onOpenGallery] and [onOpenTestJobs] are null in release builds. */
+/** Every change shows at once. */
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
+    look: LookSettings,
     state: SettingsUiState,
     onBack: () -> Unit,
-    onLanguage: (AppLanguage) -> Unit,
-    onTheme: (ThemeMode) -> Unit,
-    onWallpaperColors: (Boolean) -> Unit,
-    onDownloads: (DownloadSettings) -> Unit,
-    onBackgroundHelp: () -> Unit,
-    onOpenGallery: (() -> Unit)?,
-    onOpenTestJobs: (() -> Unit)?,
+    lookActions: LookActions,
+    actions: SettingsActions,
     modifier: Modifier = Modifier
 ) {
     ScreenLayout(stringResource(R.string.settings_title), modifier, onBack = onBack) {
@@ -73,26 +59,28 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.xl)
         ) {
             Group(R.string.settings_language) {
-                Choices(AppLanguage.entries, state.language, { stringResource(it.label) }, onLanguage)
+                Choices(AppLanguage.entries, look.language, { stringResource(it.label) }, lookActions.onLanguage)
             }
             Group(R.string.settings_theme) {
-                Choices(ThemeMode.entries, state.theme, { stringResource(it.label) }, onTheme)
-                if (state.wallpaperColorsAvailable) {
+                Choices(ThemeMode.entries, look.theme, { stringResource(it.label) }, lookActions.onTheme)
+                if (look.wallpaperColorsAvailable) {
                     SwitchRow(
                         stringResource(R.string.settings_wallpaper),
                         stringResource(R.string.settings_wallpaper_body),
-                        state.wallpaperColors,
-                        onWallpaperColors
+                        look.wallpaperColors,
+                        lookActions.onWallpaperColors
                     )
                 }
             }
-            Group(R.string.settings_downloads) { Downloads(state.downloads, onDownloads) }
+            Group(R.string.settings_saving) { Saving(state, actions) }
+            Group(R.string.settings_downloads) { Downloads(state.downloads, actions.onDownloads) }
             Group(R.string.settings_background) {
-                QuietButton(stringResource(R.string.settings_background_help), onBackgroundHelp)
+                QuietButton(stringResource(R.string.settings_background_help), actions.onBackgroundHelp)
             }
+            Group(R.string.settings_storage) { Storage(state) }
             Group(R.string.settings_about) {
                 Text(
-                    stringResource(R.string.settings_version, state.version),
+                    stringResource(R.string.settings_version, look.version),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
@@ -100,8 +88,8 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (onOpenGallery != null) QuietButton(stringResource(R.string.settings_gallery), onOpenGallery)
-                if (onOpenTestJobs != null) QuietButton(stringResource(R.string.settings_test_jobs), onOpenTestJobs)
+                lookActions.onOpenGallery?.let { QuietButton(stringResource(R.string.settings_gallery), it) }
+                lookActions.onOpenTestJobs?.let { QuietButton(stringResource(R.string.settings_test_jobs), it) }
             }
         }
     }
@@ -124,6 +112,75 @@ private fun <T> Choices(options: List<T>, selected: T, label: @Composable (T) ->
     ) {
         options.forEach { OptionChip(label(it), it == selected, { onSelect(it) }) }
     }
+}
+
+@Composable
+private fun ColumnScope.Saving(state: SettingsUiState, actions: SettingsActions) {
+    val folder = state.folder
+    Column {
+        Text(stringResource(R.string.settings_folder), style = MaterialTheme.typography.titleMedium)
+        Text(
+            when {
+                folder == null -> stringResource(R.string.settings_folder_shared)
+                folder.name == null -> stringResource(R.string.settings_folder_chosen)
+                else -> "\u2068${folder.name}\u2069"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    folder?.problem?.let { Notice(stringResource(it.savedElsewhere), DesignR.drawable.ic_info) }
+    state.refused?.let { Notice(stringResource(it.cannotBeUsed), DesignR.drawable.ic_info) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)
+    ) {
+        QuietButton(stringResource(R.string.settings_folder_choose), actions.onChooseFolder)
+        if (folder != null) QuietButton(stringResource(R.string.settings_folder_back), actions.onSharedFolders)
+    }
+    SwitchRow(
+        stringResource(R.string.settings_location),
+        stringResource(R.string.settings_location_body),
+        state.keepLocation,
+        actions.onKeepLocation
+    )
+}
+
+/** Why the chosen folder is not used at the moment. */
+private val FolderProblem.savedElsewhere: Int
+    get() = when (this) {
+        FolderProblem.AccessLost -> R.string.settings_folder_access
+        FolderProblem.NotFound -> R.string.settings_folder_missing
+        FolderProblem.ReadOnly, FolderProblem.Full, FolderProblem.CannotWrite -> R.string.settings_folder_read_only
+    }
+
+/** Why a folder that was just picked is not taken. */
+private val FolderProblem.cannotBeUsed: Int
+    get() = when (this) {
+        FolderProblem.ReadOnly -> R.string.settings_folder_refused_read_only
+
+        FolderProblem.AccessLost, FolderProblem.NotFound, FolderProblem.Full, FolderProblem.CannotWrite ->
+            R.string.settings_folder_refused
+    }
+
+@Composable
+private fun Storage(state: SettingsUiState) {
+    val format = rememberValueFormatter()
+    val files = pluralStringResource(R.plurals.settings_files, state.files, format.count(state.files))
+    FactList(
+        listOf(
+            Fact(
+                stringResource(R.string.settings_storage_files),
+                stringResource(R.string.settings_storage_value, files, format.fileSize(state.fileBytes))
+            ),
+            Fact(stringResource(R.string.settings_storage_unfinished), format.fileSize(state.unfinishedBytes))
+        )
+    )
+    Text(
+        stringResource(R.string.settings_storage_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -164,14 +221,6 @@ private fun Label(@StringRes title: Int, @StringRes body: Int?) {
         }
     }
 }
-
-@Composable
-private fun WallpaperSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(
-    stringResource(R.string.settings_wallpaper),
-    stringResource(R.string.settings_wallpaper_body),
-    checked,
-    onChange
-)
 
 @Composable
 private fun label(history: LinkHistory, format: ValueFormatter): String {

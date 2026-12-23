@@ -11,6 +11,33 @@
     <string name="settings_theme_dark">داكن</string>
     <string name="settings_wallpaper">ألوان الخلفية</string>
     <string name="settings_wallpaper_body">تتبع الأزرار ألوان خلفية هاتفك. ويبقى النحاسي والأخضر لتمييز الصيغ.</string>
+    <string name="settings_saving">الحفظ</string>
+    <string name="settings_folder">مكان حفظ الملفات الجاهزة</string>
+    <string name="settings_folder_shared">الصور والأفلام والموسيقى والتنزيلات، في مجلد Ta7weel داخل كل منها</string>
+    <string name="settings_folder_chosen">مجلد اخترته</string>
+    <string name="settings_folder_choose">اختيار مجلد</string>
+    <string name="settings_folder_back">استخدام المجلدات المعتادة</string>
+    <string name="settings_folder_access">لم يعد مسموحًا لتحويل باستخدام هذا المجلد. تُحفظ الملفات في المجلدات المعتادة حتى تختاره من جديد.</string>
+    <string name="settings_folder_missing">تعذّر العثور على هذا المجلد. تُحفظ الملفات في المجلدات المعتادة حتى يعود.</string>
+    <string name="settings_folder_read_only">لا يمكن الحفظ في هذا المجلد. تُحفظ الملفات في المجلدات المعتادة.</string>
+    <string name="settings_folder_refused">لا يمكن استخدام ذلك المجلد. اختر مجلدًا آخر.</string>
+    <string name="settings_folder_refused_read_only">لا يمكن الحفظ في ذلك المجلد. اختر مجلدًا آخر.</string>
+    <string name="settings_folder_no_picker">لا يوجد على هذا الهاتف تطبيق لاختيار مجلد</string>
+    <string name="settings_location">الاحتفاظ بالموقع في الصور</string>
+    <string name="settings_location_body">عند الإيقاف يُزال مكان الالتقاط من النسخ المحوّلة. ويمكنك تغيير ذلك لكل تحويل.</string>
+    <string name="settings_storage">التخزين</string>
+    <string name="settings_storage_files">في المكتبة</string>
+    <string name="settings_storage_unfinished">أعمال غير مكتملة</string>
+    <string name="settings_storage_value">%1$s، %2$s</string>
+    <string name="settings_storage_body">تُزال الأعمال غير المكتملة عند انتهاء عمليتها.</string>
+    <plurals name="settings_files">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%1$s ملفات</item>
+        <item quantity="many">%1$s ملفًا</item>
+        <item quantity="other">%1$s ملف</item>
+    </plurals>
     <string name="settings_downloads">التنزيلات</string>
     <string name="settings_wifi_only">شبكة Wi-Fi فقط</string>
     <string name="settings_wifi_only_body">تنتظر التنزيلات حتى يتصل الهاتف بشبكة Wi-Fi. ويمكنك السماح ببيانات الهاتف لتنزيل واحد.</string>
@@ -29,7 +56,7 @@
     </plurals>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">تحويل %1$s</string>
-    <string name="settings_preview">نسخة مبكرة. تحوّل الصور والفيديو والصوت وتنزّل الملفات، وما زالت المكتبة تعرض أمثلة.</string>
+    <string name="settings_preview">نسخة مبكرة. تحوّل الصور والفيديو والصوت وملفات PDF، وتنزّل الملفات.</string>
     <string name="settings_gallery">فتح معرض المكوّنات</string>
     <string name="settings_background">العمل في الخلفية</string>
     <string name="settings_background_help">إبقاء العمليات مستمرة</string>

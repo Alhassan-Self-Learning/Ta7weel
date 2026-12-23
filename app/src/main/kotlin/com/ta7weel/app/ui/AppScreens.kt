@@ -21,8 +21,6 @@ import com.ta7weel.app.navigation.Route
 import com.ta7weel.app.navigation.TwoPaneSceneStrategy
 import com.ta7weel.core.designsystem.component.EmptyState
 import com.ta7weel.core.designsystem.theme.Spacing
-import com.ta7weel.core.settings.AppLanguage
-import com.ta7weel.core.settings.ThemeMode
 import com.ta7weel.feature.activity.ActivityRoute
 import com.ta7weel.feature.activity.BackgroundHelpRoute
 import com.ta7weel.feature.activity.JobDetailRoute
@@ -34,25 +32,14 @@ import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeSheet
 import com.ta7weel.feature.intake.IntakeState
 import com.ta7weel.feature.intake.IntakeViewModel
-import com.ta7weel.feature.library.FileAction
-import com.ta7weel.feature.library.FileDetailScreen
-import com.ta7weel.feature.library.LibrarySamples
-import com.ta7weel.feature.library.LibraryScreen
-import com.ta7weel.feature.settings.DownloadSettings
-import com.ta7weel.feature.settings.SettingsScreen
-import com.ta7weel.feature.settings.SettingsUiState
-
-class SettingsActions(
-    val onLanguage: (AppLanguage) -> Unit,
-    val onTheme: (ThemeMode) -> Unit,
-    val onWallpaperColors: (Boolean) -> Unit,
-    val onDownloads: (DownloadSettings) -> Unit,
-    val onOpenGallery: (() -> Unit)?,
-    val onOpenTestJobs: (() -> Unit)?
-)
+import com.ta7weel.feature.library.FileDetailRoute
+import com.ta7weel.feature.library.LibraryRoute
+import com.ta7weel.feature.settings.LookActions
+import com.ta7weel.feature.settings.LookSettings
+import com.ta7weel.feature.settings.SettingsRoute
 
 /**
- * Connects each route to its screen. The library is made up until a later stage brings the real one.
+ * Connects each route to its screen.
  *
  * Navigation 3 keeps the entries for as long as the back stack stays the same. Anything that can change
  * meanwhile is therefore passed as a function and read inside the screen. A plain value would go stale.
@@ -60,11 +47,10 @@ class SettingsActions(
 internal class AppScreens(
     val navigator: Navigator,
     private val wide: () -> Boolean,
-    private val settings: () -> SettingsUiState,
-    private val settingsActions: SettingsActions,
+    private val look: () -> LookSettings,
+    private val lookActions: LookActions,
     private val intake: IntakeViewModel,
     private val pickers: () -> FilePickers,
-    private val onNotReady: () -> Unit,
     /** The preset the user tapped, while a picker is open. It has to outlive the app, because Android may close it. */
     private val pickingFor: MutableState<String?>
 ) {
@@ -174,37 +160,19 @@ internal class AppScreens(
     private fun Job(id: String) = JobDetailRoute(id, detailBack, ::convertAgain, ::openHelp)
 
     @Composable
-    private fun Library() = LibraryScreen(
-        state = LibrarySamples.ready(),
+    private fun Library() = LibraryRoute(
         onFile = { navigator.open(Route.FileDetail(it)) },
-        onChooseFiles = { chooseFiles() },
-        onRetry = {},
+        onChooseFiles = ::chooseFiles,
+        onConvertAgain = ::convertAgain,
         selectedFile = (navigator.backStack.last() as? Route.FileDetail)?.id?.takeIf { wide() },
         actions = { SettingsButton(navigator) }
     )
 
     @Composable
-    private fun File(id: String) {
-        val file = LibrarySamples.ready().file(id) ?: return
-        FileDetailScreen(
-            file,
-            detailBack,
-            onAction = { if (it == FileAction.ConvertAgain) chooseFiles() else onNotReady() }
-        )
-    }
+    private fun File(id: String) = FileDetailRoute(id, detailBack, onGone = navigator::back, ::convertAgain)
 
     @Composable
-    private fun Settings() = SettingsScreen(
-        state = settings(),
-        onBack = navigator::back,
-        onLanguage = settingsActions.onLanguage,
-        onTheme = settingsActions.onTheme,
-        onWallpaperColors = settingsActions.onWallpaperColors,
-        onDownloads = settingsActions.onDownloads,
-        onBackgroundHelp = ::openHelp,
-        onOpenGallery = settingsActions.onOpenGallery,
-        onOpenTestJobs = settingsActions.onOpenTestJobs
-    )
+    private fun Settings() = SettingsRoute(look(), lookActions, onBack = navigator::back, ::openHelp)
 }
 
 /** The second pane before anything is chosen. */

@@ -35,4 +35,6 @@
     <string name="ds_sample_step_two">اضغط حفظ الفيديو.</string>
     <string name="ds_sample_switch">الاحتفاظ بالموقع الجغرافي</string>
     <string name="ds_sample_switch_body">يستطيع كل من يستلم الصورة أن يرى أين التُقطت.</string>
+    <string name="ds_sample_search">اسم الملف</string>
+    <string name="ds_sample_more">خيارات أخرى</string>
 </resources>

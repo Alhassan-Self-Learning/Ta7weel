@@ -171,6 +171,70 @@ class JobTextsTest {
         }
     }
 
+    /** A download with the conversion that follows it. */
+    private fun linked(
+        download: JobSnapshot.() -> JobSnapshot = { this },
+        conversion: JobSnapshot.() -> JobSnapshot = { this }
+    ): JobSnapshot {
+        val first = job("a", "a.heic", null, FileFormat.Heic, 4_000, JobKind.Download)
+            .change { copy(sourceLink = "https://files.example.org/a.heic") }
+        val second = job("b", "a.heic", FileFormat.Heic, FileFormat.Jpeg, 4_000).change { copy(follows = "a") }
+        return first.download().copy(next = second.conversion())
+    }
+
+    private fun JobSnapshot.inState(state: JobState, error: ErrorCode? = null) =
+        change { copy(state = state, errorCode = error) }
+
+    @Test
+    fun aLinkedJobIsOneEntryInTwoSteps() {
+        val loading = texts.job(linked({ running(50, 1_000_000) }))
+        assertEquals(listOf("a", "Link", "JPEG"), listOf(loading.id, loading.source, loading.target))
+        assertEquals(JobRowStatus.Running(50, "Step 1 of 2. Less than a minute left"), loading.status)
+        assertEquals(listOf("Site", "Size"), loading.facts.map { it.label })
+        val converting = texts.job(linked({ inState(JobState.Done) }, { running(25, null) }))
+        assertEquals(JobRowStatus.Running(25, "Step 2 of 2. Working"), converting.status)
+        assertEquals(listOf(JobAction.Cancel, JobAction.Pause), converting.actions)
+        val done = texts.job(linked({ inState(JobState.Done) }, { done("a.jpg", 1_000, "Pictures/Ta7weel") }))
+        assertEquals(JobRowStatus.Done("Done, 75% smaller"), done.status)
+        assertEquals(listOf("Site", "Original size", "New size", "Folder"), done.facts.map { it.label })
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), done.actions)
+        assertEquals(null, done.note)
+    }
+
+    @Test
+    fun aConversionThatFailedAfterItsDownloadOffersTheOriginal() {
+        val failed = linked(
+            { done("a.heic", 4_000, "Pictures/Ta7weel") },
+            { inState(JobState.Failed, ErrorCode.UnsupportedFormat) }
+        )
+        val job = texts.job(failed)
+        assertTrue(job.status is JobRowStatus.Failed)
+        assertEquals("The conversion did not work, so Ta7weel saved the original file.", job.note)
+        assertEquals("Another try gives the same answer", listOf(JobAction.Share, JobAction.Open), job.actions)
+        assertEquals(listOf("a.heic"), failed.results.map { it.name })
+        assertEquals(listOf("a"), texts.list(listOf(failed), HistoryView(HistoryFilter.Failed)).finished.map { it.id })
+    }
+
+    @Test
+    fun aFilterAndASearchShowPartOfTheHistory() {
+        val all = listOf(
+            linked({ inState(JobState.Done) }, { inState(JobState.Running) }),
+            job("c", "إجازة.png", FileFormat.Png, FileFormat.Jpeg, 1).done("holiday.jpg", 1, "Pictures/Ta7weel"),
+            download().inState(JobState.Failed, ErrorCode.LinkExpired).change { copy(id = "d") }
+        )
+        fun shown(view: HistoryView) = texts.list(all, view).run { (live + finished).map { it.id } }
+        assertEquals(listOf("a", "c", "d"), shown(HistoryView()))
+        assertEquals(listOf("a", "c"), shown(HistoryView(HistoryFilter.Conversions)))
+        assertEquals(listOf("a", "d"), shown(HistoryView(HistoryFilter.Downloads)))
+        assertEquals(listOf("d"), shown(HistoryView(HistoryFilter.Failed)))
+        assertEquals("Another spelling", listOf("c"), shown(HistoryView(search = "اجازه")))
+        assertEquals("The name of the result", listOf("c"), shown(HistoryView(search = "HOLIDAY")))
+        assertEquals(emptyList<String>(), shown(HistoryView(HistoryFilter.Failed, "holiday")))
+        val nothing = texts.list(all, HistoryView(search = "xyz"))
+        assertEquals("The menu is about everything", true to true, nothing.canRetryAll to nothing.canClear)
+        assertEquals(false to false, texts.list(emptyList()).run { canRetryAll to canClear })
+    }
+
     @Test
     fun sharingGivesReadAccessToExactlyTheResult() {
         val outputs = video().done("a.mp4", 1, "Movies/Ta7weel").outputs

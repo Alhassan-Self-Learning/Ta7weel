@@ -38,7 +38,7 @@ data class BatchEntity(
             onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("batch_id"), Index("state"), Index("created_at")]
+    indices = [Index("batch_id"), Index("state"), Index("created_at"), Index("follows")]
 )
 data class JobEntity(
     @PrimaryKey val id: String,
@@ -71,7 +71,9 @@ data class JobEntity(
     /** Nothing about it is kept once it is done. */
     @ColumnInfo(name = "is_private", defaultValue = "0") val isPrivate: Boolean = false,
     /** The file changed on the server during the download, so it began again. */
-    @ColumnInfo(defaultValue = "0") val restarted: Boolean = false
+    @ColumnInfo(defaultValue = "0") val restarted: Boolean = false,
+    /** The download whose file this conversion gets. It cannot start before that one is done. */
+    val follows: String? = null
 )
 
 /** Kept apart from [JobEntity], so that frequent writes do not refresh the whole list. */
@@ -148,6 +150,8 @@ data class OutputEntity(
     val folder: String? = null,
     /** Why it is not in the folder the user picked. */
     @ColumnInfo(name = "folder_problem") val folderProblem: FolderProblem? = null,
+    /** What it was made from. Null for a download. Kept here, because the job can be cleared from the history. */
+    @ColumnInfo(name = "source_format") val sourceFormat: FileFormat? = null,
     /** What is not as it was asked for. */
     val note: ResultNote? = null
 )

@@ -19,3 +19,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0013](0013-video-and-audio.md) | Choices made while building video and audio conversion | 2026-12-23 |
 | [0014](0014-pdf-and-text.md) | Choices made while building PDF and text documents | 2026-12-23 |
 | [0015](0015-open-platforms-and-hand-off.md) | Choices made while building the open platforms and the hand-off | 2026-12-23 |
+| [0016](0016-library-history-and-batch.md) | Choices made while building the library, history and batch | 2026-12-23 |

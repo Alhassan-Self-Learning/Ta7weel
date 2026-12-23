@@ -115,7 +115,7 @@ internal class PostViewModel @Inject constructor(
         val downloads = found.chosen.map { download(it, found, isPrivate) }
         val first = downloads.firstOrNull() ?: return
         val title = found.post?.title?.takeIf { downloads.size > 1 } ?: first.inputName
-        starter.start(viewModelScope, title, downloads)
+        starter.start(viewModelScope, title) { downloads }
     }
 
     private fun download(item: RemoteItem, found: PostState.Found, isPrivate: Boolean): NewJob {

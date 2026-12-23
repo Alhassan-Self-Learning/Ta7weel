@@ -10,6 +10,8 @@ import com.ta7weel.core.designsystem.component.isolateLatinEnding
 import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.theme.pairedTypeface
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -61,6 +63,13 @@ class TextTest {
             listOf("0:00.0", "0:12.3", "1:02:09.9"),
             listOf(49L, 12_399L, 3_729_999L).map(english::exactDuration)
         )
+    }
+
+    @Test
+    fun datesAreWrittenOutInTheLanguageOfTheScreen() {
+        val day = ZonedDateTime.of(2026, 12, 23, 12, 0, 0, 0, ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals("December 2026" to "December 23, 2026", english.month(day) to english.day(day))
+        assertEquals("ديسمبر 2026" to "23 ديسمبر 2026", arabic.month(day) to arabic.day(day))
     }
 
     @Test

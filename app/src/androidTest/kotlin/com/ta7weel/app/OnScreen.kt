@@ -30,9 +30,11 @@ internal object OnScreen {
         onMain { text in visibleTexts() }
     }
 
-    fun click(text: String) = onMain {
-        val button = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-            .first { text in it.texts() && SemanticsActions.OnClick in it.config }
+    /** A dialog is a window above the others, so its button is the [last] one with a text. */
+    fun click(text: String, last: Boolean = false) = onMain {
+        val buttons = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+            .filter { text in it.texts() && SemanticsActions.OnClick in it.config }
+        val button = if (last) buttons.last() else buttons.first()
         checkNotNull(button.config[SemanticsActions.OnClick].action).invoke()
     }
 

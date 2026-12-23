@@ -12,15 +12,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.res.stringResource
 import com.ta7weel.core.designsystem.R
 import com.ta7weel.core.designsystem.component.CapsuleSize
 import com.ta7weel.core.designsystem.component.ConversionProgress
+import com.ta7weel.core.designsystem.component.DialogButton
 import com.ta7weel.core.designsystem.component.EmptyState
 import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.component.Fact
@@ -32,11 +35,13 @@ import com.ta7weel.core.designsystem.component.JobRow
 import com.ta7weel.core.designsystem.component.JobRowStatus
 import com.ta7weel.core.designsystem.component.LoadingState
 import com.ta7weel.core.designsystem.component.MainButton
+import com.ta7weel.core.designsystem.component.MoreMenu
 import com.ta7weel.core.designsystem.component.Notice
 import com.ta7weel.core.designsystem.component.OptionChip
 import com.ta7weel.core.designsystem.component.PickRow
 import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.RowAction
+import com.ta7weel.core.designsystem.component.SearchField
 import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SourcePanel
 import com.ta7weel.core.designsystem.component.StepList
@@ -81,6 +86,21 @@ val specimens: List<Specimen> = listOf(
                     }
                 )
             }
+        }
+    },
+    Specimen("SearchField") {
+        SearchField(
+            text = "IMG_20",
+            label = stringResource(R.string.ds_sample_search),
+            closeLabel = stringResource(R.string.ds_sample_cancel),
+            onChange = {}
+        )
+    },
+    Specimen("MoreMenu") {
+        MoreMenu(stringResource(R.string.ds_sample_more)) {
+            Title(stringResource(R.string.ds_sample_fact_size))
+            Choice(stringResource(R.string.ds_sample_high_quality), isChosen = true, onClick = {})
+            Item(stringResource(R.string.ds_sample_share), onClick = {}, icon = R.drawable.ic_share)
         }
     },
     Specimen("BottomSheet") { SheetSpecimen() },
@@ -208,6 +228,15 @@ private fun JobRowSpecimen() {
     }
 }
 
+/** Stands for what Android draws from a photo. */
+private val samplePicture: ImageBitmap by lazy {
+    ImageBitmap(64, 64).also {
+        val paint = Paint().apply { shader = LinearGradientShader(Offset.Zero, Offset(64f, 64f), sunset) }
+        Canvas(it).drawRect(0f, 0f, 64f, 64f, paint)
+    }
+}
+private val sunset = listOf(Color(0xFF9CC4E4), Color(0xFFB5763F))
+
 @Composable
 private fun FileTileSpecimen() {
     val format = rememberValueFormatter()
@@ -236,6 +265,21 @@ private fun FileTileSpecimen() {
                 modifier = Modifier.weight(1f),
                 missing = stringResource(R.string.ds_sample_missing)
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            listOf(true, false).forEach { ticked ->
+                FileTile(
+                    name = "IMG_2041.jpg",
+                    format = "JPEG",
+                    detail = format.fileSize(1_840_000),
+                    kind = FileKind.Image,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    picture = samplePicture,
+                    ticked = ticked,
+                    onLongClick = {}
+                )
+            }
         }
     }
 }
@@ -307,6 +351,8 @@ private fun ButtonsSpecimen() {
         MainButton(stringResource(R.string.ds_sample_convert), {}, Modifier.fillMaxWidth(), enabled = false)
         QuietButton(stringResource(R.string.ds_sample_share), {}, icon = R.drawable.ic_share)
         QuietButton(stringResource(R.string.ds_sample_retry), {})
+        DialogButton(stringResource(R.string.ds_sample_retry), {})
+        DialogButton(stringResource(R.string.ds_sample_retry), {}, enabled = false)
     }
 }
 
