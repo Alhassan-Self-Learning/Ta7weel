@@ -12,7 +12,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
-import com.ta7weel.testing.MediaSamples
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -28,13 +27,9 @@ internal fun graphicsShowTenBits(video: File): Boolean {
     return seen.any { color -> color.indices.any { abs(color[it] - seen[0][it]) > 16 } }
 }
 
-/**
- * The colours in the corners of [video] when graphics draw it, in the order of [MediaSamples.colors]. Every video
- * that is encoded again is drawn like this. Emulators mix the colours of HD video by the rules of older video there,
- * which changes them by up to 17 of 255.
- */
+/** The colours in the corners of [video] when graphics draw it, as they do for every video that is encoded again. */
 @OptIn(UnstableApi::class)
-internal fun shownColors(video: File): List<Int> {
+private fun shownColors(video: File): List<Int> {
     val display = GlUtil.getDefaultEglDisplay()
     val graphics = GlUtil.createEglContext(display)
     GlUtil.createFocusedPlaceholderEglSurface(graphics, display)

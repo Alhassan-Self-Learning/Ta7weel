@@ -17,14 +17,14 @@ class MediaSamples(private val context: Context) {
         const val DURATION_MS = 3000L
 
         /** The four corners from the top left: right and then down. */
-        val colors = listOf(
+        private val colors = listOf(
             Color.rgb(200, 60, 50),
             Color.rgb(60, 170, 80),
             Color.rgb(50, 80, 190),
             Color.rgb(230, 230, 220)
         )
 
-        /** The colours a frame shows, in the order of [colors]. */
+        /** The colours a frame shows in its corners, from the top left: right and then down. */
         fun corners(frame: Bitmap): List<Int> = colors.indices.map { index ->
             frame.getPixel(
                 frame.width / 4 + index % 2 * frame.width / 2,
@@ -33,10 +33,10 @@ class MediaSamples(private val context: Context) {
         }
 
         /** Fails when a video is turned or mirrored, or when its colours are off by more than [tolerance]. */
-        fun assertRightColors(found: List<Int>, what: String, tolerance: Int, expected: List<Int> = colors) {
+        fun assertRightColors(found: List<Int>, what: String, tolerance: Int) {
             val furthest = colors.indices.maxOf { index ->
                 listOf<(Int) -> Int>(Color::red, Color::green, Color::blue)
-                    .maxOf { abs(it(found[index]) - it(expected[index])) }
+                    .maxOf { abs(it(found[index]) - it(colors[index])) }
             }
             if (furthest > tolerance) {
                 val seen = found.map { Triple(Color.red(it), Color.green(it), Color.blue(it)) }

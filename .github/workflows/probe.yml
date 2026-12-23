@@ -17,12 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api-level: '37.0', target: aosp_atd, more: '' }
-          - { api-level: '37.0', target: aosp_atd, more: '-feature Vulkan' }
-          - { api-level: '37.0', target: google_atd, more: '' }
-          - { api-level: '37.2', target: aosp_atd, more: '' }
-          - { api-level: '37.0', target: default, more: '' }
-          - { api-level: '37.0', target: google_apis, more: '' }
+          - { api-level: '37.0', target: aosp_atd, more: '-feature -GLDirectMem' }
+          - { api-level: '37.0', target: aosp_atd, more: '-feature -HasSharedSlotsHostMemoryAllocator' }
+          - { api-level: '37.0', target: aosp_atd, more: '-feature -GLDMA,-GLDMA2' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

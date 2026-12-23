@@ -101,19 +101,8 @@ class MediaFormatsTest {
         return end
     }
 
-    /**
-     * Lets Android itself play the result at several moments, and looks at the pictures. A result that was encoded
-     * again has to look the way this device draws the sample it was [encodedFrom].
-     */
-    private fun assertPlays(
-        what: String,
-        encodedFrom: String? = null,
-        startMs: Long = 0,
-        lengthMs: Long = 3000,
-        tolerance: Int = 16
-    ) {
-        val expected = encodedFrom?.let { shownColors(File(folder, it)) } ?: MediaSamples.colors
-        if (encodedFrom != null) MediaSamples.assertRightColors(expected, "$encodedFrom, drawn by this device", 20)
+    /** Lets Android itself play the result at several moments, and looks at the pictures. */
+    private fun assertPlays(what: String, startMs: Long = 0, lengthMs: Long = 3000, tolerance: Int = 20) {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(output.path)
@@ -123,7 +112,7 @@ class MediaFormatsTest {
                     retriever.getFrameAtTime(time * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
                 ) { "$what shows nothing at $time ms" }
                 val seen = MediaSamples.corners(frame.copy(Bitmap.Config.ARGB_8888, false))
-                MediaSamples.assertRightColors(seen, what, tolerance, expected)
+                MediaSamples.assertRightColors(seen, what, tolerance)
                 val shown = MediaSamples.timeOf(frame)
                 assertTrue("$what shows $shown ms at $time ms", abs(shown - startMs - time) <= 150)
             }
@@ -174,9 +163,7 @@ class MediaFormatsTest {
 
         val encoded = result("clip-turned.mov", options = ConversionOptions(shortestSide = 180))
         assertEquals(180 to 240, encoded.width to encoded.height)
-        // It is stored on its side, so another video of the same kind says how this device draws it.
-        samples.copyTo(folder, "clip.mkv")
-        assertPlays("An encoded turned video", encodedFrom = "clip.mkv")
+        assertPlays("An encoded turned video")
     }
 
     @Test
@@ -186,7 +173,7 @@ class MediaFormatsTest {
         assertNull(contents().sound)
 
         result("silent.mp4", options = ConversionOptions(shortestSide = 180))
-        assertPlays("An encoded silent video", encodedFrom = "silent.mp4")
+        assertPlays("An encoded silent video")
         assertNull(contents().sound)
     }
 
@@ -196,7 +183,7 @@ class MediaFormatsTest {
         assertPlays("A copied uneven video")
 
         result("clip-uneven.mp4", options = ConversionOptions(shortestSide = 180))
-        assertPlays("An encoded uneven video", encodedFrom = "clip-uneven.mp4")
+        assertPlays("An encoded uneven video")
     }
 
     /** The two kinds of HDR, made standard. Brightness may differ a little, because there is no one right way. */
@@ -267,18 +254,18 @@ class MediaFormatsTest {
             result(sample)
             assertEquals(sample, VideoCodec.H264, contents().picture?.codec)
             assertEquals(sample, "audio/mp4a-latm", contents().sound?.mimeType)
-            assertPlays(sample, encodedFrom = sample)
+            assertPlays(sample)
         }
         result("clip-hevc.mov", options = ConversionOptions(videoCodec = VideoCodec.H264))
         assertEquals(VideoCodec.H264, contents().picture?.codec)
-        assertPlays("HEVC", encodedFrom = "clip-hevc.mov")
+        assertPlays("HEVC")
     }
 
     @Test
     fun aLargeVideoBecomes720p() {
         val end = result("clip-1080p.mp4", options = ConversionOptions(shortestSide = 720))
         assertEquals(1280 to 720, end.width to end.height)
-        assertPlays("720p", encodedFrom = "clip-1080p.mp4")
+        assertPlays("720p")
     }
 
     @Test
@@ -286,7 +273,7 @@ class MediaFormatsTest {
         // Not at a point where the video can be copied from.
         val trim = Trim(startMs = 1400, endMs = 2600)
         result("clip.mkv", options = ConversionOptions(trim = trim), expectedMs = 1200)
-        assertPlays("An encoded part", encodedFrom = "clip.mkv", startMs = 1400, lengthMs = 1200)
+        assertPlays("An encoded part", startMs = 1400, lengthMs = 1200)
 
         result("clip.mkv", options = ConversionOptions(trim = Trim(1000, 2500)), expectedMs = 1500)
         assertPlays("A copied part", startMs = 1000, lengthMs = 1500)
@@ -352,7 +339,7 @@ class MediaFormatsTest {
     @Test
     fun aSmallerQualityIsSmaller() {
         result("clip.webm", options = ConversionOptions(quality = Quality.Small))
-        assertPlays("Small", encodedFrom = "clip.webm")
+        assertPlays("Small")
     }
 
     @Test
@@ -375,7 +362,7 @@ class MediaFormatsTest {
         val end = result("clip.mkv", options = options, with = MediaConverter(context, broken))
         assertEquals(ResultNote.SavedAsH264, end.note)
         assertEquals(VideoCodec.H264, contents().picture?.codec)
-        assertPlays("After a failed encoder", encodedFrom = "clip.mkv")
+        assertPlays("After a failed encoder")
     }
 
     @Test
@@ -385,7 +372,7 @@ class MediaFormatsTest {
         Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: asked for HEVC, got $codec, ${end.note}")
         assertEquals(ResultNote.SavedAsH264.takeIf { codec == VideoCodec.H264 }, end.note)
         if (!hasEncoder("video/hevc")) assertEquals(VideoCodec.H264, codec)
-        assertPlays("HEVC or its replacement", encodedFrom = "clip.mkv")
+        assertPlays("HEVC or its replacement")
     }
 
     @Test
@@ -413,6 +400,8 @@ class MediaFormatsTest {
 
     private companion object {
         const val TIMING = "Ta7weelTiming"
+
+        /** For videos in standard colours it is 20, because emulators draw HD video with the rules of older video. */
         const val HDR_TOLERANCE = 40
         val HDR_SAMPLES =
             listOf("clip-hdr-hlg-8bit.mp4", "clip-hdr-pq-8bit.mp4", "clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")
