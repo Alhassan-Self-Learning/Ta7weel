@@ -252,13 +252,15 @@ class CopyTest {
 
     @Test
     fun `every sample file can be looked into`() {
-        val videos = listOf("clip.mkv", "clip.webm", "clip.3gp", "clip-hevc.mov", "clip-1080p.mp4", "clip-hdr-pq.mp4")
+        val hdr = listOf("clip-hdr-pq.mp4", "clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")
+        val videos = listOf("clip.mkv", "clip.webm", "clip.3gp", "clip-hevc.mov", "clip-1080p.mp4") + hdr
         val sounds = listOf("mp3", "m4a", "aac", "opus", "ogg", "wav", "flac", "amr").map { "sound.$it" }
         for (name in videos + sounds + "surround.flac") {
             val input = InputRef(Uri.fromFile(media.copyTo(folder.root, name)), checkNotNull(FileFormat.fromName(name)))
             val info = runBlocking { checkNotNull(converter.probe(input)) { name } }
             assertEquals(name, name in videos, info.hasPicture)
             assertTrue(name, info.hasSound)
+            assertEquals(name, name in hdr, info.hdr)
             assertEquals(name, 3000.0, (info.durationMs ?: 3000).toDouble(), 100.0)
             val measured = runBlocking { withTimeout(10_000) { MediaReader(context).measure(input) / 1000 } }
             assertEquals("$name, measured", 3000.0, measured.toDouble(), 100.0)

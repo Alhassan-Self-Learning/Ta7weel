@@ -112,6 +112,12 @@ def main() -> None:
                 "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc", "-color_range", "tv",
                 *aac, *plain, str(OUT / f"clip-hdr-{curve}.mp4"),
             )
+            # Emulators cannot decode HEVC with 10 bits. AV1 they can.
+            ffmpeg(
+                *small, *stereo, "-vf", change, "-c:v", "libaom-av1", "-crf", "30", "-b:v", "0", "-cpu-used", "4",
+                "-g", str(RATE), "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc",
+                "-color_range", "tv", *aac, *plain, str(OUT / f"clip-hdr-{curve}-av1.mp4"),
+            )
 
         ffmpeg(
             *small, *stereo, "-vf", to_709, "-c:v", "libx265", "-crf", "24", "-tag:v", "hvc1",

@@ -170,7 +170,7 @@ class MediaFormatsTest {
     /** The two kinds of HDR, made standard. Brightness may differ a little, because there is no one right way. */
     @Test
     fun hdrGetsStandardColors() {
-        for (sample in listOf("clip-hdr-hlg.mp4", "clip-hdr-pq.mp4")) {
+        for (sample in listOf("clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")) {
             result(sample)
             val picture = checkNotNull(contents().picture)
             assertEquals(sample, VideoCodec.H264, picture.codec)
@@ -180,12 +180,26 @@ class MediaFormatsTest {
     }
 
     /**
-     * This way is tried by itself, because an emulator would otherwise only prove the first one that works.
-     * It uses Android's own decoder: the emulator's says it reads HEVC with 10 bits, and cannot.
+     * What phones record is HEVC with 10 bits. An emulator says that it can decode that, and cannot. Then the message
+     * must not call the file damaged.
      */
     @Test
-    fun ourOwnWayFromHdrWorks() {
+    fun hdrFromAPhoneIsConvertedOrNamed() {
         for (sample in listOf("clip-hdr-hlg.mp4", "clip-hdr-pq.mp4")) {
+            val end = convert(sample)
+            Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $end")
+            if (end is EngineEvent.Output) {
+                assertPlays(sample, tolerance = HDR_TOLERANCE)
+            } else {
+                assertEquals(sample, ErrorCode.UnsupportedFormat, (end as EngineEvent.Failed).code)
+            }
+        }
+    }
+
+    /** This way is tried by itself, because an emulator would otherwise only prove the first one that works. */
+    @Test
+    fun ourOwnWayFromHdrWorks() {
+        for (sample in listOf("clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")) {
             val request = request(sample, FileFormat.Mp4, ConversionOptions())
             val contents = reader.look(request.input.uri)
             val plan = MediaPlanner(contents, FileFormat.Mp4, request.options).plan()
@@ -204,7 +218,7 @@ class MediaFormatsTest {
         assertEquals(Curve.Hlg, contents().picture?.curve)
 
         // Encoding HDR needs more than emulators have. Either it works, or the note says that it did not.
-        val smaller = result("clip-hdr-hlg.mp4", options = ConversionOptions(keepHdr = true, shortestSide = 180))
+        val smaller = result("clip-hdr-hlg-av1.mp4", options = ConversionOptions(keepHdr = true, shortestSide = 180))
         val curve = contents().picture?.curve
         assertEquals(ResultNote.StandardColors.takeIf { curve == null }, smaller.note)
         if (curve == null) assertPlays("HDR that could not be kept", tolerance = HDR_TOLERANCE)

@@ -163,7 +163,7 @@ internal class Exporter(private val context: Context, private val encoders: Enco
             mixer.putChannelMixingMatrix(ChannelMixingMatrix.createForConstantPower(channels, 2))
         }
         mixer.putChannelMixingMatrix(ChannelMixingMatrix(8, 2, eightChannels))
-        return listOf(mixer)
+        return listOf(mixer, SilentEnd())
     }
 
     /** What is not listed here never reaches the new file. */

@@ -167,6 +167,9 @@ class MediaConverter internal constructor(context: Context, private val encoders
                         // Only the decoder changes. What was asked for is still possible.
                         e.isAboutTheDecoder && !ownDecoder -> ownDecoder = true
 
+                        e.isAboutTheDecoder && contents.picture?.hdr == true ->
+                            throw FileProblem(ErrorCode.UnsupportedFormat, "Nothing here reads this HDR video", e)
+
                         e.isAboutTheDecoder || index == steps.lastIndex -> throw e
 
                         else -> index++
@@ -184,7 +187,22 @@ class MediaConverter internal constructor(context: Context, private val encoders
             if (!plan.durationUs.isCloseTo(length) && !isRealLength(contents, plan, length)) {
                 throw FileProblem(ErrorCode.DamagedFile, "$length microseconds long instead of ${plan.durationUs}")
             }
-            return EngineEvent.Output(result.picture?.width, result.picture?.height, length / 1000, note)
+            return EngineEvent.Output(
+                result.picture?.width,
+                result.picture?.height,
+                length / 1000,
+                note ?: changedBy(plan, result)
+            )
+        }
+
+        /** Without an encoder for a format, Media3 takes another one and says nothing. */
+        private fun changedBy(plan: MediaPlan, result: Contents): ResultNote? {
+            val wanted = plan.picture as? PicturePlan.Encode ?: return null
+            return when {
+                wanted.keepHdr && result.picture?.hdr != true -> ResultNote.StandardColors
+                wanted.codec != VideoCodec.H264 && result.picture?.codec == VideoCodec.H264 -> ResultNote.SavedAsH264
+                else -> null
+            }
         }
 
         /** A sound file without an index gives a guess, so its end is looked for. A video says how long it is. */
