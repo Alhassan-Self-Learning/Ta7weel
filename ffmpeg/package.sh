@@ -85,5 +85,23 @@ while read -r folder repository tag commit; do
 done <<< "$LIBRARIES"
 tar -C "$work/source" -cJf "$result/$name-source.tar.xz" "$name-source"
 
-# The app's checksum list holds the same value, so nobody can swap the file later.
-(cd "$result" && sha256sum "$name.aar" "$name-source.tar.xz" | tee "$name.sha256")
+# Tells Gradle that the library needs no others.
+cat > "$result/$name.pom" <<END
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.ta7weel</groupId>
+  <artifactId>ffmpeg</artifactId>
+  <version>$PACKAGE_VERSION</version>
+  <packaging>aar</packaging>
+  <licenses>
+    <license>
+      <name>LGPL-3.0-only</name>
+      <url>https://www.gnu.org/licenses/lgpl-3.0.html</url>
+    </license>
+  </licenses>
+</project>
+END
+
+# The app's checksum list holds the same values, so nobody can swap a file later.
+(cd "$result" && sha256sum "$name.aar" "$name.pom" "$name-source.tar.xz" | tee "$name.sha256")

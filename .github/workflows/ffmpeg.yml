@@ -83,4 +83,4 @@ jobs:
           } > notes.md
           gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "FFmpeg library ${TAG#ffmpeg-}" --notes-file notes.md \
-            "result/$TAG.aar" "result/$TAG-source.tar.xz" "result/$TAG.sha256"
+            "result/$TAG.aar" "result/$TAG.pom" "result/$TAG-source.tar.xz" "result/$TAG.sha256"
