@@ -176,7 +176,7 @@ class HistoryDatabaseTest {
         assertEquals(
             "NoConnection WaitingForWifi LinkExpired SignInNeeded RestrictedPlatform ProtectedStream NotEnoughSpace " +
                 "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown TooHot TimeLimit " +
-                "TooLarge",
+                "TooLarge PasswordNeeded NotAllowed NoText",
             ErrorCode.entries.joinToString(" ")
         )
         assertEquals("AccessLost NotFound ReadOnly Full CannotWrite", FolderProblem.entries.joinToString(" "))

@@ -1,5 +1,6 @@
 package com.ta7weel.feature.convert
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,10 @@ import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.DocumentOptions
 import com.ta7weel.engine.api.Quality
 import com.ta7weel.engine.api.Turn
 
@@ -50,8 +54,24 @@ internal fun ConvertOptions(
     val selection = choices.selection
     val options = selection.options
     fun change(new: ConversionOptions) = actions.onChoose(selection.copy(options = new))
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    val document = choices.document
+    if (arranging && document != null && choices.showsPages) {
+        BackHandler { arranging = false }
+        ArrangePages(
+            document.pages,
+            canStartFiles = selection.target == FileFormat.Pdf && !options.document.everyPage,
+            onChange = actions.onArrange,
+            picture = actions.picture,
+            onDone = { arranging = false },
+            modifier = modifier
+        )
+        return
+    }
     // Whatever a preset or the last time set is never hidden.
-    var more by rememberSaveable { mutableStateOf(options.copy(quality = Quality.High) != ConversionOptions()) }
+    var more by rememberSaveable {
+        mutableStateOf(options.copy(quality = Quality.High, document = DocumentOptions()) != ConversionOptions())
+    }
     SheetLayout(
         title = files.title,
         supporting = files.supporting,
@@ -61,7 +81,7 @@ internal fun ConvertOptions(
                 stringResource(R.string.convert_action),
                 onClick = actions.onConvert,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !busy
+                enabled = !busy && choices.canStart
             )
         }
     ) {
@@ -71,18 +91,31 @@ internal fun ConvertOptions(
         Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
             actions.onChoose(selection.copy(target = it))
         }
-        if (selection.target.hasQuality && options.maxBytes == null) {
+        val ready = choices.isAboutPictures || document == null || document.isReadyFor(selection.target)
+        if (document != null && !choices.isAboutPictures) DocumentNotices(document, selection.target, actions.onUnlock)
+        if (!ready) return@SheetLayout
+        if (choices.hasQuality() && (options.maxBytes == null || !choices.isAboutPictures)) {
             Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
                 change(options.copy(quality = it))
             }
         }
-        if (more) {
-            MoreOptions(choices.preset, options, ::change, actions)
-        } else {
-            QuietButton(stringResource(R.string.convert_more), { more = true })
+        when {
+            !choices.isAboutPictures -> {
+                DocumentChoices(choices, { change(options.copy(document = it)) }, { arranging = true })
+                PresetButtons(choices.preset, actions)
+            }
+
+            more -> MoreOptions(choices.preset, options, ::change, actions)
+
+            else -> QuietButton(stringResource(R.string.convert_more), { more = true })
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Details(options)
+            when {
+                choices.isAboutPictures -> Details(options)
+
+                // Whatever the switches say, a PDF gets nothing but the picture.
+                choices.sources.any { it.kind == MediaKind.Image } -> Details(ConversionOptions())
+            }
             if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
                 Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
             }
@@ -139,6 +172,11 @@ private fun MoreOptions(
             { onChange(options.copy(keepDetails = it)) }
         )
     }
+    PresetButtons(preset, actions)
+}
+
+@Composable
+private fun PresetButtons(preset: Preset?, actions: ConvertActions) {
     if (preset?.name != null) {
         QuietButton(
             stringResource(R.string.convert_delete_preset, "\u2068${preset.name}\u2069"),
@@ -205,7 +243,7 @@ private val Turn.label: Int
     }
 
 @Composable
-private fun <T> Options(
+internal fun <T> Options(
     @StringRes title: Int,
     options: List<T>,
     selected: T,

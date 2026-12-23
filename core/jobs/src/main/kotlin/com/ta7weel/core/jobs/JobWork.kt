@@ -34,11 +34,14 @@ class JobTask internal constructor(
     val folder: StagingArea.StagingFolder,
     /**
      * What to convert: a copy in the staging folder, or the address another app gave. A content resolver opens
-     * both. Null for a download.
+     * both. Nothing for a download. Several only for a job that joins them, and then the names of the copies end
+     * like their format.
      */
-    val input: Uri?,
+    val inputs: List<Uri>,
     private val onProgress: (WorkProgress) -> Unit
 ) {
+    val input: Uri? get() = inputs.firstOrNull()
+
     /** Cheap enough to call for every buffer. Leave out what is not known. */
     fun report(bytesDone: Long, bytesTotal: Long? = null, percent: Int? = null) =
         onProgress(WorkProgress(bytesDone, bytesTotal, percent))

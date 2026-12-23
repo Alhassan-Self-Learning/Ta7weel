@@ -11,6 +11,7 @@ import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
@@ -141,6 +142,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.TooHot -> R.string.activity_waiting_heat
             ErrorCode.TimeLimit -> R.string.activity_problem_limit
             ErrorCode.TooLarge -> R.string.activity_problem_large
+            ErrorCode.PasswordNeeded -> R.string.activity_problem_password
+            ErrorCode.NotAllowed -> R.string.activity_problem_not_allowed
+            ErrorCode.NoText -> R.string.activity_problem_no_text
             ErrorCode.Unknown -> R.string.activity_problem_unknown
         }
     )
@@ -175,7 +179,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             JobState.Done -> when {
                 snapshot.outputs.isEmpty() -> emptyList()
 
-                job.targetFormat?.kind == MediaKind.Image -> listOf(
+                job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf -> listOf(
                     JobAction.Share,
                     JobAction.Open,
                     JobAction.ConvertAgain
@@ -203,7 +207,11 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.UnsupportedFormat,
             ErrorCode.RestrictedPlatform,
             ErrorCode.ProtectedStream,
-            ErrorCode.TooLarge
+            ErrorCode.TooLarge,
+            // A password is not kept, so only choosing the file again brings the question back.
+            ErrorCode.PasswordNeeded,
+            ErrorCode.NotAllowed,
+            ErrorCode.NoText
         )
     }
 }

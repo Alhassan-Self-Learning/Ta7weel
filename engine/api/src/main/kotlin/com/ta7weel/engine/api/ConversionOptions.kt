@@ -19,7 +19,9 @@ data class ConversionOptions(
     /** Off removes the place a photo was taken. */
     val keepLocation: Boolean = false,
     /** Off removes when and with which camera a photo was taken. */
-    val keepDetails: Boolean = false
+    val keepDetails: Boolean = false,
+    /** Only for documents, and for pictures that become one. */
+    val document: DocumentOptions = DocumentOptions()
 ) {
     init {
         require(longestSide == null || longestSide >= LEAST_SIDE) { "$longestSide pixels" }
@@ -34,6 +36,7 @@ data class ConversionOptions(
         .put(TURN, turn.degrees)
         .put(KEEP_LOCATION, keepLocation)
         .put(KEEP_DETAILS, keepDetails)
+        .put(DOCUMENT, document.takeIf { it != DocumentOptions() }?.toJson())
         .toString()
 
     companion object {
@@ -47,6 +50,7 @@ data class ConversionOptions(
         private const val TURN = "turn"
         private const val KEEP_LOCATION = "keep_location"
         private const val KEEP_DETAILS = "keep_details"
+        private const val DOCUMENT = "document"
 
         /**
          * Null when the text belongs to another kind of job. A value that is missing or makes no sense becomes its
@@ -60,10 +64,14 @@ data class ConversionOptions(
                     maxBytes = optLong(MAX_BYTES).takeIf { it >= LEAST_BYTES },
                     turn = Turn.entries.find { it.degrees == optInt(TURN) } ?: Turn.None,
                     keepLocation = optBoolean(KEEP_LOCATION),
-                    keepDetails = optBoolean(KEEP_DETAILS)
+                    keepDetails = optBoolean(KEEP_DETAILS),
+                    document = DocumentOptions.fromJson(optJSONObject(DOCUMENT))
                 )
             }
         } catch (_: JSONException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            // A list of pages that makes no sense. Nobody can guess which pages were meant.
             null
         }
     }

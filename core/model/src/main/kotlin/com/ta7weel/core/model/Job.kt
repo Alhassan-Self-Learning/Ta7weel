@@ -34,7 +34,16 @@ enum class ErrorCode {
     TimeLimit,
 
     /** The picture has more pixels than this phone or the new format can take. A smaller size works. */
-    TooLarge
+    TooLarge,
+
+    /** The PDF is locked. Ta7weel never stores a password, so it is gone when the app was closed. */
+    PasswordNeeded,
+
+    /** The PDF opens, but its author does not allow this without another password. */
+    NotAllowed,
+
+    /** The pages of the PDF are only pictures, such as scans. */
+    NoText
 }
 
 /** Why a file could not go to the folder the user picked. */
