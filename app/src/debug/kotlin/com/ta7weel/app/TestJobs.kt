@@ -88,13 +88,16 @@ class TestJobsActivity : ComponentActivity() {
 
     private fun start(jobs: TestJobs) = submit(jobs.jobs())
 
-    /** A real conversion that takes a while, of a video that the drill has put into the private folder of the app. */
+    /**
+     * A real conversion that takes a while, of a video that the drill has put into the private folder of the app. The
+     * app refuses to read from there, as it must, so the video goes to the downloads first.
+     */
     private fun convert(video: String) = submit(
         listOf(
             NewJob(
                 kind = JobKind.Conversion,
                 inputName = "${intent.getStringExtra(NAME)}.mp4",
-                inputUri = Uri.fromFile(File(filesDir, video)),
+                inputUri = createInput("drill-input-$video", File(filesDir, video).readBytes()),
                 sourceFormat = FileFormat.Mp4,
                 targetFormat = FileFormat.Mp4,
                 options = ConversionOptions(shortestSide = 480).toJson()
@@ -125,10 +128,10 @@ class TestJobsActivity : ComponentActivity() {
         }
     }
 
-    private fun createInput(name: String): Uri? {
+    private fun createInput(name: String, content: ByteArray = "input".encodeToByteArray()): Uri? {
         val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }
         return contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.also { uri ->
-            contentResolver.openOutputStream(uri)?.use { it.write("input".encodeToByteArray()) }
+            contentResolver.openOutputStream(uri)?.use { it.write(content) }
         }
     }
 
