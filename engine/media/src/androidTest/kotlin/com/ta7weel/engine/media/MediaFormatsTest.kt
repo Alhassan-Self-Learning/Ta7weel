@@ -142,11 +142,15 @@ class MediaFormatsTest {
         if (shown) assertPlays("$sample $how", tolerance = HDR_TOLERANCE)
     }
 
-    /** Android 10 says itself that it cannot decode AV1 with 10 bits. Then the message must say so too. */
+    /**
+     * Android 10 says that it cannot decode AV1 with 10 bits. Then the message must say so too. Android 17 says the
+     * same and decodes it anyway.
+     */
     private fun isRefused(sample: String): Boolean {
         if ("8bit" in sample || hasDecoderFor(samples.copyTo(folder, sample))) return false
-        assertEquals(sample, ErrorCode.UnsupportedFormat, (convert(sample) as EngineEvent.Failed).code)
-        return true
+        val end = convert(sample)
+        if (end is EngineEvent.Failed) assertEquals(sample, ErrorCode.UnsupportedFormat, end.code)
+        return end is EngineEvent.Failed
     }
 
     private fun contents() = reader.look(Uri.fromFile(output))
