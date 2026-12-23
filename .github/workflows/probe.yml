@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api-level: '37.0', target: aosp_atd, more: '-feature -Vulkan' }
+          - { api-level: '37.0', target: aosp_atd, more: '' }
+          - { api-level: '37.0', target: aosp_atd, more: '-feature Vulkan' }
           - { api-level: '37.0', target: google_atd, more: '' }
           - { api-level: '37.2', target: aosp_atd, more: '' }
           - { api-level: '37.0', target: default, more: '' }
