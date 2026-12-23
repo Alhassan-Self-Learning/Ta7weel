@@ -23,7 +23,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -131,25 +130,19 @@ class SavedFilesOnDeviceTest {
         val files = listOf(foreignPicture("one.jpg"), foreignPicture("two.jpg"))
         val first = runBlocking { saved.delete(files) }
         assertEquals("Nothing is gone before the answer", 2, filesOnDisk(FOREIGN).size)
-        val refused = checkNotNull(first.consent) { "No question. Refused: ${first.refused}" }
-        assertEquals(false, answer(refused, "(?i)(deny|don.t allow|cancel)"))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // Android 10 asks only for apps that may read all media, which Ta7weel does not want.
+            assertEquals(files to null, first.refused to first.consent)
+            assertEquals(ChangeResult.Refused, runBlocking { saved.rename(files.first(), "three.jpg") })
+            return
+        }
+        val question = checkNotNull(first.consent) { "No question. Refused: ${first.refused}" }
+        assertEquals("One question for both", files, question.files)
+        assertEquals(false, answer(question, "(?i)(deny|don.t allow|cancel)"))
         assertEquals(2, filesOnDisk(FOREIGN).size)
 
-        var left = files
-        var questions = 0
-        while (left.isNotEmpty()) {
-            val result = runBlocking { saved.delete(left) }
-            val consent = result.consent
-            if (consent == null) {
-                assertEquals("$left", left.toSet(), result.deleted.toSet())
-                break
-            }
-            assertTrue("Still asking after $questions questions", questions++ < files.size)
-            assertEquals(true, answer(consent, "(?i)(allow|delete)"))
-            left = if (consent.completes) result.afterwards else consent.files + result.afterwards
-        }
-        // Android 10 has no question for a group.
-        assertEquals(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 1 else 2, questions)
+        val second = checkNotNull(runBlocking { saved.delete(files) }.consent) { "No second question" }
+        assertEquals(true, answer(second, "(?i)(allow|delete)"))
         assertEquals(emptyList<String>(), filesOnDisk(FOREIGN))
     }
 

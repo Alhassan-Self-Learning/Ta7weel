@@ -228,12 +228,9 @@ internal class LibraryViewModel @Inject constructor(
         currentRequest.value = LibraryRequest.Consent(
             sender = consent.sender,
             onYes = {
-                if (consent.completes) {
-                    outputs.deleteAll(asked.map { it.id })
-                    delete(later, count + asked.size, allRefused)
-                } else {
-                    delete(asked + later, count, allRefused)
-                }
+                // Android has deleted them itself.
+                outputs.deleteAll(asked.map { it.id })
+                delete(later, count + asked.size, allRefused)
             },
             // One no is meant for the rest as well. Nobody wants to be asked fifty times.
             onNo = { finishDeleting(count, allRefused) }

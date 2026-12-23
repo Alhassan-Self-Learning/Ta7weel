@@ -138,14 +138,15 @@ class RealFolderTest {
         assertEquals(listOf("رحلة.mp4"), filesOnDisk(path))
         assertEquals(folder, SavedFiles.folderOf(moved.uri))
 
-        publish(folder)
+        // The first name is still taken here.
+        assertEquals("رحلة (1).mp4", publish(folder).name)
         val renamed = runBlocking { publisher.saved.rename(moved.uri, "نزوى.mp4") } as ChangeResult.Done
-        assertEquals(setOf("نزوى.mp4", "رحلة.mp4"), filesOnDisk(path).toSet())
+        assertEquals(setOf("نزوى.mp4", "رحلة (1).mp4"), filesOnDisk(path).toSet())
         assertEquals(mapOf(renamed.uri to false), runBlocking { publisher.saved.findMissing(listOf(renamed.uri)) })
 
         val deleted = runBlocking { publisher.saved.delete(listOf(renamed.uri)) }
         assertEquals(listOf(renamed.uri), deleted.deleted)
-        assertEquals(listOf("رحلة.mp4"), filesOnDisk(path))
+        assertEquals(listOf("رحلة (1).mp4"), filesOnDisk(path))
         assertEquals(mapOf(renamed.uri to true), runBlocking { publisher.saved.findMissing(listOf(renamed.uri)) })
     }
 

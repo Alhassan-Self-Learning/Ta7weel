@@ -2,7 +2,7 @@
 
 Number 0013 belongs to Stage 6, 0014 to Stage 8 and 0015 to Stage 10, which were built at the same time.
 
-**The library is the app's own list, not a scan of the phone.** After a reinstall it starts empty. The old files are still on the phone, but Android hides them from a new installation unless the app may read all media, and the blueprint rules that permission out. When Ta7weel does meet a file that Android counts as somebody else's, Android asks the user: once for a group from Android 11 on, and for each file on Android 10.
+**The library is the app's own list, not a scan of the phone.** After a reinstall it starts empty. The old files are still on the phone, but Android hides them from a new installation unless the app may read all media, and the blueprint rules that permission out. When Ta7weel does meet a file that Android counts as somebody else's, Android asks the user, once for a group, from Android 11 on. **Android 10 does not ask.** It refuses, because it only has a question for apps that may read all media. The blueprint expected a question for each file there. Getting it would take the storage permission that the blueprint rules out, so on Android 10 Ta7weel says that it cannot delete the file and offers to remove the entry. This can only happen to files from before a reinstall, and those are not in the list.
 
 **No Coil.** The blueprint lists it for thumbnails. Android makes and stores the small pictures of photos and videos itself, so a class of 70 lines that asks for them and cancels what has left the screen does the same. Coil would add a library to every build for that.
 
@@ -10,7 +10,7 @@ Number 0013 belongs to Stage 6, 0014 to Stage 8 and 0015 to Stage 10, which were
 
 **Missing means certainly missing.** The check runs each time the library comes to view. A file in Android's trash counts as missing, and stops being so when it is restored. When the storage or the folder does not answer, such as a memory card that was taken out, nothing is marked and nothing is taken for deleted.
 
-**What Android will not let Ta7weel delete** is named, and only its entry can be removed. That happens for files in Download after a reinstall, because Android has no question for those.
+**What Android will not let Ta7weel delete** is named, and only its entry can be removed. That happens for files in Download after a reinstall, because Android has no question for those, and for every such file on Android 10.
 
 **Moving copies first.** The new address is written down before the old file goes, so a crash leaves two copies and never none. Moving goes to a folder the user picks. If the old file cannot be deleted, the message says that it is still there.
 
@@ -31,15 +31,13 @@ Number 0013 belongs to Stage 6, 0014 to Stage 8 and 0015 to Stage 10, which were
 
 **What was tested where**
 
-On 2026-12-23 GitHub did not start jobs because of a billing problem, so the new emulator tests ran one by one on an Android 14 emulator without hardware support. API 29 and 37 are still open.
-
-| | Unit tests | Emulator, Android 14 | Real phone |
+| | Unit tests | Emulators, API 29, 34 and 37 | Real phone |
 | --- | --- | --- | --- |
-| 5,000 files: open, search, sort | Yes, search in about 10 ms and sorting in about 70 ms on the build machine | `LibraryOnDeviceTest`: opens and scrolls. That emulator is far too slow for real times: 43 s with 5,000 files, 27 s with 60 | Waiting for the Xiaomi check |
-| Under 1% slow frames | | Not measured, because Google's test images draw nothing. The normal images on GitHub log the app's own work for each frame | Waiting for the Xiaomi check |
+| 5,000 files: open, search, sort | Yes, search in about 10 ms and sorting in about 70 ms on the build machine | `LibraryOnDeviceTest`. Opened in 128 ms on Android 10 and 182 ms on Android 14, about as fast as with 60 files | Waiting for the Xiaomi check |
+| Under 1% slow frames | | The app's own work took too long in 1 of 1,316 frames on Android 10 and 1 of 1,070 on Android 14. Whole frames say nothing there, because an emulator has no graphics chip. The Android 17 image draws nothing | Waiting for the Xiaomi check |
 | Files deleted in another app | Yes | `LibraryOnDeviceTest`, `SavedFilesOnDeviceTest` | Waiting for the Xiaomi check |
-| Android's own question before deleting | | `SavedFilesOnDeviceTest` | |
-| Moving to a picked folder | Yes | `RealFolderTest` | Waiting for the Xiaomi check |
+| Android's own question before deleting | | `SavedFilesOnDeviceTest`. On Android 10 it proves the refusal | |
+| Moving to a picked folder | Yes | `RealFolderTest`, not on Android 17, whose image has no folder picker | Waiting for the Xiaomi check |
 | Arabic spellings | Yes | | |
 | Cancelling either half of a linked job | Yes, `LinkedJobsTest` | The download, `DownloadOnDeviceTest` | |
 | Clearing the history keeps the files | Yes, also through the screen | | |

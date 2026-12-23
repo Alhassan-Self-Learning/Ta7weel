@@ -31,6 +31,8 @@ class LinkedJobsTest {
 
         override fun handles(job: JobEntity) = true
 
+        fun has(kind: JobKind) = synchronized(runs) { kind in runs }
+
         override suspend fun run(task: JobTask): List<ProducedFile> {
             synchronized(runs) { runs += task.job.kind }
             val file = File(task.folder.directory, "result")
@@ -232,13 +234,14 @@ class LinkedJobsTest {
     @Test
     fun theAppCanBeKilledInEitherHalf() {
         work.download = { awaitCancellation() }
-        val (download, conversion) = submit()
-        phone.waitFor(download, JobState.Running)
+        val (_, conversion) = submit()
+        // A job counts as running a moment before its work begins.
+        waitUntil { work.has(JobKind.Download) }
         phone.kill()
         work.download = {}
         work.convert = { awaitCancellation() }
         phone.restartApp()
-        phone.waitFor(conversion, JobState.Running)
+        waitUntil { work.has(JobKind.Conversion) }
         phone.kill()
         work.convert = {}
         phone.restartApp()

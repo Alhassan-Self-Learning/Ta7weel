@@ -1,6 +1,5 @@
 package com.ta7weel.core.files
 
-import android.app.RecoverableSecurityException
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -20,14 +19,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * Android's own question to the user, for a file that Ta7weel did not make itself. After a reinstall that is
- * every file from before.
+ * every file from before. Android 10 only has one for apps that may read all media, so there it is refused.
  */
 class ConsentRequest(
     val sender: IntentSender,
     /** What the question is about. */
-    val files: List<Uri>,
-    /** True when Android deletes the files itself after a yes. Otherwise the same call has to be made again. */
-    val completes: Boolean
+    val files: List<Uri>
 )
 
 /** What became of a request to delete. Every file is in exactly one place. */
@@ -36,7 +33,7 @@ class DeleteResult(
     val deleted: List<Uri> = emptyList(),
     /** Ask this. Null when nothing needs it. */
     val consent: ConsentRequest? = null,
-    /** These need the user as well, but Android 10 asks for one file at a time. */
+    /** These need the user as well, but are too many for one question. */
     val afterwards: List<Uri> = emptyList(),
     /** Only a file manager can delete these. */
     val refused: List<Uri> = emptyList()
@@ -132,38 +129,21 @@ class SavedFiles internal constructor(
         val deleted = mutableListOf<Uri>()
         val refused = mutableListOf<Uri>()
         val foreign = mutableListOf<Uri>()
-        var question: ConsentRequest? = null
         files.forEach { file ->
             currentCoroutineContext().ensureActive()
-            when (val outcome = deleteOne(file)) {
+            when (deleteOne(file)) {
                 Outcome.Done -> deleted += file
-
                 Outcome.Refused -> refused += file
-
-                is Outcome.NeedsUser -> if (question == null && outcome.sender != null) {
-                    question = ConsentRequest(outcome.sender, listOf(file), completes = false)
-                } else {
-                    foreign += file
-                }
+                Outcome.NeedsUser -> foreign += file
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && foreign.isNotEmpty()) {
-            val now = foreign.take(AT_ONCE)
-            val asked = askToDelete(now)
-            DeleteResult(deleted, asked, foreign.drop(AT_ONCE), if (asked == null) refused + now else refused)
-        } else {
-            DeleteResult(deleted, question, foreign, refused)
-        }
+        if (foreign.isEmpty()) return@withContext DeleteResult(deleted, refused = refused)
+        val now = foreign.take(AT_ONCE)
+        val asked = askToDelete(now)
+        DeleteResult(deleted, asked, foreign.drop(AT_ONCE), if (asked == null) refused + now else refused)
     }
 
-    private sealed interface Outcome {
-        data object Done : Outcome
-
-        data object Refused : Outcome
-
-        /** On Android 10 the refusal brings the question with it. */
-        class NeedsUser(val sender: IntentSender?) : Outcome
-    }
+    private enum class Outcome { Done, Refused, NeedsUser }
 
     private fun deleteOne(file: Uri): Outcome = try {
         if (DocumentsContract.isTreeUri(file)) {
@@ -174,11 +154,11 @@ class SavedFiles internal constructor(
         }
     } catch (_: FileNotFoundException) {
         if (isGone(file)) Outcome.Done else Outcome.Refused
-    } catch (e: SecurityException) {
+    } catch (_: SecurityException) {
         when {
             DocumentsContract.isTreeUri(file) -> Outcome.Refused
             look(file) == Presence.Gone -> Outcome.Done
-            else -> needsUser(e)
+            else -> Outcome.NeedsUser
         }
     } catch (_: RuntimeException) {
         // What Android's own storage throws for a document that is no longer there.
@@ -194,17 +174,11 @@ class SavedFiles internal constructor(
         return pickedFolder.list(folder)?.let { file !in it } ?: false
     }
 
-    private fun needsUser(e: SecurityException): Outcome {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return Outcome.NeedsUser(null)
-        val sender = (e as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender
-        return if (sender == null) Outcome.Refused else Outcome.NeedsUser(sender)
-    }
-
-    /** Null when Android does not ask about this kind of file, which is so for everything in Download. */
+    /** Null when Android does not ask: on Android 10, and for everything in Download. */
     private fun askToDelete(files: List<Uri>): ConsentRequest? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return try {
-            ConsentRequest(MediaStore.createDeleteRequest(resolver, files).intentSender, files, completes = true)
+            ConsentRequest(MediaStore.createDeleteRequest(resolver, files).intentSender, files)
         } catch (_: RuntimeException) {
             null
         }
@@ -221,8 +195,8 @@ class SavedFiles internal constructor(
             }
         } catch (_: FileNotFoundException) {
             goneOrRefused(file)
-        } catch (e: SecurityException) {
-            if (DocumentsContract.isTreeUri(file)) ChangeResult.Refused else askToWrite(file, e)
+        } catch (_: SecurityException) {
+            if (DocumentsContract.isTreeUri(file)) ChangeResult.Refused else askToWrite(file)
         } catch (_: RuntimeException) {
             goneOrRefused(file)
         }
@@ -243,23 +217,20 @@ class SavedFiles internal constructor(
 
     /** Android hides files of other apps, so this one is either gone or needs the user. */
     private fun whenNotListed(file: Uri): ChangeResult = when (look(file)) {
-        Presence.Foreign -> askToWrite(file, null)
+        Presence.Foreign -> askToWrite(file)
         Presence.Gone, Presence.Readable -> ChangeResult.Gone
         Presence.Unknown -> ChangeResult.Refused
     }
 
-    private fun askToWrite(file: Uri, refusal: SecurityException?): ChangeResult {
+    private fun askToWrite(file: Uri): ChangeResult {
         if (look(file) == Presence.Gone) return ChangeResult.Gone
-        val sender = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                MediaStore.createWriteRequest(resolver, listOf(file)).intentSender
-            } else {
-                (refusal as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender
-            }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return ChangeResult.Refused
+        return try {
+            val sender = MediaStore.createWriteRequest(resolver, listOf(file)).intentSender
+            ChangeResult.Ask(ConsentRequest(sender, listOf(file)))
         } catch (_: RuntimeException) {
-            null
-        } ?: return ChangeResult.Refused
-        return ChangeResult.Ask(ConsentRequest(sender, listOf(file), completes = false))
+            ChangeResult.Refused
+        }
     }
 
     /** The name, and the path of the folder. */
