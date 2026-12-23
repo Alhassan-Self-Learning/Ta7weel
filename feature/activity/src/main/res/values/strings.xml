@@ -43,7 +43,7 @@
     <!-- Shown when no app on the phone opens this kind of file. -->
     <string name="activity_open_nothing">No app on this phone opens this kind of file</string>
     <string name="activity_convert_again">Convert again</string>
-    <string name="activity_problem_large">The picture is too large. Choose a smaller size and try again.</string>
+    <string name="activity_problem_large">Too large for this phone. Choose a smaller size or file and try again.</string>
     <string name="activity_use_mobile_data">Use mobile data</string>
     <string name="activity_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="activity_failed_damaged">The file ends early or is damaged</string>
@@ -91,6 +91,9 @@
     <string name="activity_problem_unsafe">This is an app or a program. Ta7weel does not download those.</string>
     <string name="activity_problem_live">This broadcast is still running. Try again when it has ended.</string>
     <string name="activity_restarted">The file changed on the site, so the download started again.</string>
+    <string name="activity_problem_password">This PDF needs its password. Choose the file again and enter it.</string>
+    <string name="activity_problem_not_allowed">The author of this PDF does not allow this</string>
+    <string name="activity_problem_no_text">This PDF has no text. Its pages are only pictures, as from a scanner.</string>
     <string name="activity_problem_unknown">Something went wrong in Ta7weel</string>
     <string name="activity_folder_access">Saved here because Ta7weel may no longer use your chosen folder.</string>
     <string name="activity_folder_missing">Saved here because your chosen folder was not found.</string>

@@ -7,6 +7,7 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.SearchText
 import kotlinx.coroutines.flow.Flow
@@ -50,9 +51,19 @@ interface JobDao {
     @Query("SELECT * FROM job WHERE follows = :downloadId LIMIT 1")
     suspend fun findFollower(downloadId: String): JobEntity?
 
-    /** Conversions whose download is not done yet. */
-    @Query("SELECT job.id FROM job JOIN job AS download ON download.id = job.follows WHERE download.state != 'Done'")
-    suspend fun findHeld(): List<String>
+    /**
+     * What there is to do, in order. A conversion whose download is not done is not among it. One question and not
+     * two, because jobs that are added in between would look as if they waited for nothing.
+     */
+    @Query(
+        """
+        SELECT * FROM job WHERE kind = :kind AND state NOT IN ('Done', 'Failed', 'Cancelled') AND NOT EXISTS (
+            SELECT 1 FROM job AS download WHERE download.id = job.follows AND download.state != 'Done'
+        )
+        ORDER BY priority DESC, created_at, id
+        """
+    )
+    suspend fun findReady(kind: JobKind): List<JobEntity>
 
     @Query("SELECT * FROM batch WHERE id = :id")
     suspend fun findBatch(id: String): BatchEntity?

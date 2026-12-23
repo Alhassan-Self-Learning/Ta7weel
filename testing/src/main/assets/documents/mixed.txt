@@ -1,0 +1,10 @@
+Ta7weel تحويل
+
+هذا ملف نصي قصير لاختبار الحروف العربية المتصلة.
+This is a short text file with English and Arabic.
+اسم التطبيق Ta7weel ويعمل على Android 10 وما بعده.
+The word مرحبا means hello, and شكرا means thank you.
+الأرقام: 123 و ٤٥٦، والتاريخ 2026-07-15.
+السعر 12.50 ريال (شامل الضريبة 5%).
+Email: someone@example.com، الهاتف: +968 0000 0000
+لا إله إلا الله، الله، لأن، الآن، مُشَكَّلٌ

@@ -31,8 +31,8 @@ class InputCopiesTest {
         override fun handles(job: JobEntity) = true
 
         override suspend fun run(task: JobTask): List<ProducedFile> {
-            val input = File(checkNotNull(checkNotNull(task.input).path))
-            val result = task.folder.newFile(FileFormat.Txt).apply { writeText(input.readText()) }
+            val text = task.inputs.joinToString("+") { File(checkNotNull(it.path)).readText() }
+            val result = task.folder.newFile(FileFormat.Txt).apply { writeText(text) }
             return listOf(ProducedFile(result, FileFormat.Txt))
         }
     }
@@ -86,6 +86,44 @@ class InputCopiesTest {
         ids.forEach { phone.waitFor(it, JobState.Done) }
         assertEquals((0 until 50).associate { "$it.txt" to "$it.txt" }, phone.sharedFiles())
         runBlocking { phone.within(5.seconds) { phone.stagingFiles().isEmpty() } }
+    }
+
+    private fun joined(vararg parts: NewJob) =
+        parts.first().copy(inputName = "all.txt", joined = parts.drop(1).map { checkNotNull(it.copyOf) })
+
+    @Test
+    fun severalFilesBecomeOneInTheirOrder() {
+        val names = List(12) { "$it.txt" }
+        val (id) = phone.submit(joined(*names.map { shared(it) }.toTypedArray()))
+        assertEquals(names, opened)
+        phone.waitFor(id, JobState.Done)
+        assertEquals(mapOf("all.txt" to names.joinToString("+")), phone.sharedFiles())
+        runBlocking { phone.within(5.seconds) { phone.stagingFiles().isEmpty() } }
+    }
+
+    @Test
+    fun aResultIsNeverMadeWithoutOneOfItsFiles() {
+        val (gone) = phone.submit(
+            joined(shared("a.txt"), shared("b.txt") { throw FileProblem(ErrorCode.InputUnreadable, "Gone") })
+        )
+        assertEquals(ErrorCode.InputUnreadable, phone.waitFor(gone, JobState.Paused).errorCode)
+        // The app is stopped after the first of the two is complete.
+        val (half) = phone.submit(joined(shared("c.txt"), shared("d.txt") { Slow("never") }))
+        runBlocking { phone.within(5.seconds) { "input.000000.txt" in phone.stagingFiles() } }
+        phone.restartApp()
+        assertEquals(ErrorCode.InputUnreadable, phone.waitFor(half, JobState.Paused).errorCode)
+        assertEquals(emptyMap<String, String>(), phone.sharedFiles())
+    }
+
+    @Test
+    fun severalCompleteCopiesSurviveARestart() {
+        phone.hostsAvailable = false
+        val (id) = phone.submit(joined(shared("a.txt"), shared("b.txt")))
+        runBlocking { phone.within(5.seconds) { "input.000001.txt" in phone.stagingFiles() } }
+        phone.hostsAvailable = true
+        phone.restartApp()
+        phone.waitFor(id, JobState.Done)
+        assertEquals(mapOf("all.txt" to "a.txt+b.txt"), phone.sharedFiles())
     }
 
     @Test

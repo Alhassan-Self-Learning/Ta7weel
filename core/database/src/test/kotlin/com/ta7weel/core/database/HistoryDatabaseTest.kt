@@ -166,11 +166,15 @@ class HistoryDatabaseTest {
 
     @Test
     fun aConversionIsHeldUntilItsDownloadIsDone() = runBlocking {
-        jobs.insert(listOf(job("download"), job("next").copy(follows = "download"), job("lost").copy(follows = "x")))
-        assertEquals(listOf("next"), jobs.findHeld())
+        suspend fun ready(kind: JobKind) = jobs.findReady(kind).map { it.id }
+        val download = job("download").copy(kind = JobKind.Download)
+        jobs.insert(listOf(download, job("next").copy(follows = "download"), job("lost").copy(follows = "x")))
+        assertEquals(listOf("lost"), ready(JobKind.Conversion))
+        assertEquals(listOf("download"), ready(JobKind.Download))
         assertEquals("next", jobs.findFollower("download")?.id)
         jobs.changeState("download", JobState.Queued, JobState.Done)
-        assertEquals(emptyList<String>(), jobs.findHeld())
+        assertEquals(listOf("lost", "next"), ready(JobKind.Conversion))
+        assertEquals(emptyList<String>(), ready(JobKind.Download))
     }
 
     @Test
@@ -228,7 +232,8 @@ class HistoryDatabaseTest {
         assertEquals(
             "NoConnection WaitingForWifi LinkExpired SignInNeeded RestrictedPlatform ProtectedStream NotEnoughSpace " +
                 "UnsupportedFormat DamagedFile StoppedByPhone InputUnreadable CannotSave Unknown TooHot TimeLimit " +
-                "TooLarge ServerProblem PrivateAddress InsecureLink NotAFile UnsafeFile LiveStream",
+                "TooLarge ServerProblem PrivateAddress InsecureLink NotAFile UnsafeFile LiveStream " +
+                "PasswordNeeded NotAllowed NoText",
             ErrorCode.entries.joinToString(" ")
         )
         assertEquals("AccessLost NotFound ReadOnly Full CannotWrite", FolderProblem.entries.joinToString(" "))

@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
@@ -24,6 +25,9 @@ public class SharedFiles extends ContentProvider {
 
     /** Ends in the middle of the picture. */
     public static final String DAMAGED_PHOTO = "damaged.jpg";
+
+    /** Only its first line. Every other PDF is one of the document samples. */
+    public static final String DAMAGED_PDF = "report.pdf";
 
     private static final int BIG = 40_000_000;
     private static final int NORMAL = 200_000;
@@ -43,8 +47,9 @@ public class SharedFiles extends ContentProvider {
     }
 
     /** The same name always gives the same content. */
-    private static byte[] content(String name) throws IOException {
-        if (name.endsWith(".pdf")) return "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
+    private byte[] content(String name) throws IOException {
+        if (name.equals(DAMAGED_PDF)) return "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
+        if (name.endsWith(".pdf")) return sample("documents/" + name);
         ByteArrayOutputStream small = new ByteArrayOutputStream();
         Bitmap picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         picture.eraseColor(color(name));
@@ -68,6 +73,15 @@ public class SharedFiles extends ContentProvider {
         int length = name.equals(DAMAGED_PHOTO) ? photo.length * 2 / 3 : photo.length;
         file.write(photo, 2, length - 2);
         return file.toByteArray();
+    }
+
+    private byte[] sample(String path) throws IOException {
+        ByteArrayOutputStream content = new ByteArrayOutputStream();
+        try (InputStream input = getContext().getAssets().open(path)) {
+            byte[] part = new byte[LARGEST_PART];
+            for (int read = input.read(part); read >= 0; read = input.read(part)) content.write(part, 0, read);
+        }
+        return content.toByteArray();
     }
 
     @Override

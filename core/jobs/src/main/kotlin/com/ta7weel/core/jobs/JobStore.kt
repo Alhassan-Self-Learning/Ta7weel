@@ -24,10 +24,7 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
     suspend fun find(id: String): JobEntity? = jobs.find(id)
 
     /** What there is to do. A conversion that waits for its download is not among it. */
-    suspend fun unfinished(kind: JobKind): List<JobEntity> {
-        val held = jobs.findHeld().toSet()
-        return jobs.findUnfinished().filter { it.kind == kind && it.id !in held }
-    }
+    suspend fun unfinished(kind: JobKind): List<JobEntity> = jobs.findReady(kind)
 
     /** The conversion that gets the file of this download, if there is one. */
     suspend fun followerOf(job: JobEntity): JobEntity? =

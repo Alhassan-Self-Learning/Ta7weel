@@ -1,5 +1,6 @@
 package com.ta7weel.feature.convert
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -7,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -14,8 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.files.InputFile
+import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.engine.api.PagePick
 
 /**
  * The choices for the user's own files. [onStarted] gets the title of the batch, and is called when the screen
@@ -42,6 +46,7 @@ fun ConvertRoute(
         }
     }
     val shown = rememberFiles(files, note)
+    val resources = LocalResources.current
     ConvertSheet(
         files = shown,
         choices = choices,
@@ -49,7 +54,12 @@ fun ConvertRoute(
             onChoose = model::choose,
             onSavePreset = model::savePreset,
             onDeletePreset = model::deletePreset,
-            onConvert = { model.start(shown.title, files) },
+            onConvert = {
+                model.start(shown.title, files) { resources.getString(R.string.convert_joined_name, base(it)) }
+            },
+            onUnlock = model::unlock,
+            onArrange = model::arrange,
+            picture = model::picture,
             onClose = onClose
         ),
         modifier = modifier,
@@ -57,11 +67,17 @@ fun ConvertRoute(
     )
 }
 
+/** Without its ending, which belongs to the old format. */
+private fun base(name: String) = name.substringBeforeLast('.').ifEmpty { name }
+
 internal class ConvertActions(
     val onChoose: (Selection) -> Unit = {},
     val onSavePreset: (String) -> Unit = {},
     val onDeletePreset: () -> Unit = {},
     val onConvert: () -> Unit = {},
+    val onUnlock: (PasswordQuestion, String) -> Unit = { _, _ -> },
+    val onArrange: ((PageList) -> PageList) -> Unit = {},
+    val picture: suspend (PagePick, Int) -> Bitmap? = { _, _ -> null },
     val onClose: () -> Unit = {}
 )
 
@@ -95,7 +111,32 @@ internal fun ConvertSheet(
         modifier
     )
 
-    is Choices.Ready -> ConvertOptions(files, choices, actions, modifier, busy)
+    is Choices.Ready -> when (val problem = choices.document?.problem) {
+        null -> ConvertOptions(files, choices, actions, modifier, busy)
+
+        else -> Problem(
+            stringResource(
+                if (problem ==
+                    ErrorCode.DamagedFile
+                ) {
+                    R.string.convert_damaged_title
+                } else {
+                    R.string.convert_unreadable_title
+                }
+            ),
+            stringResource(
+                if (problem ==
+                    ErrorCode.DamagedFile
+                ) {
+                    R.string.convert_damaged_body
+                } else {
+                    R.string.convert_unreadable_body
+                }
+            ),
+            actions.onClose,
+            modifier
+        )
+    }
 }
 
 @Composable

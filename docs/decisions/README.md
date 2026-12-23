@@ -16,4 +16,5 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0010](0010-share-intake.md) | Choices made while building the share intake | 2026-12-22 |
 | [0011](0011-image-conversion.md) | Choices made while building image conversion | 2026-12-23 |
 | [0012](0012-direct-downloads.md) | Choices made while building direct downloads | 2026-12-23 |
+| [0014](0014-pdf-and-text.md) | Choices made while building PDF and text documents | 2026-12-23 |
 | [0016](0016-library-history-and-batch.md) | Choices made while building the library, history and batch | 2026-12-23 |

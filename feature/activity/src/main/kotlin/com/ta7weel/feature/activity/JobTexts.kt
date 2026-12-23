@@ -13,6 +13,7 @@ import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
@@ -179,6 +180,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.NotAFile -> R.string.activity_problem_page
             ErrorCode.UnsafeFile -> R.string.activity_problem_unsafe
             ErrorCode.LiveStream -> R.string.activity_problem_live
+            ErrorCode.PasswordNeeded -> R.string.activity_problem_password
+            ErrorCode.NotAllowed -> R.string.activity_problem_not_allowed
+            ErrorCode.NoText -> R.string.activity_problem_no_text
             ErrorCode.Unknown -> R.string.activity_problem_unknown
         }
     )
@@ -216,8 +220,9 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                     add(JobAction.Share)
                     add(JobAction.Open)
                 }
-                if (job.state == JobState.Done && job.kind == JobKind.Conversion && snapshot.results.isNotEmpty() &&
-                    job.targetFormat?.kind == MediaKind.Image
+                val isUsable = job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf
+                if (job.state == JobState.Done && job.kind == JobKind.Conversion && isUsable &&
+                    snapshot.results.isNotEmpty()
                 ) {
                     add(JobAction.ConvertAgain)
                 }

@@ -2,6 +2,7 @@ package com.ta7weel.app
 
 import android.app.ActivityManager
 import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -88,6 +89,12 @@ class LargePhotoTest {
         val result = job.outputs.single()
         if (ConversionOptions.fromJson(job.job.options)?.turn == Turn.Right) {
             assertTrue("${result.size}", result.size <= 1_000_000)
+            return
+        }
+        if (job.job.targetFormat == FileFormat.Pdf) {
+            val pages = checkNotNull(application.contentResolver.openFileDescriptor(Uri.parse(result.uri), "r"))
+                .use { file -> PdfRenderer(file).use { it.pageCount } }
+            assertEquals(1, pages)
             return
         }
         // Android turned it, so what was stored upright is wide now.
