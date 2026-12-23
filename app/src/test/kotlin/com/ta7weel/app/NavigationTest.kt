@@ -47,9 +47,8 @@ class PhoneNavigationTest {
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, asked.action)
         assertEquals(usableTypes, asked.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList())
         compose.awaitText("3 photos").assertIsDisplayed()
-        compose.onNode(hasText("PDF") and hasClickAction() and !hasText("Photos to one PDF")).performClick()
-        compose.onNode(hasText("PDF") and hasClickAction() and !hasText("Photos to one PDF")).assertIsSelected()
-        compose.onNodeWithContentDescription("HEIC to PDF").assertIsDisplayed()
+        compose.awaitText("WebP").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("HEIC to WebP").assertIsDisplayed()
         compose.onAllNodesWithText("Convert").let { it[it.fetchSemanticsNodes().lastIndex] }.performClick()
         compose.awaitText("In progress").assertIsDisplayed()
         compose.awaitText("IMG_3.heic")
@@ -65,6 +64,23 @@ class PhoneNavigationTest {
         compose.awaitText("1 photo").assertIsDisplayed()
         back()
         compose.onNodeWithText("Choose files").assertIsDisplayed()
+    }
+
+    /** Asks for photos, and not for any file, because every preset is for photos so far. */
+    @Test
+    fun aPresetAsksForPhotosAndSetsTheChoices() {
+        SharingApp.install()
+        compose.awaitText("Small photos for messages").performClick()
+        val asked = compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        assertEquals(MediaStore.ACTION_PICK_IMAGES, asked.action)
+        compose.awaitText("2,048 px").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Balanced").assertIsSelected()
+        back()
+        // The next files start without it.
+        compose.onNodeWithText("Choose files").performClick()
+        compose.runOnUiThread { compose.activity.answerPicker(SharingApp.photos) }
+        compose.awaitText("Convert to")
+        compose.onNodeWithText("High").assertIsSelected()
     }
 
     @Test

@@ -105,10 +105,12 @@ class PicturePartsTest {
     @Test
     fun `the estimate counts what is open at the same time`() {
         val photo = Size(8000, 6000)
-        fun needed(target: Size = photo, turned: Boolean = false, writer: Double = 0.0) =
-            PictureMemory.needed(photo, target, turned, mayShrink = false, writerBytesPerPixel = writer) / 1_000_000
+        fun needed(target: Size = photo, camera: Boolean = false, turned: Boolean = false, writer: Double = 0.0) =
+            PictureMemory.needed(photo, target, camera, turned, mayShrink = false, writer) / 1_000_000
         assertEquals(192, needed())
         assertEquals("Both ways up", 384, needed(turned = true))
+        assertEquals("Turned by Android while reading", 384, needed(camera = true))
+        assertEquals("One after the other", 384, needed(camera = true, turned = true))
         assertEquals("WebP's own copies", 408, needed(writer = 4.5))
         // Read at a quarter of the width, and then scaled.
         assertEquals(24, needed(target = Size(2000, 1500)))

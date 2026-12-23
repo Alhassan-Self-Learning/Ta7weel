@@ -1,4 +1,4 @@
-"""Makes the picture samples in testing/src/main/assets/samples.
+"""Makes the picture samples in testing/src/main/assets/samples, and the large one for the tests of the app.
 
 They are drawn here, so nobody else has rights in them and no real person or place is in them. The tests use the
 committed files. Run this again only to add a sample, and look at what it makes:
@@ -17,7 +17,9 @@ from PIL import Image, ImageCms, ImageDraw, ImageFilter, TiffImagePlugin
 
 pillow_heif.register_heif_opener()
 
-OUT = pathlib.Path(__file__).resolve().parents[1] / "src/main/assets/samples"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "testing/src/main/assets/samples"
+LARGE = ROOT / "app/src/androidTest/assets/large-photo.jpg"
 WIDTH, HEIGHT = 640, 480
 
 # A point in the middle of the Arabian Sea.
@@ -185,6 +187,11 @@ def main() -> None:
     (OUT / "empty.jpg").write_bytes(b"")
     (OUT / "wrong-name.jpg").write_bytes((OUT / "photo.png").read_bytes())
     (OUT / "not-a-picture.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(range(256)) * 8)
+
+    # 48 megapixels, taken with the phone upright, which needs the most memory.
+    LARGE.parent.mkdir(parents=True, exist_ok=True)
+    large = small.transpose(STORED[6]).resize((6000, 8000), Image.Resampling.BICUBIC)
+    large.save(LARGE, quality=60, exif=details(large, 6))
 
     ImageCms.ImageCmsProfile(io.BytesIO(display_p3()))
     for file in sorted(OUT.iterdir()):

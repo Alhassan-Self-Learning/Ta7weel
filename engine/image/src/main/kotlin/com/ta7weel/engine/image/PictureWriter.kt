@@ -10,6 +10,12 @@ import java.io.OutputStream
 
 /** Writes pictures in one format. */
 internal interface PictureWriter {
+    /** True when it depends on the maker of the phone whether this works. */
+    val variesByPhone: Boolean
+
+    /** False when it cannot work, and needs no try. */
+    val isPossible: Boolean
+
     /** More pixels than this on one side do not fit into the format. */
     val longestSide: Int
 
@@ -86,6 +92,8 @@ private object WebPWriter : AndroidWriter() {
 /** The formats Android writes by itself on every phone. It keeps the colour profile. */
 private abstract class AndroidWriter : PictureWriter {
     protected abstract val format: Bitmap.CompressFormat
+    override val variesByPhone = false
+    override val isPossible = true
     override val bytesPerPixel = 0.0
     override val keepsColors = true
 

@@ -4,6 +4,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.designsystem.component.Fact
 import com.ta7weel.core.designsystem.component.JobRowStatus
 import com.ta7weel.core.designsystem.format.ValueFormatter
@@ -12,6 +13,7 @@ import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobState
+import com.ta7weel.core.model.MediaKind
 
 /** Turns the state of a job into words and actions, in the language on screen. */
 internal class JobTexts(private val resources: Resources, private val format: ValueFormatter) {
@@ -27,8 +29,18 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                     .thenByDescending { it.job.priority }
                     .thenBy { it.job.createdAt }
             ).map(::job),
-            finished = finished.sortedByDescending { it.job.finishedAt ?: it.job.createdAt }.map(::job)
+            finished = finished.sortedByDescending { it.job.finishedAt ?: it.job.createdAt }.map(::job),
+            ready = lastBatch(live, finished)
         )
+    }
+
+    /** Only the batch that finished last. While some of it still runs, "all" would not be true. */
+    private fun lastBatch(live: List<JobSnapshot>, finished: List<JobSnapshot>): ReadyFiles? {
+        val last = finished.filter { it.job.state == JobState.Done }.maxByOrNull { it.job.finishedAt ?: 0 }
+        val batch = last?.job?.batchId ?: return null
+        val files = resultsOf(finished, batch).size
+        if (files < 2 || live.any { it.job.batchId == batch }) return null
+        return ReadyFiles(batch, counted(R.plurals.activity_batch_ready, files))
     }
 
     fun job(snapshot: JobSnapshot): JobUi {
@@ -128,6 +140,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
             ErrorCode.CannotSave -> R.string.activity_problem_save
             ErrorCode.TooHot -> R.string.activity_waiting_heat
             ErrorCode.TimeLimit -> R.string.activity_problem_limit
+            ErrorCode.TooLarge -> R.string.activity_problem_large
             ErrorCode.Unknown -> R.string.activity_problem_unknown
         }
     )
@@ -159,7 +172,17 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 listOf(JobAction.Resume, JobAction.Cancel)
             }
 
-            JobState.Done -> if (snapshot.outputs.isEmpty()) emptyList() else listOf(JobAction.Share)
+            JobState.Done -> when {
+                snapshot.outputs.isEmpty() -> emptyList()
+
+                job.targetFormat?.kind == MediaKind.Image -> listOf(
+                    JobAction.Share,
+                    JobAction.Open,
+                    JobAction.ConvertAgain
+                )
+
+                else -> listOf(JobAction.Share, JobAction.Open)
+            }
 
             JobState.Failed -> if (job.errorCode in hopeless) emptyList() else listOf(JobAction.Retry)
 
@@ -176,9 +199,18 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
 
         /** Trying again gives the same answer. */
-        val hopeless = setOf(ErrorCode.UnsupportedFormat, ErrorCode.RestrictedPlatform, ErrorCode.ProtectedStream)
+        val hopeless = setOf(
+            ErrorCode.UnsupportedFormat,
+            ErrorCode.RestrictedPlatform,
+            ErrorCode.ProtectedStream,
+            ErrorCode.TooLarge
+        )
     }
 }
+
+/** The files that a batch made and that are still in the history. */
+internal fun resultsOf(jobs: List<JobSnapshot>, batchId: String): List<OutputEntity> =
+    jobs.filter { it.job.batchId == batchId && it.job.state == JobState.Done }.flatMap { it.outputs }
 
 @Composable
 internal fun rememberJobTexts(): JobTexts {

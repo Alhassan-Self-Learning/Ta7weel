@@ -32,6 +32,7 @@ import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.RowAction
 import com.ta7weel.core.designsystem.component.SheetLayout
 import com.ta7weel.core.designsystem.component.SourcePanel
+import com.ta7weel.core.designsystem.component.SwitchRow
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
 
@@ -55,6 +56,21 @@ val specimens: List<Specimen> = listOf(
     Specimen("JobRow") { JobRowSpecimen() },
     Specimen("FileTile") { FileTileSpecimen() },
     Specimen("OptionChip") { OptionChipSpecimen() },
+    Specimen("SwitchRow") {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            listOf(true, false).forEach { on ->
+                SwitchRow(
+                    stringResource(
+                        R.string.ds_sample_switch
+                    ),
+                    stringResource(R.string.ds_sample_switch_body),
+                    on,
+                    {
+                    }
+                )
+            }
+        }
+    },
     Specimen("BottomSheet") { SheetSpecimen() },
     Specimen("EmptyState") {
         EmptyState(

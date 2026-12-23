@@ -30,4 +30,6 @@
     <string name="ds_sample_fact_size">Size</string>
     <string name="ds_sample_fact_folder">Saved in</string>
     <string name="ds_sample_type">Change one form into another</string>
+    <string name="ds_sample_switch">Keep the location</string>
+    <string name="ds_sample_switch_body">Everyone who gets the photo can see where it was taken.</string>
 </resources>

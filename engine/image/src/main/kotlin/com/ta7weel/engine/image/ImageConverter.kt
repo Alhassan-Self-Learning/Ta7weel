@@ -96,6 +96,7 @@ class ImageConverter internal constructor(
             val needed = PictureMemory.needed(
                 original = original,
                 target = size,
+                turnedByCamera = reader.isTurned(source),
                 turned = options.turn != Turn.None,
                 mayShrink = options.maxBytes != null,
                 writerBytesPerPixel = writer.bytesPerPixel

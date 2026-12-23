@@ -9,6 +9,7 @@ import android.media.MediaCodecInfo.EncoderCapabilities
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.Build
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.isStorageFull
 import com.ta7weel.core.model.ErrorCode
@@ -29,8 +30,12 @@ internal class TiledWriter private constructor(
     private val codecType: String,
     private val imageType: String,
     /** The encoder works in blocks of this many pixels. */
-    private val block: Int
+    private val block: Int,
+    /** The first version of Android that puts this codec into a picture file. */
+    private val since: Int
 ) : PictureWriter {
+    override val variesByPhone = true
+    override val isPossible get() = Build.VERSION.SDK_INT >= since && encoders().isNotEmpty()
     override val longestSide = 65_000
     override val bytesPerPixel = 0.0
     override val keepsAlpha = false
@@ -209,8 +214,18 @@ internal class TiledWriter private constructor(
     }
 
     companion object {
-        val Heic = TiledWriter(MediaFormat.MIMETYPE_VIDEO_HEVC, MediaFormat.MIMETYPE_IMAGE_ANDROID_HEIC, block = 32)
-        val Avif = TiledWriter(MediaFormat.MIMETYPE_VIDEO_AV1, "image/avif", block = 64)
+        val Heic = TiledWriter(
+            MediaFormat.MIMETYPE_VIDEO_HEVC,
+            MediaFormat.MIMETYPE_IMAGE_ANDROID_HEIC,
+            block = 32,
+            since = Build.VERSION_CODES.P
+        )
+        val Avif = TiledWriter(
+            MediaFormat.MIMETYPE_VIDEO_AV1,
+            "image/avif",
+            block = 64,
+            since = Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        )
 
         /** What the formats allow and AndroidX uses. */
         const val TILE = 512

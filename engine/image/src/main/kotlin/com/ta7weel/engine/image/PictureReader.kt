@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Size
+import androidx.exifinterface.media.ExifInterface
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
@@ -29,6 +30,18 @@ internal class PictureReader(private val resolver: ContentResolver) {
         error("Android decoded a picture without a header")
     } catch (e: HeaderRead) {
         e.header
+    }
+
+    /** True when the camera was held another way than the picture is stored. Android then needs a second picture. */
+    fun isTurned(uri: Uri): Boolean = try {
+        val orientation = openStream(uri)?.use {
+            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+        }
+        orientation != null &&
+            orientation != ExifInterface.ORIENTATION_UNDEFINED &&
+            orientation != ExifInterface.ORIENTATION_NORMAL
+    } catch (_: IOException) {
+        false
     }
 
     /** Never loads more than [size] needs. A picture that ends early is an error, and not half a picture. */

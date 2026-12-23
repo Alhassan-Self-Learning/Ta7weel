@@ -24,60 +24,169 @@ import androidx.compose.ui.unit.dp
 import com.ta7weel.core.designsystem.R as DesignR
 import com.ta7weel.core.designsystem.component.CapsuleSize
 import com.ta7weel.core.designsystem.component.FormatCapsule
+import com.ta7weel.core.designsystem.component.LoadingState
 import com.ta7weel.core.designsystem.component.MainButton
 import com.ta7weel.core.designsystem.component.Notice
 import com.ta7weel.core.designsystem.component.OptionChip
+import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.SectionTitle
 import com.ta7weel.core.designsystem.component.SheetLayout
+import com.ta7weel.core.designsystem.component.SwitchRow
+import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
-import com.ta7weel.core.model.FileFormat
+import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.Quality
+import com.ta7weel.engine.api.Turn
 
 /** What to convert the chosen files to. Sits in a bottom sheet on a phone and in the second pane on a tablet. */
 @Composable
 internal fun ConvertOptions(
-    options: ConvertOptionsUi,
-    onConvert: (FileFormat, Quality?) -> Unit,
+    files: FilesUi,
+    choices: Choices.Ready,
+    actions: ConvertActions,
     modifier: Modifier = Modifier,
     busy: Boolean = false
 ) {
-    // Other files can offer other formats, and then the choice starts again.
-    var format by rememberSaveable(options.formats) { mutableStateOf(options.formats.first()) }
-    var quality by rememberSaveable { mutableStateOf(Quality.High) }
+    val selection = choices.selection
+    val options = selection.options
+    fun change(new: ConversionOptions) = actions.onChoose(selection.copy(options = new))
+    // Whatever a preset or the last time set is never hidden.
+    var more by rememberSaveable { mutableStateOf(options.copy(quality = Quality.High) != ConversionOptions()) }
     SheetLayout(
-        title = options.title,
-        supporting = options.supporting,
+        title = files.title,
+        supporting = files.supporting,
         modifier = modifier,
         action = {
             MainButton(
                 stringResource(R.string.convert_action),
-                onClick = { onConvert(format, quality.takeIf { options.hasQuality }) },
+                onClick = actions.onConvert,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
         }
     ) {
-        if (options.note != null) Notice(options.note, DesignR.drawable.ic_document)
-        FormatCapsule(options.source, format.label, size = CapsuleSize.Large)
-        Choices(R.string.convert_to, options.formats, format, { it.label }) { format = it }
-        if (options.hasQuality) {
-            Choices(R.string.convert_quality, Quality.entries, quality, { stringResource(it.label) }) { quality = it }
+        if (files.note != null) Notice(files.note, DesignR.drawable.ic_document)
+        if (choices.moving) Notice(stringResource(R.string.convert_moving), DesignR.drawable.ic_image)
+        FormatCapsule(files.source, selection.target.label, size = CapsuleSize.Large)
+        Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
+            actions.onChoose(selection.copy(target = it))
         }
-        if (options.removesLocation) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(painterResource(DesignR.drawable.ic_location_off), contentDescription = null, Modifier.size(20.dp))
-                Text(stringResource(R.string.convert_location), style = MaterialTheme.typography.bodyMedium)
+        if (selection.target.hasQuality && options.maxBytes == null) {
+            Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
+                change(options.copy(quality = it))
             }
         }
-        // Leaves with Stage 5, which brings the first real conversion.
-        Text(
-            stringResource(R.string.convert_only_a_test),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (more) {
+            MoreOptions(choices.preset, options, ::change, actions)
+        } else {
+            QuietButton(stringResource(R.string.convert_more), { more = true })
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Details(options)
+            if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
+                Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** The title is there at once, and the choices follow. */
+@Composable
+internal fun ConvertLoading(files: FilesUi, modifier: Modifier = Modifier) = SheetLayout(
+    title = files.title,
+    supporting = files.supporting,
+    modifier = modifier,
+    action = {}
+) { LoadingState(rows = 2) }
+
+@Composable
+private fun MoreOptions(
+    preset: Preset?,
+    options: ConversionOptions,
+    onChange: (ConversionOptions) -> Unit,
+    actions: ConvertActions
+) {
+    val format = rememberValueFormatter()
+    Options(
+        R.string.convert_longest_side,
+        withCurrent(sides, options.longestSide),
+        options.longestSide,
+        { side ->
+            side?.let { stringResource(R.string.convert_pixels, format.count(it)) }
+                ?: stringResource(R.string.convert_original)
+        }
+    ) { onChange(options.copy(longestSide = it)) }
+    Options(
+        R.string.convert_largest_file,
+        withCurrent(fileSizes, options.maxBytes),
+        options.maxBytes,
+        { bytes -> bytes?.let(format::fileSize) ?: stringResource(R.string.convert_no_limit) }
+    ) { onChange(options.copy(maxBytes = it)) }
+    Options(R.string.convert_turn, Turn.entries, options.turn, { stringResource(it.label) }) {
+        onChange(options.copy(turn = it))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        SwitchRow(
+            stringResource(R.string.convert_keep_location),
+            stringResource(R.string.convert_keep_location_body),
+            options.keepLocation,
+            { onChange(options.copy(keepLocation = it)) }
+        )
+        SwitchRow(
+            stringResource(R.string.convert_keep_details),
+            stringResource(R.string.convert_keep_details_body),
+            options.keepDetails,
+            { onChange(options.copy(keepDetails = it)) }
         )
     }
+    if (preset?.name != null) {
+        QuietButton(
+            stringResource(R.string.convert_delete_preset, "\u2068${preset.name}\u2069"),
+            actions.onDeletePreset,
+            icon = DesignR.drawable.ic_delete
+        )
+    } else {
+        var naming by rememberSaveable { mutableStateOf(false) }
+        QuietButton(stringResource(R.string.convert_save_preset), { naming = true })
+        if (naming) {
+            PresetNameDialog(
+                onSave = {
+                    naming = false
+                    actions.onSavePreset(it)
+                },
+                onCancel = { naming = false }
+            )
+        }
+    }
+}
+
+/** Says in every case what happens to the place, the date and the camera. */
+@Composable
+private fun Details(options: ConversionOptions) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val icon = if (options.keepLocation) DesignR.drawable.ic_location else DesignR.drawable.ic_location_off
+    val text = when {
+        options.keepLocation && options.keepDetails -> R.string.convert_details_all
+        options.keepLocation -> R.string.convert_details_location
+        options.keepDetails -> R.string.convert_details_camera
+        else -> R.string.convert_details_none
+    }
+    Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+}
+
+private val sides = listOf(null, 3840, 2560, 1600, 1080)
+private val fileSizes = listOf(null, 2_000_000L, 1_000_000L, 500_000L, 200_000L)
+
+/** A preset can hold a value that is not in the list. */
+private fun <T : Comparable<T>> withCurrent(values: List<T?>, current: T?): List<T?> = if (current in
+    values
+) {
+    values
+} else {
+    listOf(null) + (values.filterNotNull() + listOfNotNull(current)).sortedDescending()
 }
 
 private val Quality.label: Int
@@ -87,8 +196,16 @@ private val Quality.label: Int
         Quality.Small -> R.string.convert_quality_small
     }
 
+private val Turn.label: Int
+    @StringRes get() = when (this) {
+        Turn.None -> R.string.convert_turn_none
+        Turn.Right -> R.string.convert_turn_right
+        Turn.Half -> R.string.convert_turn_half
+        Turn.Left -> R.string.convert_turn_left
+    }
+
 @Composable
-private fun <T> Choices(
+private fun <T> Options(
     @StringRes title: Int,
     options: List<T>,
     selected: T,

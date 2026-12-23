@@ -30,4 +30,6 @@
     <string name="ds_sample_fact_size">الحجم</string>
     <string name="ds_sample_fact_folder">محفوظ في</string>
     <string name="ds_sample_type">التحويل من شكل إلى آخر</string>
+    <string name="ds_sample_switch">الاحتفاظ بالموقع الجغرافي</string>
+    <string name="ds_sample_switch_body">يستطيع كل من يستلم الصورة أن يرى أين التُقطت.</string>
 </resources>

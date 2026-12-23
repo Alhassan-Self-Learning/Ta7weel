@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.net.Uri
-import android.os.Build
 import android.util.Log
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.Quality
@@ -36,7 +35,7 @@ internal class PhoneCheck(private val reader: PictureReader, private val folder:
 
     suspend fun writable(writers: Map<FileFormat, PictureWriter>): Set<FileFormat> =
         writers.filter { (format, writer) ->
-            format in always || (isPossible(format) && worksInTime(format, writer))
+            writer.isPossible && (!writer.variesByPhone || worksInTime(format, writer))
         }.keys
 
     /** The answer is kept for months, and an encoder can be busy with another app's video for a moment. */
@@ -45,10 +44,6 @@ internal class PhoneCheck(private val reader: PictureReader, private val folder:
         delay(PAUSE_MS)
         return works(format, writer)
     }
-
-    /** Android 14 is the first that puts AV1 pictures into a file. */
-    private fun isPossible(format: FileFormat) =
-        format != FileFormat.Avif || Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     private suspend fun works(format: FileFormat, writer: PictureWriter): Boolean {
         val context = currentCoroutineContext()
@@ -91,7 +86,6 @@ internal class PhoneCheck(private val reader: PictureReader, private val folder:
     }
 
     private companion object {
-        val always = setOf(FileFormat.Jpeg, FileFormat.Png, FileFormat.WebP)
         const val PAUSE_MS = 500L
         const val SIDE = 640
         const val TOLERANCE = 24

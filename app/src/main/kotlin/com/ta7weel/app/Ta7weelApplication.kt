@@ -5,8 +5,14 @@ import android.app.Application
 import android.os.Bundle
 import com.ta7weel.core.jobs.JobSystem
 import com.ta7weel.core.jobs.JobSystemOwner
+import com.ta7weel.engine.api.ConversionPlanner
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Open only so that tests can get Android ready before it starts. */
 @HiltAndroidApp
@@ -16,10 +22,16 @@ open class Ta7weelApplication :
     @Inject
     override lateinit var jobSystem: JobSystem
 
+    @Inject
+    lateinit var planner: Lazy<ConversionPlanner>
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
         // Whatever started the process, jobs that were cut off go back into the queue.
         jobSystem.start()
+        // After an installation or an update this takes a moment, and nobody should wait for it in the share sheet.
+        background.launch { planner.get().capabilities() }
         registerActivityLifecycleCallbacks(FrontWatcher { jobSystem.onAppVisible() })
     }
 }

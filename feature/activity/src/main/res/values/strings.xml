@@ -13,6 +13,12 @@
     <string name="activity_retry">Try again</string>
     <string name="activity_cancel">Cancel</string>
     <string name="activity_share">Share</string>
+    <string name="activity_share_all">Share all</string>
+    <string name="activity_open">Open</string>
+    <!-- Shown when no app on the phone opens this kind of file. -->
+    <string name="activity_open_nothing">No app on this phone opens this kind of file</string>
+    <string name="activity_convert_again">Convert again</string>
+    <string name="activity_problem_large">The picture is too large. Choose a smaller size and try again.</string>
     <string name="activity_use_mobile_data">Use mobile data</string>
     <string name="activity_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="activity_failed_damaged">The file ends early or is damaged</string>
@@ -76,6 +82,11 @@
     <string name="activity_help_unrestricted_body">Under Battery, choose Unrestricted.</string>
     <string name="activity_help_optimization">If it still stops</string>
     <string name="activity_help_optimization_body">In the list, show all apps, find Ta7weel and choose Don\'t optimize. Tasks may then use more battery.</string>
+    <!-- The results of one conversion of several files. %1$s is a number. -->
+    <plurals name="activity_batch_ready">
+        <item quantity="one">%1$s file is ready</item>
+        <item quantity="other">%1$s files are ready</item>
+    </plurals>
     <!-- How long a task still takes. %1$s is a number. -->
     <plurals name="activity_left_minutes">
         <item quantity="one">About %1$s min left</item>

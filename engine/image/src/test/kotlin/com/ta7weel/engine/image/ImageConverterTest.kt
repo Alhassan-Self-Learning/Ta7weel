@@ -115,6 +115,14 @@ class ImageConverterTest {
     }
 
     @Test
+    fun `a turned photo is noticed before it takes the memory`() {
+        assertTrue(reader.isTurned(Uri.fromFile(samples.copyTo(folder.root, "turned-6.jpg"))))
+        listOf("details.jpg", "photo.jpg", "photo.gif", "photo.bmp").forEach {
+            assertFalse(it, reader.isTurned(Uri.fromFile(samples.copyTo(folder.root, it))))
+        }
+    }
+
+    @Test
     fun `turning goes on top of how the camera was held`() {
         val turns = mapOf(Turn.Right to Size(240, 320), Turn.Half to Size(320, 240), Turn.Left to Size(240, 320))
         for ((turn, size) in turns) {

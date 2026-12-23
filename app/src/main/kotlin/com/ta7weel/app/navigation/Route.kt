@@ -8,7 +8,10 @@ sealed interface Route {
     data object Convert : Route
 
     /** The sheet for whatever was picked or pasted. */
-    data object Intake : Route
+    data class Intake(
+        /** The id of the preset to start with, when the user came from one. */
+        val preset: String? = null
+    ) : Route
 
     data object Activity : Route
 
@@ -25,7 +28,7 @@ sealed interface Route {
     /** Written into the saved state when Android closes the app in the background. */
     fun encode(): String = when (this) {
         Convert -> "convert"
-        Intake -> "intake"
+        is Intake -> if (preset == null) "intake" else "intake/$preset"
         Activity -> "activity"
         is JobDetail -> "job/$id"
         Library -> "library"
@@ -37,7 +40,7 @@ sealed interface Route {
     companion object {
         fun decode(text: String): Route = when (text.substringBefore('/')) {
             "convert" -> Convert
-            "intake" -> Intake
+            "intake" -> Intake(text.substringAfter('/', "").ifEmpty { null })
             "activity" -> Activity
             "job" -> JobDetail(text.substringAfter('/'))
             "library" -> Library

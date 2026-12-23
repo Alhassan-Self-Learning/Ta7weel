@@ -10,7 +10,12 @@ sealed interface ActivityUiState {
 
     data object Failed : ActivityUiState
 
-    data class Ready(val live: List<JobUi>, val finished: List<JobUi>) : ActivityUiState {
+    data class Ready(
+        val live: List<JobUi>,
+        val finished: List<JobUi>,
+        /** The files that were converted together last. Null when it was a single one. */
+        val ready: ReadyFiles? = null
+    ) : ActivityUiState {
         fun job(id: String): JobUi? = (live + finished).find { it.id == id }
     }
 }
@@ -29,8 +34,12 @@ data class JobUi(
     val note: String? = null
 )
 
+/** Results of one batch, to share all of them in one step. */
+@Immutable
+data class ReadyFiles(val batchId: String, val text: String)
+
 /** What the user can do with a job. */
-enum class JobAction { Cancel, Pause, Resume, UseMobileData, Share, Retry, Help }
+enum class JobAction { Cancel, Pause, Resume, UseMobileData, Share, Open, ConvertAgain, Retry, Help }
 
 /** Something about the phone that the list explains at its top. */
 enum class ActivityNotice {

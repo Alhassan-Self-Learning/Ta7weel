@@ -57,16 +57,17 @@ internal class PictureMemory(private val limit: Long) {
         fun needed(
             original: Size,
             target: Size,
+            turnedByCamera: Boolean,
             turned: Boolean,
             mayShrink: Boolean,
             writerBytesPerPixel: Double
         ): Long {
-            // Android skips pixels in whole steps while it reads, and scales the rest in a second picture.
+            // Android skips pixels in whole steps while it reads. It scales the rest, and turns, into a second picture.
             val step = minOf(original.width / target.width, original.height / target.height).coerceAtLeast(1)
             val read = original.pixels / (step * step)
-            val scaled = if (original == target && !mayShrink) 0 else target.pixels
+            val second = if (original == target && !mayShrink && !turnedByCamera) 0 else target.pixels
             return maxOf(
-                (read + scaled) * BYTES_PER_PIXEL,
+                (read + second) * BYTES_PER_PIXEL,
                 if (turned) target.pixels * BYTES_PER_PIXEL * 2 else 0,
                 (target.pixels * (BYTES_PER_PIXEL + writerBytesPerPixel)).toLong()
             )

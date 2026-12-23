@@ -7,5 +7,4 @@ import com.ta7weel.core.jobs.JobWork
 @Suppress("UnusedParameter")
 internal fun testJobsOpener(context: Context): (() -> Unit)? = null
 
-@Suppress("UnusedParameter")
-internal fun testWorks(context: Context): Set<JobWork> = emptySet()
+internal fun testWorks(): Set<JobWork> = emptySet()

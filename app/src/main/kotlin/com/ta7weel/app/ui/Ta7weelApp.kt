@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +95,7 @@ fun Ta7weelApp(
     var receive: (Incoming) -> Unit by remember { mutableStateOf({}) }
     val pickers = rememberFilePickers(onPicked = { receive(it) }, onMissing = { say(noPickerText) })
     val currentPickers by rememberUpdatedState(pickers)
+    val pickingFor = rememberSaveable { mutableStateOf<String?>(null) }
     val screens = remember(navigator) {
         AppScreens(
             navigator = navigator,
@@ -103,7 +105,8 @@ fun Ta7weelApp(
             intake = intake,
             pickers = { currentPickers },
             // The library still shows examples, so buttons that need a real file say so.
-            onNotReady = { say(previewText) }
+            onNotReady = { say(previewText) },
+            pickingFor = pickingFor
         ).also { receive = it::receive }
     }
 
