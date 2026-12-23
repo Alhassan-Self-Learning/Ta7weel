@@ -97,6 +97,8 @@
     <string name="activity_problem_password">This PDF needs its password. Choose the file again and enter it.</string>
     <string name="activity_problem_not_allowed">The author of this PDF does not allow this</string>
     <string name="activity_problem_no_text">This PDF has no text. Its pages are only pictures, as from a scanner.</string>
+    <string name="activity_problem_password_office">This file is locked with a password. Save it without one in the app it comes from, then try again.</string>
+    <string name="activity_problem_no_text_office">There is no text in this file</string>
     <string name="activity_problem_unknown">Something went wrong in Ta7weel</string>
     <string name="activity_folder_access">Saved here because Ta7weel may no longer use your chosen folder.</string>
     <string name="activity_folder_missing">Saved here because your chosen folder was not found.</string>

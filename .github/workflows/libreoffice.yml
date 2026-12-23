@@ -1,0 +1,29 @@
+name: LibreOffice
+
+# Builds LibreOffice for the app from its official source. See libreoffice/README.md.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'libreoffice/**'
+      - '.github/workflows/libreoffice*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libreoffice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phones:
+    name: For phones
+    uses: ./.github/workflows/libreoffice-build.yml
+    with:
+      abi: arm64-v8a
+  emulators:
+    name: For the emulators
+    uses: ./.github/workflows/libreoffice-build.yml
+    with:
+      abi: x86_64

@@ -325,6 +325,8 @@ internal class ConvertViewModel @Inject constructor(
             FileFormat.M4a,
             FileFormat.Wav,
             FileFormat.Txt,
+            FileFormat.Html,
+            FileFormat.Csv,
             FileFormat.Pdf
         )
 

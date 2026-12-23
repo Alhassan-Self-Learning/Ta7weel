@@ -56,7 +56,7 @@
     </plurals>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">تحويل %1$s</string>
-    <string name="settings_preview">نسخة مبكرة. تحوّل الصور والفيديو والصوت وملفات PDF، وتنزّل الملفات.</string>
+    <string name="settings_preview">نسخة مبكرة. تحوّل الصور والفيديو والصوت وملفات PDF وOffice، وتنزّل الملفات.</string>
     <string name="settings_gallery">فتح معرض المكوّنات</string>
     <string name="settings_background">العمل في الخلفية</string>
     <string name="settings_background_help">إبقاء العمليات مستمرة</string>

@@ -103,7 +103,12 @@ internal fun DownloadSheet(
     ) {
         if (!link.isSecure) Notice(stringResource(R.string.intake_download_http), DesignR.drawable.ic_info)
         if (showsRights) Notice(stringResource(R.string.intake_download_rights), DesignR.drawable.ic_info)
-        if (targets.isNotEmpty()) ThenConvert(targets, target) { target = it }
+        if (targets.isNotEmpty()) {
+            ThenConvert(targets, target) { target = it }
+            if (FileFormat.fromName(name) in FileFormat.office) {
+                Notice(stringResource(R.string.intake_download_text_only), DesignR.drawable.ic_document)
+            }
+        }
         PrivateSwitch(isPrivate, { isPrivate = it })
     }
 }

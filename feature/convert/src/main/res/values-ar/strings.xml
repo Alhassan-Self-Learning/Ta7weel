@@ -89,6 +89,8 @@
     <string name="convert_details_all">يبقى الموقع الجغرافي والتاريخ ومعلومات الكاميرا في الملف</string>
     <string name="convert_white">تصبح الأجزاء الشفافة بيضاء</string>
     <string name="convert_moving">تُستخدم الصورة الأولى فقط من الصور المتحركة.</string>
+    <string name="convert_text_only">نص فقط. لا يشمل الملف الجديد الصور والمخططات وتنسيق الصفحات والتعليقات وملاحظات المتحدث والأجزاء المخفية.</string>
+    <string name="convert_values_only">نص فقط. تحصل على قيم الخلايا من دون المعادلات والألوان والمخططات. تصبح كل ورقة ملفًا مستقلًا، ولا تُضاف الأوراق المخفية.</string>
     <string name="convert_unsupported_title">لا يمكن تحويل %1$s بعد</string>
     <string name="convert_unsupported_body">لا يستطيع هذا الإصدار من تحويل قراءة هذا النوع من الملفات.</string>
     <string name="convert_unsupported_media">لا يفتح تحويل هذا النوع من الفيديو أو الصوت بعد. تصل أنواع أخرى في إصدار قادم.</string>

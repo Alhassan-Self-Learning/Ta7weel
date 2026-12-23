@@ -1,0 +1,75 @@
+name: Part of the LibreOffice build
+description: Builds until it is finished or the time is up, and keeps the finished files for the next part.
+
+inputs:
+  abi:
+    description: The kind of processor, arm64-v8a or x86_64
+    required: true
+  part:
+    description: The number of this part
+    required: true
+
+outputs:
+  finished:
+    description: Whether the build is complete
+    value: ${{ steps.build.outputs.finished }}
+
+runs:
+  using: composite
+  steps:
+    - name: Make room and install the tools
+      shell: bash
+      run: |
+        grep -v "^#" libreoffice/versions.env >> "$GITHUB_ENV"
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL \
+          "$ANDROID_HOME"/ndk/* "$ANDROID_HOME"/system-images
+        sudo apt-get update -q
+        sudo apt-get install -y -q autoconf automake autopoint bison ccache flex gettext gperf \
+          libarchive-zip-perl libfontconfig-dev libfreetype-dev libtool libxml2-dev libxml2-utils libxslt1-dev \
+          make meson nasm ninja-build pkg-config python3-dev python3-setuptools xsltproc zip
+        . libreoffice/versions.env
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ANDROID_NDK_VERSION" > /dev/null || true
+        test -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/source.properties"
+        df -h /
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/libreoffice/ccache
+          ~/libreoffice/downloads
+        key: libreoffice-${{ inputs.abi }}-${{ env.LO_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.part }}
+        restore-keys: libreoffice-${{ inputs.abi }}-${{ env.LO_COMMIT }}-
+    - name: Build
+      id: build
+      shell: bash
+      run: |
+        code=0
+        libreoffice/build.sh "$HOME/libreoffice" "${{ inputs.abi }}" 18600 || code=$?
+        case "$code" in
+          0) echo "finished=true" >> "$GITHUB_OUTPUT" ;;
+          124) echo "finished=false" >> "$GITHUB_OUTPUT" ;;
+          *) exit "$code" ;;
+        esac
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: always() && steps.build.outcome != 'skipped'
+      with:
+        path: |
+          ~/libreoffice/ccache
+          ~/libreoffice/downloads
+        key: libreoffice-${{ inputs.abi }}-${{ env.LO_COMMIT }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.part }}
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always() && steps.build.outcome == 'failure'
+      with:
+        name: libreoffice-logs-${{ inputs.abi }}-${{ inputs.part }}
+        path: |
+          ~/libreoffice/logs
+          ~/libreoffice/source/config.log
+        retention-days: 7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: steps.build.outputs.finished == 'true'
+      with:
+        name: libreoffice-${{ inputs.abi }}
+        path: |
+          ~/libreoffice/result/*.zip
+          ~/libreoffice/result/*.sha256
+        compression-level: 0
+        retention-days: 90

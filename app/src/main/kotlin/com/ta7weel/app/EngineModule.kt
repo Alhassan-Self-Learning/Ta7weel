@@ -12,6 +12,7 @@ import com.ta7weel.engine.document.PhonePageViewer
 import com.ta7weel.engine.document.text.DocumentFonts
 import com.ta7weel.engine.image.ImageConverter
 import com.ta7weel.engine.media.MediaConverter
+import com.ta7weel.engine.office.OfficeConverter
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,7 +31,8 @@ object EngineModule {
             converters = listOf(
                 ImageConverter.create(context),
                 MediaConverter(context),
-                DocumentConverter.create(context, documentFonts(context), passwords)
+                DocumentConverter.create(context, documentFonts(context), passwords),
+                OfficeConverter(context)
             ),
             cache = StoredCapabilities(database.encoderCapabilities(), StoredCapabilities.versionOf(context))
         )

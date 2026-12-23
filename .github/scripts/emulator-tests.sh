@@ -87,7 +87,7 @@ for attempt in 1 2 3; do
     exit 1
   fi
   if tests_ran app && tests_ran core/files && tests_ran engine/image && tests_ran engine/media &&
-    tests_ran engine/document; then
+    tests_ran engine/document && tests_ran engine/office; then
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' \

@@ -43,4 +43,4 @@
 
 **Samples.** `testing/samples/make_documents.py` made every document, with reportlab and pikepdf, so that the files come from other programs than PdfBox.
 
-**The approved pages** are in `engine/document/src/test/pages/`. Claude checked their letters and their order. No person has looked at `mixed-text.png` yet.
+**The approved pages** are in `engine/document/src/test/pages/`. Claude checked their letters and their order. `mixed-text.png` was approved on 2026-12-23.
