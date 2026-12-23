@@ -96,6 +96,15 @@ class LibraryOnDeviceTest {
             test(it)
         }
 
+    /** From the tap on Library to the first file. */
+    private fun openingTime(first: String): Long {
+        OnScreen.waitFor("Library")
+        val started = System.nanoTime()
+        OnScreen.click("Library")
+        OnScreen.waitFor(first, seconds = 120)
+        return (System.nanoTime() - started) / 1_000_000
+    }
+
     @Test
     fun aFileDeletedInAnotherAppIsMarkedAndCanBeRemoved() {
         // A test run that was stopped can have left a file, so the name is a new one.
@@ -143,13 +152,13 @@ class LibraryOnDeviceTest {
     fun fiveThousandFilesOpenAndScroll() {
         val pictures = List(PICTURES) { publish("photo $it.png", it) }
         val now = System.currentTimeMillis()
-        runBlocking {
-            val entries = List(FILES) {
-                val name = "photo %04d.jpg".format(Locale.ROOT, it)
-                entry("$it", pictures[it % PICTURES], name, savedAt = now - it * 3_600_000L)
-            }
-            database.outputs().insertAll(entries)
+        val entries = List(FILES) {
+            val name = "photo %04d.jpg".format(Locale.ROOT, it)
+            entry("$it", pictures[it % PICTURES], name, savedAt = now - it * 3_600_000L)
         }
+        runBlocking { database.outputs().insertAll(entries.take(FEW)) }
+        val withFew = ActivityScenario.launch(MainActivity::class.java).use { openingTime("photo 0000.jpg") }
+        runBlocking { database.outputs().insertAll(entries.drop(FEW)) }
         val frames = CopyOnWriteArrayList<LongArray>()
         val thread = HandlerThread("frames").apply { start() }
         val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
@@ -157,11 +166,7 @@ class LibraryOnDeviceTest {
             frames += longArrayOf(work, metrics.getMetric(FrameMetrics.TOTAL_DURATION))
         }
         ActivityScenario.launch(MainActivity::class.java).use { app ->
-            OnScreen.waitFor("Library")
-            val started = System.nanoTime()
-            OnScreen.click("Library")
-            OnScreen.waitFor("photo 0000.jpg", seconds = 120)
-            val opened = (System.nanoTime() - started) / 1_000_000
+            val opened = openingTime("photo 0000.jpg")
             app.onActivity { it.window.addOnFrameMetricsAvailableListener(listener, Handler(thread.looper)) }
             val screen = application.resources.displayMetrics
             val x = screen.widthPixels / 2
@@ -173,8 +178,10 @@ class LibraryOnDeviceTest {
             thread.quitSafely()
             val texts = OnScreen.onMain { OnScreen.visibleTexts() }
             assertTrue("It did not scroll. On screen: $texts", texts.none { it == "photo 0000.jpg" })
-            Log.i("Ta7weelTiming", "Library with $FILES files, Android ${Build.VERSION.SDK_INT}: opened in $opened ms")
-            assertTrue("Opening took $opened ms", opened < 5_000)
+            val times = "opened in $opened ms, and in $withFew ms with $FEW files"
+            Log.i("Ta7weelTiming", "Library with $FILES files, Android ${Build.VERSION.SDK_INT}: $times")
+            // On an emulator without hardware support everything takes long. The size may not make it worse.
+            assertTrue("It $times", opened < maxOf(5_000, withFew * 2))
             // Google's images for automated tests lay everything out and draw nothing.
             if (!HardwareRendererCompat.isDrawingEnabled()) return@use
             assertTrue("Only ${frames.size} frames for $SWIPES swipes", frames.size > 100)
@@ -193,6 +200,7 @@ class LibraryOnDeviceTest {
 
     private companion object {
         const val FILES = 5_000
+        const val FEW = 60
         const val PICTURES = 200
         const val SWIPES = 25
         const val FRAME_MICROS = 16_667

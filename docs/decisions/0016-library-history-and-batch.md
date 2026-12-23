@@ -31,13 +31,15 @@ Number 0013 belongs to Stage 6, 0014 to Stage 8 and 0015 to Stage 10, which were
 
 **What was tested where**
 
-| | Unit tests | Emulators, API 29, 34 and 37 | Real phone |
+On 2026-12-23 GitHub did not start jobs because of a billing problem, so the new emulator tests ran one by one on an Android 14 emulator without hardware support. API 29 and 37 are still open.
+
+| | Unit tests | Emulator, Android 14 | Real phone |
 | --- | --- | --- | --- |
-| 5,000 files: open, search, sort | Yes, search in about 10 ms and sorting in about 70 ms on the build machine | `LibraryOnDeviceTest` logs the times | Waiting for the Xiaomi check |
-| Under 1% slow frames | | Only the app's own work for each frame, because an emulator has no graphics chip | Waiting for the Xiaomi check |
-| Files deleted in another app | Yes | `LibraryOnDeviceTest`, `SavedFilesOnDeviceTest` | |
+| 5,000 files: open, search, sort | Yes, search in about 10 ms and sorting in about 70 ms on the build machine | `LibraryOnDeviceTest`: opens and scrolls. That emulator is far too slow for real times: 43 s with 5,000 files, 27 s with 60 | Waiting for the Xiaomi check |
+| Under 1% slow frames | | Not measured, because Google's test images draw nothing. The normal images on GitHub log the app's own work for each frame | Waiting for the Xiaomi check |
+| Files deleted in another app | Yes | `LibraryOnDeviceTest`, `SavedFilesOnDeviceTest` | Waiting for the Xiaomi check |
 | Android's own question before deleting | | `SavedFilesOnDeviceTest` | |
-| Moving to a picked folder | Yes | `RealFolderTest` | |
+| Moving to a picked folder | Yes | `RealFolderTest` | Waiting for the Xiaomi check |
 | Arabic spellings | Yes | | |
 | Cancelling either half of a linked job | Yes, `LinkedJobsTest` | The download, `DownloadOnDeviceTest` | |
 | Clearing the history keeps the files | Yes, also through the screen | | |
