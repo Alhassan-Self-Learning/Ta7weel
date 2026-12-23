@@ -2,16 +2,15 @@ package com.ta7weel.app
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
+import com.ta7weel.testing.assertLooksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -33,7 +32,7 @@ class TestJobsScreenTest(private val variant: ScreenVariant) {
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { TestJobsScreen(onBack = {}, onStart = {}) } }
-        compose.onRoot().captureRoboImage("src/test/screenshots/test_jobs_${variant.suffix}.png")
+        compose.assertLooksLike("test_jobs_${variant.suffix}")
         compose.assertAccessible()
     }
 

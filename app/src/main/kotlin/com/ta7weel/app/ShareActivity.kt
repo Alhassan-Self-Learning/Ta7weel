@@ -18,6 +18,7 @@ import com.ta7weel.core.designsystem.component.rememberSheetState
 import com.ta7weel.core.settings.AppearanceSettings
 import com.ta7weel.core.settings.LanguageSettings
 import com.ta7weel.feature.convert.ConvertRoute
+import com.ta7weel.feature.intake.DownloadRoute
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeSheet
 import com.ta7weel.feature.intake.IntakeViewModel
@@ -62,17 +63,12 @@ class ShareActivity : ComponentActivity() {
             }
         }
         Ta7weelSheetWindow(onDismissRequest = ::finish, state = sheet) {
-            IntakeSheet(state, close) { files, note ->
-                ConvertRoute(
-                    files = files.files,
-                    note = note,
-                    onStarted = { title ->
-                        val text = getString(R.string.share_started, title)
-                        Toast.makeText(this@ShareActivity, text, Toast.LENGTH_LONG).show()
-                        close()
-                    },
-                    onClose = close
-                )
+            val started: (String) -> Unit = { title ->
+                Toast.makeText(this@ShareActivity, getString(R.string.share_started, title), Toast.LENGTH_LONG).show()
+                close()
+            }
+            IntakeSheet(state, close, download = { DownloadRoute(it, started) }) { files, note ->
+                ConvertRoute(files = files.files, note = note, onStarted = started, onClose = close)
             }
         }
     }

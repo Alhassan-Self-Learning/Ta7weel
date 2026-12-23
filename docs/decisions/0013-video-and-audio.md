@@ -12,7 +12,7 @@
 
 **When an encoder fails,** the next one is tried: HEVC or AV1 first if one of them was chosen, then H.264 with the phone's encoder, and at last H.264 with Android's own software encoder. The entry in the history then says that the video was saved as H.264. HEVC and AV1 are offered only when the phone has a hardware encoder for them, because without one they take many times longer than the video lasts.
 
-**When a decoder fails,** Android's own software decoder takes over, and what was asked for stays the same. Some decoders say that they can read a video and then fail at its first picture. The emulators do that: the one of Android 14 with HEVC in 10 bits, the one of Android 17 with every video. When both decoders fail, the file is damaged.
+**When a decoder fails,** Android's own software decoder takes over, and what was asked for stays the same. Some decoders say that they can read a video and then fail at its first picture. The emulators do that: the one of Android 14 with HEVC in 10 bits, the one of Android 17 with every video. When both decoders fail, the file is damaged, or for HDR the message says that this kind of file does not work here. Android's own HEVC decoder reads 10 bits only from some version on.
 
 **A largest size** divides the bits over the length. The picture gets smaller before it falls apart, and a video that cannot fit ends with a message. Encoders miss the number now and then, so the result is measured and the work repeated with less if needed.
 
@@ -32,9 +32,11 @@
 
 **FLAC never ended.** Media3 1.11 hands out the last piece of a FLAC file again and again when it is read piece by piece, as for a WAV. `moveOn` in `MediaReader.kt` stops there. It can go once Media3 has a fix.
 
+**Every encoded sound gets 2048 samples of silence at its end.** The AAC encoder of Android 14 forgets the last two packets it was given, a quarter of a second in a voice recording with 8 kHz. Now it forgets silence. Other versions keep it, which is 43 ms in ordinary sound.
+
 **WAV is written by our own code.** Media3 writes no WAV. It is Android's decoder and a 44-byte header. Files over 4 GB do not fit the format and end with a message.
 
-**Samples.** `testing/samples/make_media_samples.py` drew every video and calculated every sound, with ffmpeg. It is not part of the build or of the app. The AMR sample holds only silence, because nothing here can write AMR, so real speech in AMR is untested.
+**Samples.** `testing/samples/make_media_samples.py` drew every video and calculated every sound, with ffmpeg. It is not part of the build or of the app. The AMR sample holds only silence, because nothing here can write AMR, so real speech in AMR is untested. The HDR samples exist twice: in HEVC as phones record them, and in AV1, because emulators cannot decode HEVC with 10 bits. So the change of colours is proven with AV1 only, and HEVC with HDR waits for a real phone.
 
 **What was tested where**
 

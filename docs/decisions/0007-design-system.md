@@ -10,6 +10,8 @@
 
 **Accessibility test.** `assertAccessible` in `:testing` checks every screenshot for touch size, names for TalkBack and text contrast. It measures contrast from the drawn pixels. Google's checker would be another dependency. Ours does not check reading order, and it cannot see the text inside the format capsule and the progress line, which are read aloud as one phrase. `ColorContrastTest` covers their colours. A pass with TalkBack on a real phone is still needed.
 
+**Empty screenshots.** Robolectric draws no frames, and a picture reuses what each view recorded last. Around a scrolling area that recording can be out of date, and the picture is then an empty window. It failed a few checks on GitHub, always with short scrolling messages. `assertLooksLike` and `assertScreenLooksLike` make every view record again first. With 225 pictures each, 50 were empty without that and none with it.
+
 **Which screens have which states**
 
 | Screen | Empty | Loading | Error | Offline |

@@ -28,6 +28,9 @@ android {
         }
     }
 
+    // The small streams that the tests of the engine use as well.
+    sourceSets.getByName("androidTest").assets.srcDir("../engine/download/src/test/resources/streams")
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -75,4 +78,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }

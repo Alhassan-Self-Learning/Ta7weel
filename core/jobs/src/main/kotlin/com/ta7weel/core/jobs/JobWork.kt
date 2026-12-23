@@ -38,12 +38,26 @@ class JobTask internal constructor(
      * both. Null for a download.
      */
     val input: Uri?,
+    private val notes: TaskNotes = TaskNotes(),
     private val onProgress: (WorkProgress) -> Unit
 ) {
     /** Cheap enough to call for every buffer. Leave out what is not known. */
     fun report(bytesDone: Long, bytesTotal: Long? = null, percent: Int? = null) =
         onProgress(WorkProgress(bytesDone, bytesTotal, percent))
+
+    /** For a download, when it is known what the link leads to. Leave out what is not known. */
+    suspend fun found(name: String? = null, size: Long? = null, format: FileFormat? = null) =
+        notes.found(name, size, format)
+
+    /** What was there from an earlier run is of no use any more, because the file has changed. */
+    suspend fun startedAgain() = notes.startedAgain()
 }
+
+/** Where a task leaves what it learns about its job. */
+internal class TaskNotes(
+    val found: suspend (name: String?, size: Long?, format: FileFormat?) -> Unit = { _, _, _ -> },
+    val startedAgain: suspend () -> Unit = {}
+)
 
 internal data class WorkProgress(val bytesDone: Long, val bytesTotal: Long?, private val reported: Int?) {
     val percent: Int?
@@ -59,10 +73,21 @@ data class ProducedFile(
     val width: Int? = null,
     val height: Int? = null,
     val durationMs: Long? = null,
+    /** What to call the file. Null means the name of the input. */
+    val name: String? = null,
     /** What is not as it was asked for. */
     val note: ResultNote? = null
 )
 
-/** This try failed, and another one can succeed. [after] is what the other side asked for, if it did. */
-class RetryLater(code: ErrorCode, message: String, val after: Duration? = null, cause: Throwable? = null) :
-    FileProblem(code, message, cause)
+/** This try failed, and another one can succeed. */
+class RetryLater(
+    code: ErrorCode,
+    message: String,
+    /** What the other side asked for, if it did. */
+    val after: Duration? = null,
+    /** This try brought something new, so the ones that failed before it no longer count. */
+    val gotFurther: Boolean = false,
+    /** The next run goes on where this one stopped. After too many tries the job then pauses and keeps its files. */
+    val canContinue: Boolean = false,
+    cause: Throwable? = null
+) : FileProblem(code, message, cause)

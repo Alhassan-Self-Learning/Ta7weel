@@ -26,6 +26,8 @@
     <string name="activity_done_smaller">اكتمل، أصغر بنسبة %1$s</string>
     <string name="activity_fact_original">الحجم الأصلي</string>
     <string name="activity_fact_result">الحجم الجديد</string>
+    <string name="activity_fact_size">الحجم</string>
+    <string name="activity_fact_site">الموقع</string>
     <string name="activity_fact_folder">المجلد</string>
     <string name="activity_queued">في انتظار الدور</string>
     <string name="activity_waiting_connection">في انتظار الاتصال بالإنترنت</string>
@@ -46,8 +48,8 @@
     <string name="activity_ask_notifications">تعرض الإشعارات التقدّم، وتخبرك عندما تصبح ملفاتك جاهزة.</string>
     <string name="activity_stopped">أوقف هاتفك تحويل أثناء العمل. ملفاتك بأمان، ويمكن لبعض الإعدادات أن تمنع ذلك.</string>
     <string name="activity_problem_connection">فشل الاتصال عدة مرات</string>
-    <string name="activity_problem_link">انتهت صلاحية الرابط</string>
-    <string name="activity_problem_sign_in">يتطلب هذا الرابط تسجيل الدخول</string>
+    <string name="activity_problem_link">انتهت صلاحية الرابط أو لم يعد يعمل. انسخ رابطًا جديدًا من التطبيق أو الموقع.</string>
+    <string name="activity_problem_sign_in">يتطلب هذا الملف تسجيل الدخول. احفظه في تطبيقه أو موقعه، ثم شاركه مع تحويل.</string>
     <string name="activity_problem_platform">لا ينزّل تحويل من هذا الموقع</string>
     <string name="activity_problem_protected">هذا الفيديو محمي من النسخ</string>
     <string name="activity_problem_space">لا توجد مساحة كافية على الهاتف</string>
@@ -56,6 +58,13 @@
     <string name="activity_problem_input">تعذّر فتح الملف الأصلي. ربما نُقل أو حُذف.</string>
     <string name="activity_problem_save">لم يسمح الهاتف بحفظ الملف الجاهز</string>
     <string name="activity_problem_limit">بلغ العمل في الخلفية الحد اليومي في أندرويد</string>
+    <string name="activity_problem_server">لا يستجيب الموقع كما ينبغي. حاول مرة أخرى لاحقًا.</string>
+    <string name="activity_problem_private">يقود هذا الرابط إلى شبكة خاصة، لذلك لم يفتحه تحويل.</string>
+    <string name="activity_problem_insecure">الاتصال بهذا الموقع غير آمن</string>
+    <string name="activity_problem_page">يفتح هذا الرابط صفحة ويب وليس ملفًا</string>
+    <string name="activity_problem_unsafe">هذا تطبيق أو برنامج، وتحويل لا ينزّل البرامج.</string>
+    <string name="activity_problem_live">ما زال هذا البث مستمرًا. حاول مرة أخرى بعد انتهائه.</string>
+    <string name="activity_restarted">تغيّر الملف في الموقع، لذلك بدأ التنزيل من جديد.</string>
     <string name="activity_problem_unknown">حدث خطأ في تحويل</string>
     <string name="activity_folder_access">حُفظ هنا لأن تحويل لم يعد مسموحًا له باستخدام المجلد الذي اخترته.</string>
     <string name="activity_folder_missing">حُفظ هنا لأن المجلد الذي اخترته غير موجود.</string>

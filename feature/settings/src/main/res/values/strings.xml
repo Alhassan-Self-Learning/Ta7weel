@@ -12,9 +12,22 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_wallpaper">Wallpaper colors</string>
     <string name="settings_wallpaper_body">Buttons follow your wallpaper. Copper and green still mark formats.</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_wifi_only">Wi-Fi only</string>
+    <string name="settings_wifi_only_body">Without Wi-Fi, downloads wait. You can still allow mobile data for a single one.</string>
+    <string name="settings_parallel">Downloads at once</string>
+    <string name="settings_links">Keep links</string>
+    <string name="settings_links_body">How long Activity remembers the address of a finished download. Your files always stay.</string>
+    <string name="settings_links_off">Not at all</string>
+    <string name="settings_links_forever">Always</string>
+    <!-- %1$s is the number, already formatted. -->
+    <plurals name="settings_links_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
     <string name="settings_about">About</string>
     <string name="settings_version">Ta7weel %1$s</string>
-    <string name="settings_preview">Early version. It converts photos, videos and sound, and the Library still shows examples.</string>
+    <string name="settings_preview">Early version. It converts photos, videos and sound, downloads files, and the Library still shows examples.</string>
     <string name="settings_gallery">Open component gallery</string>
     <string name="settings_background">Background work</string>
     <string name="settings_background_help">Keep tasks running</string>

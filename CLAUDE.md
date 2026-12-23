@@ -43,8 +43,12 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `feature/convert/.../PresetStore.kt`: built-in presets, own ones, and the last choice for each kind of file.
 - `testing/samples/`: `make_samples.py` makes every sample picture (Pillow, pillow-heif), `make_media_samples.py` every video and sound (ffmpeg). The build needs none of them.
 - `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
+- `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.
+- `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.
+- `app/src/debug/.../TestServer.kt`: the one server name that may have a private address. Debug builds only.
+- `.github/scripts/download_drills.py`: crash, changed file, network and restart, with a real download and checksums.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
-- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule` and `assertAccessible`. Every new screen state gets a screenshot test with them.
+- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage
 

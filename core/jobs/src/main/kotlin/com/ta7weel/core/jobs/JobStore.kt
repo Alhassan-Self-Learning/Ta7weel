@@ -7,6 +7,9 @@ import com.ta7weel.core.database.JobProgressEntity
 import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobKind
+import com.ta7weel.core.model.JobState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.Flow
 
 /** Every change of a job's state goes through [move], and so through [transition]. */
@@ -57,7 +60,11 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
             )
             // Zero means that something else changed the job in between. Its new state decides again.
             if (changed == 1) {
-                if (to.hasEnded) jobs.deleteProgress(id)
+                if (to.hasEnded) {
+                    jobs.deleteProgress(id)
+                    jobs.deleteTransfer(id)
+                }
+                if (event == JobEvent.Retry) jobs.setRestarted(id, false)
                 return jobs.find(id)
             }
         }
@@ -74,6 +81,31 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
     }
 
     suspend fun allowAnyNetwork(id: String) = jobs.allowAnyNetwork(id)
+
+    fun notesOf(id: String) = TaskNotes(
+        found = { name, size, format -> jobs.describe(id, name, size, format) },
+        startedAgain = { jobs.setRestarted(id, true) }
+    )
+
+    /**
+     * Removes what the user does not want in the history. A link that did not lead to a file stays for a day, so
+     * that it can be tried again.
+     */
+    suspend fun forget(keepLinksFor: Duration?) {
+        jobs.findEndedPrivate(failedBefore = now() - FAILED_STAYS.inWholeMilliseconds).forEach { job ->
+            // The others of its batch are still counted for the notice at the end.
+            val isLast = job.batchId?.let { inBatch(it) }.orEmpty().all(::isAtRest)
+            if (isLast) jobs.erase(job)
+        }
+        if (keepLinksFor == null) return
+        jobs.forgetLinks(
+            doneBefore = now() - keepLinksFor.inWholeMilliseconds,
+            otherBefore = now() - maxOf(keepLinksFor, FAILED_STAYS).inWholeMilliseconds
+        )
+    }
+
+    /** It has ended, or it needs the user. */
+    fun isAtRest(job: JobEntity) = job.state.hasEnded || (job.state == JobState.Paused && job.errorCode != null)
 
     suspend fun saveProgress(jobId: String, progress: WorkProgress, speed: Long?, at: Long) = jobs.saveProgress(
         JobProgressEntity(jobId, progress.bytesDone, progress.bytesTotal, progress.percent, speed, at)
@@ -98,5 +130,6 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
 
     companion object {
         const val MAX_INTERRUPTIONS = 3
+        private val FAILED_STAYS = 1.days
     }
 }

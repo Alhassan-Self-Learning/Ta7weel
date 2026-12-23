@@ -22,6 +22,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.settings.LanguageSettings
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.DownloadOptions
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -56,10 +57,11 @@ data class TestJobs(
 }
 
 /**
- * Starts jobs that only count, to try the job system without waiting for anything real, and one real conversion.
+ * Starts jobs that only count, one real conversion, and downloads from a server of the tests.
  *
- * The failure drills in .github/scripts/job_drills.py start it with the values already filled in. Only adb and the
- * app itself can open it, because the manifest asks callers for a permission that other apps never get.
+ * The failure drills (job_drills.py and download_drills.py in .github/scripts) start it with the values already
+ * filled in. Only adb and the app itself can open it, because the manifest asks callers for a permission that other
+ * apps never get.
  */
 class TestJobsActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LanguageSettings.wrap(newBase))
@@ -80,6 +82,7 @@ class TestJobsActivity : ComponentActivity() {
             )
         }
         if (savedInstanceState == null) intent.getStringExtra(VIDEO)?.let(::convert)
+        if (savedInstanceState == null) intent.getStringExtra(LINK)?.let(::download)
         setContent { Ta7weelTheme { TestJobsScreen(onBack = ::finish, onStart = ::start) } }
     }
 
@@ -98,6 +101,21 @@ class TestJobsActivity : ComponentActivity() {
             )
         )
     )
+
+    /** A real download, from a server that has only a private address. See [TestServer]. */
+    private fun download(link: String) {
+        TestServer.set(this, intent.getStringExtra(SERVER))
+        submit(
+            listOf(
+                NewJob(
+                    kind = JobKind.Download,
+                    inputName = link.substringAfterLast('/'),
+                    sourceLink = link,
+                    options = DownloadOptions(allowHttp = true).toJson()
+                )
+            )
+        )
+    }
 
     private fun submit(jobs: List<NewJob>) {
         lifecycleScope.launch {
@@ -121,5 +139,7 @@ class TestJobsActivity : ComponentActivity() {
         const val INPUT = "input"
         const val NAME = "name"
         const val VIDEO = "video"
+        const val LINK = "link"
+        const val SERVER = "server"
     }
 }

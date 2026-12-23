@@ -5,4 +5,6 @@ plugins {
 
 dependencies {
     api(project(":core:model"))
+    // Its guard asks the list of platforms before anything is contacted.
+    api(project(":core:network"))
 }
