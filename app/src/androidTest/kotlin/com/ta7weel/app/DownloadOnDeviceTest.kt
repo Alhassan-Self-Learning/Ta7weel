@@ -3,6 +3,7 @@ package com.ta7weel.app
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -169,10 +170,10 @@ class DownloadOnDeviceTest {
         val failed = download("/ts/index.m3u8").job
         assertEquals(JobState.Failed to ErrorCode.ProtectedStream, failed.state to failed.errorCode)
         assertEquals(setOf("/ts/index.m3u8"), asked.toSet())
-        assertEquals(emptyList<File>(), stagedFor(failed.id))
+        // The job system clears its folder right after it has written down the reason.
+        val folder = File(application.filesDir, "staging/${failed.id}")
+        runBlocking { withTimeout(10.seconds) { while (folder.exists()) delay(50) } }
     }
-
-    private fun stagedFor(id: String) = File(application.filesDir, "staging/$id").listFiles().orEmpty().toList()
 
     @Test
     fun redirectsToRefusedPlacesEndThere() {
@@ -191,5 +192,8 @@ class DownloadOnDeviceTest {
         // The notice at the end comes before the entry goes.
         delay(1.seconds)
         assertEquals(before, jobs.jobs.first().map { it.job.id }.toSet())
+        val videos = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val name = "${MediaStore.Video.Media.DISPLAY_NAME} = ?"
+        assertEquals("The file was saved", 1, application.contentResolver.delete(videos, name, arrayOf("film.mp4")))
     }
 }
