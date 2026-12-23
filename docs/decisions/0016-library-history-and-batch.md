@@ -6,6 +6,8 @@ Number 0013 belongs to Stage 6, 0014 to Stage 8 and 0015 to Stage 10, which were
 
 **No Coil.** The blueprint lists it for thumbnails. Android makes and stores the small pictures of photos and videos itself, so a class of 70 lines that asks for them and cancels what has left the screen does the same. Coil would add a library to every build for that.
 
+**The newest 60 files show first.** Reading 5,000 entries takes a moment on a slow phone, and nearly all of that time is Android handing over each value. So the newest come first and the others follow behind them. This happens once, when the library opens. The check for missing files reads only the addresses.
+
 **Missing means certainly missing.** The check runs each time the library comes to view. A file in Android's trash counts as missing, and stops being so when it is restored. When the storage or the folder does not answer, such as a memory card that was taken out, nothing is marked and nothing is taken for deleted.
 
 **What Android will not let Ta7weel delete** is named, and only its entry can be removed. That happens for files in Download after a reinstall, because Android has no question for those.

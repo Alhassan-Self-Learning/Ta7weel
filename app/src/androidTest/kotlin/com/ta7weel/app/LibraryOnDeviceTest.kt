@@ -16,6 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.platform.graphics.HardwareRendererCompat
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.files.FinishedFile
@@ -97,16 +98,17 @@ class LibraryOnDeviceTest {
 
     @Test
     fun aFileDeletedInAnotherAppIsMarkedAndCanBeRemoved() {
-        val file = publish("holiday.png")
+        // A test run that was stopped can have left a file, so the name is a new one.
+        val file = publish("holiday-${System.currentTimeMillis()}.png")
         runBlocking { database.outputs().insert(entry("a", file, savedAt = System.currentTimeMillis())) }
         openLibrary { app ->
-            OnScreen.waitFor("holiday.jpg")
+            OnScreen.waitFor(file.name)
             // Someone opens a file manager and comes back.
             app.moveToState(Lifecycle.State.CREATED)
-            shell("rm /storage/emulated/0/Pictures/Ta7weel/holiday.jpg")
+            shell("rm /storage/emulated/0/Pictures/Ta7weel/${file.name}")
             app.moveToState(Lifecycle.State.RESUMED)
             OnScreen.waitFor("Moved or deleted")
-            OnScreen.click("holiday.jpg")
+            OnScreen.click(file.name)
             OnScreen.waitFor("Remove from list")
             OnScreen.click("Remove from list")
             OnScreen.waitFor("No files yet")
@@ -116,11 +118,12 @@ class LibraryOnDeviceTest {
 
     @Test
     fun deletingAsksOnceAndRemovesTheFileFromThePhone() {
-        val file = publish("holiday.png")
+        // A test run that was stopped can have left a file, so the name is a new one.
+        val file = publish("holiday-${System.currentTimeMillis()}.png")
         runBlocking { database.outputs().insert(entry("a", file, savedAt = System.currentTimeMillis())) }
         openLibrary {
-            OnScreen.waitFor("holiday.jpg")
-            OnScreen.click("holiday.jpg")
+            OnScreen.waitFor(file.name)
+            OnScreen.click(file.name)
             OnScreen.waitFor("Delete")
             OnScreen.click("Delete")
             OnScreen.waitFor("Delete 1 file?")
@@ -157,30 +160,33 @@ class LibraryOnDeviceTest {
             OnScreen.waitFor("Library")
             val started = System.nanoTime()
             OnScreen.click("Library")
-            OnScreen.waitFor("photo 0000.jpg")
+            OnScreen.waitFor("photo 0000.jpg", seconds = 120)
             val opened = (System.nanoTime() - started) / 1_000_000
             app.onActivity { it.window.addOnFrameMetricsAvailableListener(listener, Handler(thread.looper)) }
             val screen = application.resources.displayMetrics
             val x = screen.widthPixels / 2
             repeat(SWIPES) {
-                shell("input swipe $x ${screen.heightPixels * 3 / 4} $x ${screen.heightPixels / 4} 120")
+                shell("input swipe $x ${screen.heightPixels * 3 / 4} $x ${screen.heightPixels / 4} 300")
                 Thread.sleep(400)
             }
             app.onActivity { it.window.removeOnFrameMetricsAvailableListener(listener) }
             thread.quitSafely()
             val texts = OnScreen.onMain { OnScreen.visibleTexts() }
+            assertTrue("It did not scroll. On screen: $texts", texts.none { it == "photo 0000.jpg" })
+            Log.i("Ta7weelTiming", "Library with $FILES files, Android ${Build.VERSION.SDK_INT}: opened in $opened ms")
+            assertTrue("Opening took $opened ms", opened < 5_000)
+            // Google's images for automated tests lay everything out and draw nothing.
+            if (!HardwareRendererCompat.isDrawingEnabled()) return@use
             assertTrue("Only ${frames.size} frames for $SWIPES swipes", frames.size > 100)
             val own = frames.map { it[0] / 1_000 }.sorted()
             val total = frames.map { it[1] / 1_000 }.sorted()
             val slow = own.count { it > FRAME_MICROS }
             Log.i(
                 "Ta7weelTiming",
-                "Library with $FILES files, Android ${Build.VERSION.SDK_INT}: opened in $opened ms, ${own.size} " +
-                    "frames, own work median ${own[own.size / 2]} us, 99% ${own[own.size * 99 / 100]} us, over " +
-                    "16.7 ms: $slow. Whole frames median ${total[total.size / 2]} us, 99% ${total[total.size * 99 / 100]} us"
+                "Library with $FILES files, Android ${Build.VERSION.SDK_INT}: ${own.size} frames, own work median " +
+                    "${own[own.size / 2]} us, 99% ${own[own.size * 99 / 100]} us, over 16.7 ms: $slow. " +
+                    "Whole frames median ${total[total.size / 2]} us, 99% ${total[total.size * 99 / 100]} us"
             )
-            assertTrue("It did not scroll. On screen: $texts", texts.none { it == "photo 0000.jpg" })
-            assertTrue("Opening took $opened ms", opened < 5_000)
             assertTrue("Half of the frames need ${own[own.size / 2]} us", own[own.size / 2] < FRAME_MICROS)
         }
     }

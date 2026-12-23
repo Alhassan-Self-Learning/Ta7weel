@@ -96,7 +96,7 @@ internal class SettingsViewModel @Inject constructor(
 
     /** The library still has to open the files that are in the folder already. */
     private suspend fun release(folder: Uri) {
-        val files = outputs.observeAll().first()
+        val files = outputs.findPlaces()
         val isUsed = withContext(Dispatchers.Default) { files.any { SavedFiles.folderOf(it.uri.toUri()) == folder } }
         if (!isUsed) publisher.releaseAccess(folder)
     }

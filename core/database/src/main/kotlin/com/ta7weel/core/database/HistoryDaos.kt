@@ -234,6 +234,9 @@ interface JobDao {
 /** How much the library holds. */
 data class LibraryTotals(val files: Int, val bytes: Long)
 
+/** Only what it takes to look for a file. Reading all of a large library takes long. */
+data class SavedPlace(val id: String, val uri: String, val missing: Boolean)
+
 @Dao
 interface OutputDao {
     @Insert
@@ -245,6 +248,10 @@ interface OutputDao {
     @Query("SELECT * FROM output ORDER BY created_at DESC, id")
     fun observeAll(): Flow<List<OutputEntity>>
 
+    /** The start of [observeAll], for a large library. */
+    @Query("SELECT * FROM output ORDER BY created_at DESC, id LIMIT :count")
+    suspend fun findNewest(count: Int): List<OutputEntity>
+
     @Query("SELECT * FROM output WHERE job_id = :jobId ORDER BY created_at, id")
     suspend fun findFor(jobId: String): List<OutputEntity>
 
@@ -254,6 +261,9 @@ interface OutputDao {
 
     @Query("SELECT COUNT(*) AS files, TOTAL(size) AS bytes FROM output WHERE missing = 0")
     fun observeTotals(): Flow<LibraryTotals>
+
+    @Query("SELECT id, uri, missing FROM output")
+    suspend fun findPlaces(): List<SavedPlace>
 
     /** Null when it is not in the library any more. */
     @Query("SELECT * FROM output WHERE id = :id")

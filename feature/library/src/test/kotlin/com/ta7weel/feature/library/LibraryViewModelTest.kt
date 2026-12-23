@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.database.JobEntity
+import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.files.Publisher
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
@@ -16,6 +17,9 @@ import com.ta7weel.engine.api.ConversionPlanner
 import com.ta7weel.testing.MediaStorage
 import com.ta7weel.testing.SampleFiles
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineScope
@@ -123,6 +127,24 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun aFileDeletedWhileTheFirstLookIsRunningIsFoundByTheNext() {
+        val gone = add(1, "gone.png")
+        val looked = CountDownLatch(1)
+        val goOn = CountDownLatch(1)
+        media.afterQuery = {
+            looked.countDown()
+            goOn.await(10, TimeUnit.SECONDS)
+        }
+        model.check()
+        assertTrue(looked.await(10, TimeUnit.SECONDS))
+        media.afterQuery = {}
+        media.entries.remove(1)
+        model.check()
+        goOn.countDown()
+        shown { state -> state.files.any { it.missing && it.id == gone.id } }
+    }
+
+    @Test
     fun deletingRemovesTheFileAndItsEntry() {
         val file = add(1, "a.png")
         add(2, "b.png")
@@ -198,13 +220,17 @@ class LibraryViewModelTest {
     /** The whole way from the database to what is drawn. The limit is generous, because build machines are slow. */
     @Test
     fun fiveThousandFilesAreReadyInAMoment() {
-        runBlocking {
-            repeat(5_000) {
-                outputs.insert(SampleFiles.file("$it", "photo $it.png", FileFormat.Heic, 1L + it, it * 9_000_000L))
-            }
+        val files = List(5_000) {
+            SampleFiles.file("$it", "photo $it.png", FileFormat.Heic, 1L + it, it * 9_000_000L)
         }
-        watching.launch { model.state.collect {} }
-        shown { it.files.size == 5_000 }
+        runBlocking { outputs.insertAll(files) }
+        val seen = CopyOnWriteArrayList<List<OutputEntity>>()
+        // Unconfined, so that no state is skipped.
+        watching.launch(Dispatchers.Unconfined) {
+            model.state.collect { if (it is LibraryUiState.Ready) seen += it.files }
+        }
+        assertEquals(files.asReversed(), shown { it.files.size == 5_000 }.files)
+        assertEquals("The newest are there before the others", files.asReversed().take(60), seen.first())
         val search = measureTime {
             model.show(LibraryView(search = "photo 4999"))
             shown { it.files.size == 1 }

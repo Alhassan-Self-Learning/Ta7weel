@@ -21,6 +21,10 @@ class MediaStorage : ContentProvider() {
     /** False while the storage is not there, such as just after the phone has started. */
     var isReady = true
 
+    /** Runs when the answer to a question is ready, and before it is given. */
+    @Volatile
+    var afterQuery: () -> Unit = {}
+
     private fun id(uri: Uri) = uri.lastPathSegment?.toLongOrNull()
 
     private fun mine(uri: Uri): Entry? {
@@ -53,7 +57,7 @@ class MediaStorage : ContentProvider() {
                         }
                     )
                 }
-        }
+        }.also { afterQuery() }
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {

@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -117,7 +117,17 @@ internal class LibraryViewModel @Inject constructor(
     private val found: Flow<List<OutputEntity>> = view
         .map { SearchText.normalize(it.search.orEmpty()) }
         .distinctUntilChanged()
-        .flatMapLatest { if (it.isEmpty()) outputs.observeAll() else outputs.observeMatching(it) }
+        .flatMapLatest { if (it.isEmpty()) all() else outputs.observeMatching(it) }
+
+    /** Thousands of files take a moment to read. The newest are on the screen at once, and the others follow. */
+    private fun all(): Flow<List<OutputEntity>> = flow {
+        val fromTheTop = view.value.filter == LibraryFilter.All && view.value.sort == LibrarySort.Newest
+        // Only the first time. Later it would cut off a list that the user has scrolled down.
+        if (state.value == LibraryUiState.Loading && fromTheTop) {
+            outputs.findNewest(FIRST_FILES).takeIf { it.size == FIRST_FILES }?.let { emit(it) }
+        }
+        emitAll(outputs.observeAll())
+    }
 
     /** Thousands of files are sorted here and not on the main thread. */
     private val items: Flow<Pair<LibraryView, List<LibraryItem>>> = combine(found, view) { files, view ->
@@ -164,9 +174,10 @@ internal class LibraryViewModel @Inject constructor(
 
     /** Finds files that were deleted, moved or put back outside Ta7weel. Call each time the library comes to view. */
     fun check() {
-        if (checking?.isActive == true) return
+        // One that is still running can have passed a file that was deleted since.
+        checking?.cancel()
         checking = viewModelScope.launch(Dispatchers.Default) {
-            val files = outputs.observeAll().first()
+            val files = outputs.findPlaces()
             val missing = publisher.saved.findMissing(files.map { it.uri.toUri() })
             val changes = files.mapNotNull { file ->
                 missing[file.uri.toUri()]?.takeIf { it != file.missing }?.let { file.id to it }
@@ -311,6 +322,7 @@ internal class LibraryViewModel @Inject constructor(
         const val FILTER = "filter"
         const val SORT = "sort"
         const val SEARCH = "search"
+        const val FIRST_FILES = 60
         const val STAY_MILLIS = 5_000L
         const val TAG = "Ta7weelLibrary"
     }
