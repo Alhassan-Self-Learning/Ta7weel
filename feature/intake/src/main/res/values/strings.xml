@@ -21,6 +21,8 @@
     <string name="intake_download_from">From %1$s</string>
     <string name="intake_download_rights">Only download files that are yours or that you have permission to save.</string>
     <string name="intake_download_http">This link is not encrypted. Others on the same network could see or change the file on its way.</string>
+    <string name="intake_download_convert">Then convert to</string>
+    <string name="intake_download_keep">Keep as it is</string>
     <string name="intake_download_private">Private download</string>
     <string name="intake_download_private_body">The file is saved, but Activity and Library do not remember it.</string>
     <string name="intake_download_start">Download</string>

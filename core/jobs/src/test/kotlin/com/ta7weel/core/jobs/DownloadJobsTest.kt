@@ -120,6 +120,8 @@ class DownloadJobsTest {
     fun aConnectionThatIsGoneCostsNoTry() {
         work.script = {
             phone.conditions.value = Conditions(NetworkState.None, tooHot = false)
+            // The news travels on another thread.
+            phone.jobs.conditions.first { it.network == NetworkState.None }
             throw RetryLater(ErrorCode.ServerProblem, "Broken", after = 1.hours)
         }
         val (id) = phone.submit(download())

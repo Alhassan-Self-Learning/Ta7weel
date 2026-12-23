@@ -1,25 +1,42 @@
 package com.ta7weel.feature.activity
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ta7weel.core.designsystem.R as DesignR
+import com.ta7weel.core.designsystem.component.DialogButton
 import com.ta7weel.core.designsystem.component.EmptyState
 import com.ta7weel.core.designsystem.component.ErrorState
 import com.ta7weel.core.designsystem.component.JobRow
 import com.ta7weel.core.designsystem.component.LoadingState
+import com.ta7weel.core.designsystem.component.MoreMenu
 import com.ta7weel.core.designsystem.component.Notice
+import com.ta7weel.core.designsystem.component.OptionChip
+import com.ta7weel.core.designsystem.component.RoundButton
 import com.ta7weel.core.designsystem.component.RowAction
 import com.ta7weel.core.designsystem.component.ScreenLayout
+import com.ta7weel.core.designsystem.component.SearchField
 import com.ta7weel.core.designsystem.component.SectionTitle
+import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Spacing
 
 /** Everything that is running, waiting or finished. */
@@ -35,9 +52,23 @@ fun ActivityScreen(
     modifier: Modifier = Modifier,
     selectedJob: String? = null,
     onShareBatch: (String) -> Unit = {},
+    history: HistoryActions = HistoryActions(),
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    ScreenLayout(stringResource(R.string.activity_title), modifier, actions = actions) {
+    val ready = state as? ActivityUiState.Ready
+    // Nothing to look through yet.
+    val isNew = ready != null && ready.live.isEmpty() && ready.finished.isEmpty() &&
+        !ready.view.isNarrowed && ready.view.search == null
+    BackHandler(enabled = ready?.view?.search != null) { ready?.view?.let { history.onView(it.copy(search = null)) } }
+    ScreenLayout(
+        stringResource(R.string.activity_title),
+        modifier,
+        actions = {
+            if (ready != null && !isNew) ListActions(ready, history)
+            actions()
+        }
+    ) {
+        if (ready != null && !isNew) Narrowing(ready.view, history.onView)
         when {
             state is ActivityUiState.Loading -> LoadingState(Modifier.padding(Spacing.s))
 
@@ -48,15 +79,27 @@ fun ActivityScreen(
                 onAction = onRetry
             )
 
-            state is ActivityUiState.Ready && state.live.isEmpty() && state.finished.isEmpty() -> EmptyState(
+            isNew -> EmptyState(
                 title = stringResource(R.string.activity_empty_title),
                 body = stringResource(R.string.activity_empty_body),
                 actionLabel = stringResource(R.string.activity_choose),
                 onAction = onChooseFiles
             )
 
+            state is ActivityUiState.Ready && state.live.isEmpty() && state.finished.isEmpty() -> EmptyState(
+                stringResource(R.string.activity_none_title),
+                stringResource(
+                    if (state.view.search.isNullOrBlank()) R.string.activity_none_body else R.string.activity_not_found
+                )
+            )
+
             state is ActivityUiState.Ready -> LazyColumn(
-                contentPadding = PaddingValues(start = Spacing.s, end = Spacing.s, bottom = Spacing.xl),
+                contentPadding = PaddingValues(
+                    start = Spacing.s,
+                    end = Spacing.s,
+                    top = Spacing.s,
+                    bottom = Spacing.xl
+                ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 items(notices, key = { it.name }) {
@@ -79,6 +122,81 @@ fun ActivityScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ListActions(state: ActivityUiState.Ready, history: HistoryActions) {
+    if (state.view.search == null) {
+        RoundButton(
+            DesignR.drawable.ic_search,
+            stringResource(R.string.activity_search),
+            { history.onView(state.view.copy(search = "")) }
+        )
+    }
+    MoreMenu(stringResource(R.string.activity_more)) {
+        Item(stringResource(R.string.activity_retry_all), history.onRetryAll, enabled = state.canRetryAll)
+        Item(stringResource(R.string.activity_clear), history.onClear, enabled = state.canClear)
+    }
+}
+
+@Composable
+private fun Narrowing(view: HistoryView, onView: (HistoryView) -> Unit) {
+    view.search?.let { text ->
+        SearchField(
+            text = text,
+            label = stringResource(R.string.activity_search_label),
+            closeLabel = stringResource(R.string.activity_search_close),
+            onChange = { onView(view.copy(search = it)) },
+            modifier = Modifier.padding(horizontal = Spacing.screen).padding(bottom = Spacing.s)
+        )
+    }
+    LazyRow(
+        modifier = Modifier.selectableGroup(),
+        contentPadding = PaddingValues(horizontal = Spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+    ) {
+        items(HistoryFilter.entries) {
+            OptionChip(stringResource(it.label), it == view.filter, { onView(view.copy(filter = it)) })
+        }
+    }
+}
+
+private val HistoryFilter.label: Int
+    get() = when (this) {
+        HistoryFilter.All -> R.string.activity_filter_all
+        HistoryFilter.Conversions -> R.string.activity_filter_conversions
+        HistoryFilter.Downloads -> R.string.activity_filter_downloads
+        HistoryFilter.Failed -> R.string.activity_filter_failed
+    }
+
+/** Nobody may think that this deletes files, so the question says that they stay. */
+@Composable
+internal fun ClearHistoryDialog(onClear: (ClearAge) -> Unit, onCancel: () -> Unit) {
+    var chosen by rememberSaveable { mutableStateOf(ClearAge.Everything) }
+    val format = rememberValueFormatter()
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.activity_clear_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                Text(stringResource(R.string.activity_clear_body))
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    ClearAge.entries.forEach { age ->
+                        val label = if (age == ClearAge.Everything) {
+                            stringResource(R.string.activity_clear_everything)
+                        } else {
+                            pluralStringResource(R.plurals.activity_clear_older, age.days, format.count(age.days))
+                        }
+                        OptionChip(label, age == chosen, { chosen = age })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            DialogButton(stringResource(R.string.activity_clear), { onClear(chosen) })
+        },
+        dismissButton = { DialogButton(stringResource(R.string.activity_keep), onCancel) }
+    )
 }
 
 @Composable

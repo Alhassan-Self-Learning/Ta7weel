@@ -9,7 +9,6 @@
     <string name="pane_job_body">Choose a task to see its details here.</string>
     <string name="pane_file_title">No file chosen</string>
     <string name="pane_file_body">Choose a file to see its details here.</string>
-    <string name="app_preview_only">This is an example. The button works in a later version.</string>
     <string name="app_no_picker">This phone has no app for choosing files.</string>
     <!-- %1$s is what was shared, such as "3 photos". -->
     <string name="share_started">Started: %1$s. Open Ta7weel to follow it.</string>

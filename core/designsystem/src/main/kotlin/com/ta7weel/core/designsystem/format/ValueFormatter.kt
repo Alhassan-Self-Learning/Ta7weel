@@ -55,6 +55,15 @@ class ValueFormatter(locale: Locale) {
         }
     }
 
+    /** Such as November 2026. [time] is in milliseconds since 1970. */
+    fun month(time: Long): String = date("yMMMM", time)
+
+    /** Such as 23 December 2026. */
+    fun day(time: Long): String = date("yMMMMd", time)
+
+    private fun date(parts: String, time: Long): String =
+        DateFormat.getInstanceForSkeleton(parts, locale).format(Date(time))
+
     /** A day such as 23 Dec 2026. */
     fun date(day: LocalDate): String = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
         .apply { timeZone = TimeZone.GMT_ZONE }

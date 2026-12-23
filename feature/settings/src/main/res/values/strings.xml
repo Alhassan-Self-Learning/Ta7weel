@@ -12,6 +12,32 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_wallpaper">Wallpaper colors</string>
     <string name="settings_wallpaper_body">Buttons follow your wallpaper. Copper and green still mark formats.</string>
+    <string name="settings_saving">Saving</string>
+    <string name="settings_folder">Save finished files to</string>
+    <string name="settings_folder_shared">Pictures, Movies, Music and Download, each in a Ta7weel folder</string>
+    <!-- Shown when the storage does not tell the name of the folder. -->
+    <string name="settings_folder_chosen">A folder of your choice</string>
+    <string name="settings_folder_choose">Choose a folder</string>
+    <string name="settings_folder_back">Use the usual folders</string>
+    <string name="settings_folder_access">Ta7weel may no longer use this folder. Until you choose it again, files go to the usual folders.</string>
+    <string name="settings_folder_missing">This folder cannot be found. Until it is back, files go to the usual folders.</string>
+    <string name="settings_folder_read_only">Nothing can be saved to this folder. Files go to the usual folders.</string>
+    <string name="settings_folder_refused">That folder cannot be used. Choose another one.</string>
+    <string name="settings_folder_refused_read_only">Nothing can be saved to that folder. Choose another one.</string>
+    <string name="settings_folder_no_picker">This phone has no app for choosing a folder</string>
+    <string name="settings_location">Keep the location in photos</string>
+    <string name="settings_location_body">Off removes the place from converted copies. You can still change it for each conversion.</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_files">In the Library</string>
+    <string name="settings_storage_unfinished">Unfinished work</string>
+    <!-- %1$s is a number of files, %2$s their size. -->
+    <string name="settings_storage_value">%1$s, %2$s</string>
+    <string name="settings_storage_body">Unfinished work is removed when its task ends.</string>
+    <!-- %1$s is the number, already formatted. -->
+    <plurals name="settings_files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
     <string name="settings_downloads">Downloads</string>
     <string name="settings_wifi_only">Wi-Fi only</string>
     <string name="settings_wifi_only_body">Without Wi-Fi, downloads wait. You can still allow mobile data for a single one.</string>
@@ -27,7 +53,7 @@
     </plurals>
     <string name="settings_about">About</string>
     <string name="settings_version">Ta7weel %1$s</string>
-    <string name="settings_preview">Early version. It converts photos and downloads files, and the Library still shows examples.</string>
+    <string name="settings_preview">Early version. It converts photos and downloads files.</string>
     <string name="settings_gallery">Open component gallery</string>
     <string name="settings_background">Background work</string>
     <string name="settings_background_help">Keep tasks running</string>

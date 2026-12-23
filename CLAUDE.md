@@ -51,8 +51,12 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.
 - `app/src/debug/.../TestServer.kt`: the one server name that may have a private address. Debug builds only.
 - `.github/scripts/download_drills.py`: crash, changed file, network and restart, with a real download and checksums.
+- `feature/library/`: `LibraryViewModel` holds the list, the ticked files and the open question. `LibraryQuestions` shows the dialogs, once for the whole app.
+- `core/files/.../SavedFiles.kt`: finds, deletes, renames and moves files that are saved already. It never asks the user, it returns what to ask.
+- `core/files/src/sharedTest/`: stand-ins for Android's media storage and a storage app, for the tests of several modules.
+- Linked jobs ("download then convert"): `NewJob.then` makes them, `JobSnapshot.current` is the half that counts now. See `docs/decisions/0016-library-history-and-batch.md`.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
-- `:testing`: `SampleJobs` fills the history for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
+- `:testing`: `SampleJobs` fills the history and `SampleFiles` the library for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 
 ## Finishing a stage
 

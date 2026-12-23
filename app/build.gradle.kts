@@ -8,9 +8,12 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = 10
+        versionName = "0.10.0"
     }
+
+    // Stands for the media storage of Android.
+    sourceSets.getByName("test").kotlin.directories += "../core/files/src/sharedTest/kotlin"
 
     androidResources {
         localeFilters += listOf("en", "ar")

@@ -1,10 +1,14 @@
 package com.ta7weel.core.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,9 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ta7weel.core.designsystem.R
 import com.ta7weel.core.designsystem.theme.Spacing
@@ -46,18 +55,42 @@ fun FileTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
-    missing: String? = null
+    missing: String? = null,
+    picture: ImageBitmap? = null,
+    /** While files are being ticked, whether this one is. Null at any other time. */
+    ticked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null
 ) {
+    val marked = ticked ?: selected
     Surface(
-        onClick = onClick,
-        modifier = modifier.semantics { this.selected = selected },
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        color = if (marked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
-        Column(Modifier.padding(Spacing.s)) {
-            FilePreview(kind, Modifier.fillMaxWidth().aspectRatio(1.35f)) {
+        Column(
+            Modifier
+                .combinedClickable(
+                    role = if (ticked == null) null else Role.Checkbox,
+                    onLongClickLabel = onLongClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick
+                )
+                .semantics {
+                    if (ticked ==
+                        null
+                    ) {
+                        this.selected = selected
+                    } else {
+                        toggleableState = ToggleableState(ticked)
+                    }
+                }
+                .padding(Spacing.s)
+        ) {
+            FilePreview(kind, Modifier.fillMaxWidth().aspectRatio(1.35f), picture) {
                 FormatTag(format, Modifier.align(Alignment.BottomStart).padding(Spacing.s))
+                if (ticked != null) Tick(ticked, Modifier.align(Alignment.TopEnd).padding(Spacing.s))
             }
             FileNameText(
                 name,
@@ -78,9 +111,14 @@ fun FileTile(
     }
 }
 
-/** The place of a thumbnail. Later stages draw the real picture in it. */
+/** A thumbnail. Without a [picture] it shows what kind of file it is. */
 @Composable
-fun FilePreview(kind: FileKind, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+fun FilePreview(
+    kind: FileKind,
+    modifier: Modifier = Modifier,
+    picture: ImageBitmap? = null,
+    content: @Composable BoxScope.() -> Unit = {}
+) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
@@ -88,9 +126,31 @@ fun FilePreview(kind: FileKind, modifier: Modifier = Modifier, content: @Composa
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         Box {
-            Icon(painterResource(kind.icon), contentDescription = null, Modifier.align(Alignment.Center).size(40.dp))
+            if (picture == null) {
+                Icon(
+                    painterResource(kind.icon),
+                    contentDescription = null,
+                    Modifier.align(Alignment.Center).size(40.dp)
+                )
+            } else {
+                // The name below says what it is.
+                Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
             content()
         }
+    }
+}
+
+@Composable
+private fun Tick(ticked: Boolean, modifier: Modifier) {
+    Surface(
+        modifier = modifier.size(28.dp),
+        shape = CircleShape,
+        color = if (ticked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceBright,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        border = if (ticked) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        if (ticked) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.padding(5.dp))
     }
 }
 

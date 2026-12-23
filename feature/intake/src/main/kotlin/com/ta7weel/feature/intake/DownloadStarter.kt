@@ -30,12 +30,12 @@ internal class DownloadStarter(context: Context, private val submit: suspend (St
     private var isBusy = false
 
     /** Starting is the user's answer to every note on the screen. A second tap does nothing. */
-    fun start(scope: CoroutineScope, title: String, downloads: List<NewJob>) {
+    fun start(scope: CoroutineScope, title: String, downloads: suspend () -> List<NewJob>) {
         if (isBusy) return
         isBusy = true
         preferences.edit { putBoolean(RIGHTS_SEEN, true) }
         scope.launch {
-            submit(title, downloads)
+            submit(title, downloads())
             current.value = title
         }
     }

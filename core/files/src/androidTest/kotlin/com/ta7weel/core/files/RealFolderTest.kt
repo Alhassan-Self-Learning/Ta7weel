@@ -119,6 +119,38 @@ class RealFolderTest {
     }
 
     @Test
+    fun aSavedFileMovesThereAndIsRenamedFoundAndDeleted() {
+        val folder = pick()
+        assertEquals(path.substringAfterLast('/'), runBlocking { publisher.nameOf(folder) })
+        val shared = runBlocking {
+            publisher.publish(FinishedFile(finishedFile(content), "رحلة.mkv", FileFormat.Mp4))
+        }
+        var written: PublishedFile? = null
+        val moved = runBlocking {
+            publisher.saved.move(shared.uri, shared.name, "video/mp4", folder) { copy ->
+                // Both are there at this point. Losing the app now loses no file.
+                assertEquals(setOf("رحلة.mp4"), visibleFiles("Movies/Ta7weel/").keys)
+                written = copy
+            }
+        } as ChangeResult.Done
+        assertEquals(written?.uri to false, moved.uri to moved.originalStays)
+        assertEquals(emptyMap<String, Uri>(), visibleFiles("Movies/Ta7weel/"))
+        assertEquals(listOf("رحلة.mp4"), filesOnDisk(path))
+        assertEquals(folder, SavedFiles.folderOf(moved.uri))
+
+        // The first name is still taken here.
+        assertEquals("رحلة (1).mp4", publish(folder).name)
+        val renamed = runBlocking { publisher.saved.rename(moved.uri, "نزوى.mp4") } as ChangeResult.Done
+        assertEquals(setOf("نزوى.mp4", "رحلة (1).mp4"), filesOnDisk(path).toSet())
+        assertEquals(mapOf(renamed.uri to false), runBlocking { publisher.saved.findMissing(listOf(renamed.uri)) })
+
+        val deleted = runBlocking { publisher.saved.delete(listOf(renamed.uri)) }
+        assertEquals(listOf(renamed.uri), deleted.deleted)
+        assertEquals(listOf("رحلة (1).mp4"), filesOnDisk(path))
+        assertEquals(mapOf(renamed.uri to true), runBlocking { publisher.saved.findMissing(listOf(renamed.uri)) })
+    }
+
+    @Test
     fun beingKilledLeavesOnlyAHiddenFile() {
         val folder = pick()
         DyingPublisherService.publishAndDie(finishedFile(content), "رحلة.mkv", content.size / 2L, folder)

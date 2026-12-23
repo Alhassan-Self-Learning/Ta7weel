@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.edit
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ta7weel.core.jobs.JobSnapshot
@@ -15,10 +16,12 @@ import com.ta7weel.core.model.JobState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -39,6 +42,7 @@ internal sealed interface JobList {
 @HiltViewModel
 internal class ActivityViewModel @Inject constructor(
     private val jobs: JobSystem,
+    private val saved: SavedStateHandle,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
     // In a file that is never backed up, because the answer belongs to this phone.
@@ -59,7 +63,7 @@ internal class ActivityViewModel @Inject constructor(
         jobs.needsBackgroundHelp,
         askForNotifications
     ) { list, conditions, stopped, ask ->
-        val live = (list as? JobList.Loaded)?.jobs.orEmpty().map { it.job }.filter { it.state in liveStates }
+        val live = (list as? JobList.Loaded)?.jobs.orEmpty().map { it.current.job }.filter { it.state in liveStates }
         buildList {
             if (ask && live.isNotEmpty()) add(ActivityNotice.AskForNotifications)
             if (stopped) add(ActivityNotice.StoppedByPhone)
@@ -71,6 +75,29 @@ internal class ActivityViewModel @Inject constructor(
 
     /** True when the phone stopped a job before. The strongest setting is only worth suggesting then. */
     val hasBeenStopped: Boolean get() = jobs.hasBeenStopped
+
+    private val shown = MutableStateFlow(
+        HistoryView(
+            filter = saved.get<String>(FILTER)?.let(HistoryFilter::valueOf) ?: HistoryFilter.All,
+            search = saved[SEARCH]
+        )
+    )
+    val view: StateFlow<HistoryView> = shown.asStateFlow()
+
+    fun show(new: HistoryView) {
+        shown.value = new
+        saved[FILTER] = new.filter.name
+        saved[SEARCH] = new.search
+    }
+
+    fun retryAll() {
+        viewModelScope.launch { jobs.retryAllFailed() }
+    }
+
+    /** Only the list of jobs gets shorter. What they made stays, on the phone and in the library. */
+    fun clear(age: ClearAge) {
+        viewModelScope.launch { jobs.clearHistory(age.days.days) }
+    }
 
     fun reload() = attempts.update { it + 1 }
 
@@ -102,6 +129,8 @@ internal class ActivityViewModel @Inject constructor(
 
     private companion object {
         const val ASKED = "asked_for_notifications"
+        const val FILTER = "filter"
+        const val SEARCH = "search"
         const val STAY_MILLIS = 5_000L
         val liveStates = setOf(JobState.Queued, JobState.Waiting, JobState.Running, JobState.Verifying)
     }

@@ -77,5 +77,7 @@ data class NewJob(
     /** What goes into the same result after [copyOf]. These are always copied. */
     val joined: List<InputFile> = emptyList(),
     /** Leaves nothing in the history or the library. */
-    val isPrivate: Boolean = false
+    val isPrivate: Boolean = false,
+    /** Only for a download: the conversion that gets the file. Then only what that one makes is saved. */
+    val then: NewJob? = null
 )

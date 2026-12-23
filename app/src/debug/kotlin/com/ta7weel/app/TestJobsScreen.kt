@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.ta7weel.core.designsystem.component.MainButton
 import com.ta7weel.core.designsystem.component.OptionChip
+import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.ScreenLayout
 import com.ta7weel.core.designsystem.component.SectionTitle
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
@@ -43,7 +44,12 @@ private const val LONGEST_MINUTES = 24 * 60
 
 /** Chooses what the made-up jobs do. */
 @Composable
-fun TestJobsScreen(onBack: () -> Unit, onStart: (TestJobs) -> Unit) {
+fun TestJobsScreen(
+    onBack: () -> Unit,
+    onStart: (TestJobs) -> Unit,
+    onFillLibrary: () -> Unit = {},
+    onEmptyLibrary: () -> Unit = {}
+) {
     var kind by rememberSaveable { mutableStateOf(JobKind.Conversion) }
     var minutes by rememberSaveable { mutableStateOf(minuteChoices.first().toString()) }
     var count by rememberSaveable { mutableIntStateOf(1) }
@@ -91,6 +97,10 @@ fun TestJobsScreen(onBack: () -> Unit, onStart: (TestJobs) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     enabled = chosen != null
                 )
+                SectionTitle(stringResource(R.string.test_library))
+                Text(stringResource(R.string.test_library_body), style = MaterialTheme.typography.bodyMedium)
+                QuietButton(stringResource(R.string.test_library_fill), onFillLibrary)
+                QuietButton(stringResource(R.string.test_library_empty), onEmptyLibrary)
             }
         }
     }

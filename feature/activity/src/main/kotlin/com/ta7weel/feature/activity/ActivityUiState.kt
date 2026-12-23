@@ -14,11 +14,34 @@ sealed interface ActivityUiState {
         val live: List<JobUi>,
         val finished: List<JobUi>,
         /** The files that were converted together last. Null when it was a single one. */
-        val ready: ReadyFiles? = null
+        val ready: ReadyFiles? = null,
+        val view: HistoryView = HistoryView(),
+        /** What the menu offers. It is about the whole history, whatever the view shows of it. */
+        val canRetryAll: Boolean = false,
+        val canClear: Boolean = false
     ) : ActivityUiState {
         fun job(id: String): JobUi? = (live + finished).find { it.id == id }
     }
 }
+
+/** Which part of the history is on the screen. [search] is null while the field is closed. */
+@Immutable
+data class HistoryView(val filter: HistoryFilter = HistoryFilter.All, val search: String? = null) {
+    val isNarrowed: Boolean get() = filter != HistoryFilter.All || !search.isNullOrBlank()
+}
+
+/** A download that is converted afterwards counts as both. */
+enum class HistoryFilter { All, Conversions, Downloads, Failed }
+
+/** How long ago a job has to have ended to be cleared. */
+enum class ClearAge(val days: Int) { Everything(0), SevenDays(7), ThirtyDays(30) }
+
+/** What the menu of the list does. */
+class HistoryActions(
+    val onView: (HistoryView) -> Unit = {},
+    val onRetryAll: () -> Unit = {},
+    val onClear: () -> Unit = {}
+)
 
 @Immutable
 data class JobUi(

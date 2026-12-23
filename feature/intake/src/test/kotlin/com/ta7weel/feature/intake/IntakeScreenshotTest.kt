@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.files.SafeName
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.LinkNames
 import com.ta7weel.source.api.Platform
@@ -25,6 +26,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
         ALink("link", IntakeState.Download(link("https://files.example.org/clips/holiday%20in%20Salalah.mp4"), null)),
         FirstLink("link_first", IntakeState.Download(link("https://files.example.org/lecture.mp3"), null)),
         HttpLink("link_http", IntakeState.Download(link("http://files.example.org/lecture.mp3"), null)),
+        LinkToConvert("link_convert", IntakeState.Download(link("https://files.example.org/IMG_2041.heic"), null)),
         SwitchedOff("switched_off", IntakeState.SwitchedOff(archive)),
         Unreadable("unreadable", IntakeState.Refused(IntakeProblem.UnreadableFiles, 1)),
         Unsupported("unsupported", IntakeState.Refused(IntakeProblem.UnsupportedFiles, 3)),
@@ -50,7 +52,14 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
                         onClose = {},
                         download = {
                             val name = SafeName.clean(LinkNames.of(it.link))
-                            DownloadSheet(name, it.link, showsRights = case != Case.ALink, onStart = {})
+                            DownloadSheet(
+                                name = name,
+                                link = it.link,
+                                showsRights =
+                                    case == Case.FirstLink || case == Case.HttpLink,
+                                onStart = { _, _ -> },
+                                targets = if (case == Case.LinkToConvert) pictures else emptyList()
+                            )
                         }
                     ) { _, _ -> error("No files here") }
                 }
@@ -67,6 +76,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
     }
 }
 
+private val pictures = listOf(FileFormat.Jpeg, FileFormat.Png, FileFormat.WebP, FileFormat.Avif)
 private val archive = Platform("archive", "Internet Archive", "أرشيف الإنترنت")
 
 private fun link(address: String) = checkNotNull(Link.parse(address))

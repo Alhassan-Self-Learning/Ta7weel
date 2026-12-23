@@ -43,6 +43,9 @@ class Publisher(context: Context, private val io: CoroutineDispatcher = Dispatch
     private val sharedFolders = SharedFolders(context.contentResolver, context.packageName)
     private val pickedFolder = PickedFolder(context.contentResolver)
 
+    /** The files that are there already. */
+    val saved = SavedFiles(context.contentResolver, pickedFolder, io)
+
     /**
      * Saves to [folder], or to `Pictures`, `Movies`, `Music` or `Download` when it is null or cannot be used.
      *
@@ -71,6 +74,9 @@ class Publisher(context: Context, private val io: CoroutineDispatcher = Dispatch
     /** Null when files can be saved to [folder]. Call it before a job starts, to warn early. */
     suspend fun findProblem(folder: Uri): FolderProblem? = withContext(io) { pickedFolder.findProblem(folder) }
 
+    /** The name a file manager shows for [folder]. Null when its storage does not answer. */
+    suspend fun nameOf(folder: Uri): String? = withContext(io) { pickedFolder.nameOfFolder(folder) }
+
     /** Keeps the permission for a folder the user has just picked, also after the phone restarts. */
     fun keepAccess(folder: Uri) = pickedFolder.keepAccess(folder)
 
@@ -80,6 +86,7 @@ class Publisher(context: Context, private val io: CoroutineDispatcher = Dispatch
     suspend fun removeUnfinished(folder: Uri? = null) = withContext(io) {
         sharedFolders.removeUnfinished()
         folder?.let(pickedFolder::removeUnfinished)
+        pickedFolder.removeUnfinished()
     }
 }
 

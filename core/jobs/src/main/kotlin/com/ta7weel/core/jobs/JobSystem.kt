@@ -48,7 +48,43 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Everything there is to show about one job. */
-data class JobSnapshot(val job: JobEntity, val progress: JobProgressEntity? = null, val outputs: List<OutputEntity>)
+data class JobSnapshot(
+    val job: JobEntity,
+    val progress: JobProgressEntity? = null,
+    val outputs: List<OutputEntity>,
+    /** For "download then convert": the conversion. The two are one job for the user, under the id of the download. */
+    val next: JobSnapshot? = null
+) {
+    /** The half that a linked job has got to. Any other job is its own. */
+    val current: JobSnapshot get() = next?.takeIf { job.state == JobState.Done } ?: this
+
+    /** False when another try gives the same answer, or when what it needs is gone. */
+    val canRetry: Boolean
+        get() {
+            val job = current.job
+            return when {
+                job.state != JobState.Failed && job.state != JobState.Cancelled -> false
+                job.state == JobState.Failed && job.errorCode in hopeless -> false
+                job.kind == JobKind.Download -> job.sourceLink != null
+                current !== this -> job.inputUri != null || this.job.sourceLink != null
+                else -> true
+            }
+        }
+
+    private companion object {
+        val hopeless = setOf(
+            ErrorCode.UnsupportedFormat,
+            ErrorCode.RestrictedPlatform,
+            ErrorCode.ProtectedStream,
+            ErrorCode.TooLarge,
+            ErrorCode.UnsafeFile,
+            // A password is not kept, so only choosing the file again brings the question back.
+            ErrorCode.PasswordNeeded,
+            ErrorCode.NotAllowed,
+            ErrorCode.NoText
+        )
+    }
+}
 
 /**
  * The only way work starts, stops or reports progress.
@@ -102,14 +138,25 @@ class JobSystem internal constructor(
         )
     }
 
-    /** All jobs, the newest first. */
+    /** All jobs, the newest first. The two halves of a linked job are one entry. */
     val jobs: Flow<List<JobSnapshot>> = combine(
         dao.observeAllWithOutputs(),
         dao.observeAllProgress()
     ) { jobs, progress ->
         val progressOf = progress.associateBy { it.jobId }
-        jobs.map { JobSnapshot(it.job, progressOf[it.job.id], it.outputs.sortedBy(OutputEntity::createdAt)) }
+        val all = jobs.map {
+            JobSnapshot(it.job, progressOf[it.job.id], it.outputs.sortedBy(OutputEntity::createdAt))
+        }
+        joinHalves(all)
     }.conflate()
+
+    private fun joinHalves(all: List<JobSnapshot>): List<JobSnapshot> {
+        val nextOf = all.filter { it.job.follows != null }.associateBy { it.job.follows }
+        if (nextOf.isEmpty()) return all
+        val ids = all.map { it.job.id }.toSet()
+        return all.filter { it.job.follows == null || it.job.follows !in ids }
+            .map { first -> nextOf[first.job.id]?.let { first.copy(next = it) } ?: first }
+    }
 
     /** True when the phone stopped a job and the user has not been told yet what helps. */
     val needsBackgroundHelp: StateFlow<Boolean> = stops.needsExplaining
@@ -137,6 +184,10 @@ class JobSystem internal constructor(
             }
             if (settled?.state == JobState.Paused) onSettled(settled)
         }
+        dao.findUnfinished().filter { it.follows != null }.forEach { next ->
+            val download = store.find(checkNotNull(next.follows))
+            if (download?.state == JobState.Failed || download?.state == JobState.Cancelled) giveUp(next)
+        }
         scope.launch {
             try {
                 removeUnfinished(environment.settings.first().saveFolder)
@@ -152,12 +203,16 @@ class JobSystem internal constructor(
     }
 
     private suspend fun findInputs(job: JobEntity): List<Uri> {
-        val address = job.inputUri ?: return emptyList()
+        val address = job.inputUri
+        // The second half of a linked job has no address. Its input is what the first half left for it.
+        if (address == null && job.follows == null) return emptyList()
         val copies = staging.inputsOf(job.id)
-        val expected = SeveralInputs.countIn(address)
+        val expected = address?.let(SeveralInputs::countIn)
         // Several inputs have no address to fall back on. A result without some of them would be wrong.
         if (copies.isNotEmpty() && copies.size == (expected ?: 1)) return copies.map(Uri::fromFile)
-        if (expected != null || !canRead(address)) throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
+        if (address == null || expected != null || !canRead(address)) {
+            throw FileProblem(ErrorCode.InputUnreadable, "The input is gone")
+        }
         return listOf(Uri.parse(address))
     }
 
@@ -178,9 +233,14 @@ class JobSystem internal constructor(
     private suspend fun add(title: String, newJobs: List<NewJob>): String {
         recovery.await()
         val batch = BatchEntity(UUID.randomUUID().toString(), title, now())
-        val created = newJobs.mapIndexed { index, job ->
+        // Every job, with the id of the download it follows.
+        val ordered = newJobs.flatMap { job ->
+            val id = UUID.randomUUID().toString()
+            listOfNotNull(Triple(id, job, null), job.then?.let { Triple(UUID.randomUUID().toString(), it, id) })
+        }
+        val created = ordered.mapIndexed { index, (id, job, follows) ->
             JobEntity(
-                id = UUID.randomUUID().toString(),
+                id = id,
                 batchId = batch.id,
                 kind = job.kind,
                 priority = job.priority,
@@ -193,10 +253,11 @@ class JobSystem internal constructor(
                 inputSize = job.inputSize,
                 sourceFormat = job.sourceFormat,
                 targetFormat = job.targetFormat,
-                isPrivate = job.isPrivate
+                isPrivate = job.isPrivate,
+                follows = follows
             )
         }
-        created.zip(newJobs).forEach { (job, new) -> startCopy(job.id, listOfNotNull(new.copyOf) + new.joined) }
+        ordered.forEach { (id, new) -> startCopy(id, listOfNotNull(new.copyOf) + new.joined) }
         store.add(batch, created)
         created.map { it.kind }.distinct().forEach { ensureRunning(it) }
         return batch.id
@@ -220,8 +281,10 @@ class JobSystem internal constructor(
         copies.start(jobId, inputs.zip(streams))
     }
 
+    // All of these take the id of either half of a linked job.
+
     suspend fun pause(id: String) {
-        change(id, JobEvent.Pause) { runners.getValue(it.kind).stopWorker(id) }
+        change(id, JobEvent.Pause) { runners.getValue(it.kind).stopWorker(it.id) }
     }
 
     suspend fun resume(id: String) {
@@ -230,17 +293,61 @@ class JobSystem internal constructor(
 
     /** Starts a failed or cancelled job again from the beginning. */
     suspend fun retry(id: String) {
-        change(id, JobEvent.Retry) { ensureRunning(it.kind) }
+        recovery.await()
+        val halves = store.halvesOf(id)
+        if (halves.size < 2) return change(id, JobEvent.Retry) { ensureRunning(it.kind) }
+        val (download, next) = halves
+        when {
+            // The conversion comes back first, or the download could end without anybody waiting for its file.
+            download.state != JobState.Done -> {
+                store.move(next.id, JobEvent.Retry)
+                store.move(download.id, JobEvent.Retry)
+            }
+
+            !next.state.hasEnded -> return
+
+            // Cancelling deleted what had been downloaded.
+            !hasInput(next) && download.sourceLink != null -> store.startOver(halves)
+
+            else -> store.move(next.id, JobEvent.Retry)
+        }
+        JobKind.entries.forEach { ensureRunning(it) }
+    }
+
+    /** Starts every failed job again that has a chance. Returns how many. */
+    suspend fun retryAllFailed(): Int {
+        recovery.await()
+        val failed = jobs.first().filter { it.current.job.state == JobState.Failed && it.canRetry }
+        // The oldest first, so that they run in the order they were given in.
+        failed.asReversed().forEach { retry(it.job.id) }
+        return failed.size
+    }
+
+    /** Removes jobs from the list that ended at least this long ago. The files they made are not touched. */
+    suspend fun clearHistory(olderThan: Duration = Duration.ZERO) {
+        recovery.await()
+        store.clear(endedBefore = now() - olderThan.inWholeMilliseconds)
     }
 
     /** Returns when the work has stopped and its unfinished files are gone. */
     suspend fun cancel(id: String) {
-        change(id, JobEvent.Cancel) {
-            runners.getValue(it.kind).stopWorker(id)
-            copies.cancel(id)
-            staging.delete(id)
-            onSettled(it)
+        recovery.await()
+        // The download comes first, or it could find nobody waiting for its file and save it as its own result.
+        val halves = store.halvesOf(id)
+        val stopped = halves.mapNotNull { store.move(it.id, JobEvent.Cancel) }
+        if (stopped.isEmpty()) return
+        halves.forEach { runners.getValue(it.kind).stopWorker(it.id) }
+        halves.forEach {
+            copies.cancel(it.id)
+            staging.delete(it.id)
         }
+        onSettled(stopped.last())
+    }
+
+    /** A conversion whose download did not succeed. */
+    private suspend fun giveUp(next: JobEntity) {
+        store.move(next.id, JobEvent.Cancel)
+        staging.delete(next.id)
     }
 
     suspend fun cancelAll(kind: JobKind) {
@@ -251,13 +358,16 @@ class JobSystem internal constructor(
     /** Lets one download use mobile data although the setting says Wi-Fi only. */
     suspend fun useAnyNetwork(id: String) {
         recovery.await()
-        store.allowAnyNetwork(id)
-        store.find(id)?.let { ensureRunning(it.kind) }
+        val job = store.halvesOf(id).firstOrNull() ?: return
+        store.allowAnyNetwork(job.id)
+        ensureRunning(job.kind)
     }
 
     private suspend fun change(id: String, event: JobEvent, then: suspend (JobEntity) -> Unit) {
         recovery.await()
-        store.move(id, event)?.let { then(it) }
+        val halves = store.halvesOf(id)
+        val job = halves.firstOrNull { it.state != JobState.Done } ?: halves.lastOrNull() ?: return
+        store.move(job.id, event)?.let { then(it) }
     }
 
     /** Call when the app comes to the front. Android then gives new background time, and allows new transfers. */
@@ -296,7 +406,10 @@ class JobSystem internal constructor(
 
     /** What the notification of a running queue shows, at most once a second. */
     internal fun progressNotices(kind: JobKind): Flow<Notification> = jobs
-        .map { all -> all.filter { it.job.kind == kind && !it.job.state.hasEnded && it.job.state != JobState.Paused } }
+        .map { all ->
+            all.map { it.current }
+                .filter { it.job.kind == kind && !it.job.state.hasEnded && it.job.state != JobState.Paused }
+        }
         .distinctUntilChanged()
         .map { notices.progress(kind, it.sortedWith(runningFirst)) }
         .conflate()
@@ -304,6 +417,13 @@ class JobSystem internal constructor(
 
     /** One notice when everything in a batch has come to rest. */
     private suspend fun onSettled(job: JobEntity) {
+        store.followerOf(job)?.takeUnless { it.state.hasEnded }?.let { next ->
+            if (job.state == JobState.Done) {
+                ensureRunning(next.kind)
+            } else if (job.state.hasEnded) {
+                giveUp(next)
+            }
+        }
         if (job.errorCode == ErrorCode.TimeLimit) {
             hosts.standDown(job.kind)
             notices.showTimeLimit()
@@ -311,7 +431,9 @@ class JobSystem internal constructor(
         }
         val batch = job.batchId?.let { store.batch(it) } ?: return
         val all = store.inBatch(batch.id)
-        if (all.all(store::isAtRest)) notices.showResult(batch, all)
+        // A download that went on to its conversion is not a result of its own.
+        val results = all.filterNot { half -> half.state == JobState.Done && all.any { it.follows == half.id } }
+        if (store.areAtRest(all)) notices.showResult(batch, results)
         forget()
     }
 
