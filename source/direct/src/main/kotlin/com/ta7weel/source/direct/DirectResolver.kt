@@ -39,7 +39,9 @@ class DirectResolver(private val web: WebClient, private val classifier: () -> L
 
     /** Null when the server does not answer this kind of question. Many only answer real downloads. */
     private suspend fun askForHeaders(link: Link, allowHttp: Boolean): RemoteItem? = try {
-        web.open(Request.Builder().url(link.address).head().build(), allowHttp) { response ->
+        // Some servers send the file all the same. On a connection of its own it cannot get into the next answer.
+        val request = Request.Builder().url(link.address).head().header("Connection", "close").build()
+        web.open(request, allowHttp) { response ->
             if (response.isSuccessful) {
                 describe(
                     link,

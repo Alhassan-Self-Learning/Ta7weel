@@ -17,6 +17,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +67,15 @@ class DirectResolverTest {
         assertEquals(listOf("a film.mp4", 5000L, "video/mp4"), listOf(item.name, item.size, item.mimeType))
         assertEquals("HEAD", server.takeRequest().method)
         assertEquals(1, server.requestCount)
+    }
+
+    /** Some servers send the file although only its headers were asked for. It must not get into the next answer. */
+    @Test
+    fun aFileThatComesWithTheHeadersDoesNoHarm() = runBlocking {
+        answer = { MockResponse.Builder().body("a".repeat(50_000)).build() }
+        assertEquals(50_000L, item("/a.txt").size)
+        val request = Request.Builder().url(link("/a.txt").address).build()
+        assertEquals("a".repeat(50_000), web.open(request, allowHttp = true) { it.body.string() })
     }
 
     @Test

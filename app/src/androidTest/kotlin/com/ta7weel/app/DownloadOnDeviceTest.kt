@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -113,9 +114,11 @@ class DownloadOnDeviceTest {
     private fun download(path: String): JobSnapshot = runBlocking {
         val batch = submit(path)
         val ended = setOf(JobState.Done, JobState.Failed, JobState.Paused)
-        withTimeout(2.minutes) {
+        val done = withTimeoutOrNull(2.minutes) {
             jobs.jobs.first { all -> all.any { it.job.batchId == batch && it.job.state in ended } }
-        }.first { it.job.batchId == batch }
+        }
+        checkNotNull(done) { "Asked for $asked. Not done: ${jobs.jobs.first().map { it.job }}" }
+            .first { it.job.batchId == batch }
     }
 
     private fun assertDone(done: JobSnapshot): Uri {
