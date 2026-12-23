@@ -50,7 +50,19 @@ jobs:
             mv "made/$processor/libreoffice-${LO_TAG#libreoffice-}-$processor.zip" \
               "files/libreoffice-$REVISION-$processor.zip"
           done
-          (cd files && sha256sum ./*.zip | tee SHA256SUMS)
+          # Without a description, Gradle would first ask whether a file is there, and GitHub refuses such questions.
+          cat > "files/libreoffice-$REVISION.ivy.xml" <<XML
+          <?xml version="1.0" encoding="UTF-8"?>
+          <ivy-module version="2.0">
+            <info organisation="com.ta7weel.libreoffice" module="libreoffice" revision="$REVISION">
+              <license name="MPL-2.0" url="https://www.mozilla.org/MPL/2.0/"/>
+            </info>
+            <configurations>
+              <conf name="default"/>
+            </configurations>
+          </ivy-module>
+          XML
+          (cd files && sha256sum -- *.zip *.xml | tee SHA256SUMS)
       - name: Publish them
         if: env.RUN_ID != ''
         run: |
