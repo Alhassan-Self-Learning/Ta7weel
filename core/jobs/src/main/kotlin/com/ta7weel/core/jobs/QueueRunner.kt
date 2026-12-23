@@ -5,6 +5,7 @@ import android.util.Log
 import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.NotEnoughSpace
+import com.ta7weel.core.files.SafeName
 import com.ta7weel.core.files.StagingArea
 import com.ta7weel.core.files.isStorageFull
 import com.ta7weel.core.model.ErrorCode
@@ -362,6 +363,12 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         /** Returns the finished job, or null when it was stopped at the last moment. */
         private suspend fun finish(job: JobEntity): JobEntity? {
             parts.results.discard(job.id)
+            val next = store.followerOf(job)?.takeUnless { it.state.hasEnded }
+            if (next != null && parts.staging.inputOf(next.id) != null) {
+                // The app was killed after the file was handed over, and before that was written down.
+                store.move(job.id, JobEvent.Verify) ?: return null
+                return withContext(NonCancellable) { store.move(job.id, JobEvent.Finish) }
+            }
             val work = parts.works.firstOrNull { it.handles(job) }
                 ?: throw FileProblem(ErrorCode.UnsupportedFormat, "Nothing can do this job")
             parts.copies.await(job.id)
@@ -380,9 +387,40 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             if (files.isEmpty() || files.any { it.file.length() == 0L }) {
                 throw FileProblem(ErrorCode.DamagedFile, "The result is empty")
             }
-            val folder = parts.settings.first().saveFolder
-            files.forEach { parts.results.save(job, it, folder) }
+            if (next == null) {
+                val folder = parts.settings.first().saveFolder
+                files.forEach { parts.results.save(job, it, folder) }
+            } else {
+                handOver(job, files.single(), next)
+            }
             return withContext(NonCancellable) { store.move(job.id, JobEvent.Finish) }
+        }
+
+        /** The conversion gets the file itself, so a large one is never there twice. */
+        private suspend fun handOver(job: JobEntity, file: ProducedFile, next: JobEntity) {
+            val name = SafeName.forOutput(file.name ?: job.inputName, preset = null, file.format)
+            store.setInput(next, name, file.file.length(), file.format)
+            parts.staging.folder(next.id).takeIn(file.file, file.format)
+        }
+
+        /**
+         * For a conversion that failed for good after its download succeeded. The user gets what was downloaded,
+         * and another try starts from there. False when it could not be saved, and so must not be deleted.
+         */
+        private suspend fun keepOriginal(job: JobEntity): Boolean {
+            val download = job.follows?.let { store.find(it) } ?: return true
+            val input = parts.staging.inputOf(job.id) ?: return true
+            val format = job.sourceFormat ?: return true
+            if (store.find(job.id)?.state?.isActive != true) return true
+            return try {
+                val original = ProducedFile(input, format, name = job.inputName)
+                val saved = parts.results.save(download, original, parts.settings.first().saveFolder)
+                store.setInputUri(job.id, saved.uri)
+                true
+            } catch (e: FileProblem) {
+                Log.w(TAG, "The downloaded file could not be saved: ${e.code}")
+                false
+            }
         }
 
         private suspend fun fail(job: JobEntity, cause: Throwable): JobEntity? {
@@ -398,6 +436,8 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
 
                 // It can come back: a card that is put in again, or online storage that is offline.
                 code == ErrorCode.InputUnreadable -> store.move(job.id, JobEvent.Pause, code)
+
+                !keepOriginal(job) -> store.move(job.id, JobEvent.Pause, code)
 
                 else -> store.move(job.id, JobEvent.Fail, code)
             }
@@ -426,6 +466,8 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             if (state == null || state.hasEnded) {
                 parts.copies.cancel(jobId)
                 parts.staging.delete(jobId)
+                // A download that stopped late can still have handed its file over.
+                store.halvesOf(jobId).filter { it.state.hasEnded }.forEach { parts.staging.delete(it.id) }
             }
         }
     }

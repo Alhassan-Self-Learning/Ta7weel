@@ -10,6 +10,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import kotlin.math.absoluteValue
 
 /** One job in each common state, for screenshots and for tests that need a filled history. */
 class SampleJobs(arabic: Boolean = false) {
@@ -30,7 +31,10 @@ class SampleJobs(arabic: Boolean = false) {
             .change { copy(state = JobState.Failed, errorCode = ErrorCode.DamagedFile) },
         job("voice", if (arabic) "رسالة صوتية.ogg" else "Voice note.ogg", FileFormat.Ogg, FileFormat.Mp3, 610_000)
             .done("voice.mp3", 930_000, "Music/Ta7weel")
-    ).mapIndexed { index, it -> it.change { copy(createdAt = start - index * 60_000) } }
+    ).mapIndexed { index, it ->
+        val at = start - index * 60_000
+        it.change { copy(createdAt = at, finishedAt = at.takeIf { state in endStates }) }
+    }
 
     /** Writes them into the app's own database. Call before the screen opens. */
     suspend fun save(context: Context) {
@@ -42,6 +46,10 @@ class SampleJobs(arabic: Boolean = false) {
     }
 
     companion object {
+        /** In June 2025. */
+        const val SAVED_AT = 1_750_000_000_000
+        private val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
+
         fun job(
             id: String,
             name: String,
@@ -76,12 +84,13 @@ class SampleJobs(arabic: Boolean = false) {
                 OutputEntity(
                     id = "${job.id}-output",
                     jobId = job.id,
-                    uri = "content://media/external/file/1",
+                    uri = "content://media/external/file/${job.id.hashCode().absoluteValue}",
                     name = name,
                     mimeType = checkNotNull(job.targetFormat).mimeType,
                     size = size,
-                    createdAt = 0,
-                    folder = folder
+                    createdAt = SAVED_AT,
+                    folder = folder,
+                    sourceFormat = job.sourceFormat
                 )
             )
         )

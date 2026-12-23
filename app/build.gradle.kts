@@ -12,6 +12,9 @@ android {
         versionName = "0.11.0"
     }
 
+    // Stands for the media storage of Android.
+    sourceSets.getByName("test").kotlin.directories += "../core/files/src/sharedTest/kotlin"
+
     androidResources {
         localeFilters += listOf("en", "ar")
         // Lists both languages under Ta7weel in the phone's own settings, on Android 13 and later.

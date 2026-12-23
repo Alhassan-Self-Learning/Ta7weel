@@ -9,6 +9,7 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.core.model.FileFormat
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,6 +57,35 @@ class MigrationTest {
         assertEquals(false to 0, job.anyNetwork to job.interruptions)
         assertEquals(false to false, job.isPrivate to job.restarted)
         assertEquals("a.jpg", database.outputs().observeAll().first().single().name)
+        database.close()
+    }
+
+    /** The history can be cleared later, and the library still has to say what a file was made from. */
+    @Test
+    fun filesFromBeforeTheLibraryLearnWhatTheyWereMadeFrom() = runBlocking {
+        val helper = helper(HistoryDatabase::class, HistoryDatabase.FILE_NAME)
+        helper.createDatabase(3).apply {
+            listOf("made" to "Conversion", "loaded" to "Download").forEach { (id, kind) ->
+                execSQL(
+                    "INSERT INTO job (id, kind, state, priority, input_name, options, attempt, created_at, " +
+                        "search_name, source_format) VALUES ('$id', '$kind', 'Done', 0, 'a', '{}', 0, 2, 'a', 'Heic')"
+                )
+                execSQL(
+                    "INSERT INTO output (id, job_id, uri, name, mime_type, size, missing, created_at, search_name) " +
+                        "VALUES ('$id', '$id', 'content://media/1', 'a.jpg', 'image/jpeg', 9, 0, 3, 'a.jpg')"
+                )
+            }
+            execSQL(
+                "INSERT INTO output (id, uri, name, mime_type, size, missing, created_at, search_name) " +
+                    "VALUES ('alone', 'content://media/2', 'b.jpg', 'image/jpeg', 9, 0, 1, 'b.jpg')"
+            )
+            close()
+        }
+
+        val database = HistoryDatabase.open(context)
+        val sources = database.outputs().observeAll().first().associate { it.id to it.sourceFormat }
+        assertEquals(mapOf("made" to FileFormat.Heic, "loaded" to null, "alone" to null), sources)
+        assertEquals(null, database.jobs().find("made")?.follows)
         database.close()
     }
 

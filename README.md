@@ -2,7 +2,7 @@
 
 An Android app that converts photos, video, audio and documents on the phone, and downloads from links that allow it. No ads, no accounts, no tracking.
 
-Files and links can be shared with the app, picked or pasted. It converts pictures, PDF and text documents, reads text and tables from Office files, and downloads files and streams from open sources. Video and audio are still being built. The plan is in [docs/blueprint.md](docs/blueprint.md).
+The app converts photos, PDF and text files, takes the text and tables out of Office documents, downloads from direct links, and keeps what it made in a library. It also saves from open platforms, and shows how to share from the closed ones. Video and audio follow. The plan is in [docs/blueprint.md](docs/blueprint.md).
 
 ## Build
 

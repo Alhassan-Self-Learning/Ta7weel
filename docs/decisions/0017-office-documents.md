@@ -16,7 +16,7 @@
 | Slides in their order, with a line `— 3 —` before each in TXT | Hidden slides and speaker notes |
 | Hidden rows and columns of a table, because a filter hides them too | Hidden sheets |
 
-The convert sheet says "text only" and what is left out, before the user starts.
+The convert sheet says "text only" and what is left out, before the user starts. The sheet of a link does the same, because "then convert to" saves only the new file.
 
 **TXT** has a line for each paragraph. Table cells are separated by tabs, and the places that a merged cell covers are empty. **HTML** is one file without scripts or anything loaded from elsewhere. It keeps headings, lists, merged cells and the direction of each paragraph. Links stay only when they lead to a web page or a mail address.
 

@@ -11,6 +11,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -51,12 +52,25 @@ internal class PickedFolder(private val resolver: ContentResolver) {
         }
     }
 
-    /** Throws [FolderProblemException] when the folder is to blame, and leaves nothing behind in it. */
+    fun nameOfFolder(folder: Uri): String? = nameOf(rootOf(folder))
+
     suspend fun save(
         folder: Uri,
         file: File,
         name: String,
         format: FileFormat,
+        onBytes: (Long) -> Unit
+    ): PublishedFile = save(folder, Source(file.length()) { file.inputStream() }, name, format.mimeType, onBytes)
+
+    /** What to copy. The size is null when nobody knows it before the end. */
+    class Source(val size: Long?, val open: () -> InputStream)
+
+    /** Throws [FolderProblemException] when the folder is to blame, and leaves nothing behind in it. */
+    suspend fun save(
+        folder: Uri,
+        source: Source,
+        name: String,
+        mimeType: String,
         onBytes: (Long) -> Unit
     ): PublishedFile {
         findProblem(folder)?.let { throw FolderProblemException(it) }
@@ -68,20 +82,21 @@ internal class PickedFolder(private val resolver: ContentResolver) {
             val temporary = create(root, "application/octet-stream", temporaryName)
             unfinished = temporary
             val canRename = (flags(temporary) ?: 0) and Document.FLAG_SUPPORTS_RENAME != 0
+            val size: Long
             val document = if (canRename) {
-                write(file, temporary, onBytes)
+                size = write(source, temporary, onBytes)
                 // Null means that the address stays the same.
                 DocumentsContract.renameDocument(resolver, temporary, freeName(folder, name)) ?: temporary
             } else {
                 // Some online storage cannot rename. Then the file has its final name from the start.
                 delete(temporary)
-                create(root, format.mimeType, freeName(folder, name)).also {
+                create(root, mimeType, freeName(folder, name)).also {
                     unfinished = it
-                    write(file, it, onBytes)
+                    size = write(source, it, onBytes)
                 }
             }
             unfinished = null
-            return PublishedFile(document, nameOf(document) ?: name, file.length(), nameOf(root))
+            return PublishedFile(document, nameOf(document) ?: name, size, nameOf(root))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -90,6 +105,35 @@ internal class PickedFolder(private val resolver: ContentResolver) {
             unfinished?.let(::delete)
             beingWritten -= temporaryName
         }
+    }
+
+    /** In every folder that Ta7weel may still use, because a file can be moved to another than the chosen one. */
+    fun removeUnfinished() = resolver.persistedUriPermissions.map { it.uri }
+        .filter(DocumentsContract::isTreeUri)
+        .forEach(::removeUnfinished)
+
+    /** The new address and name, or null when this storage cannot rename. */
+    fun rename(document: Uri, name: String): Pair<Uri, String>? {
+        if ((flags(document) ?: throw FileNotFoundException()) and Document.FLAG_SUPPORTS_RENAME == 0) return null
+        val current = nameOf(document)
+        if (current == name) return document to name
+        val taken = children(document).map { (_, child) -> child.lowercase() }.toSet() - current.orEmpty().lowercase()
+        val free = SafeName.firstFree(name) { it.lowercase() in taken }
+        val renamed = DocumentsContract.renameDocument(resolver, document, free) ?: document
+        return renamed to (nameOf(renamed) ?: name)
+    }
+
+    /** Every file of the folder, or null when nobody can say now what is in it. */
+    fun list(folder: Uri): Set<Uri>? = when (findProblem(folder)) {
+        FolderProblem.NotFound -> emptySet()
+
+        null, FolderProblem.ReadOnly -> try {
+            children(folder).map { (document, _) -> document }.toSet()
+        } catch (_: RuntimeException) {
+            null
+        }
+
+        else -> null
     }
 
     fun removeUnfinished(folder: Uri) {
@@ -114,17 +158,20 @@ internal class PickedFolder(private val resolver: ContentResolver) {
         DocumentsContract.createDocument(resolver, root, mimeType, name)
             ?: throw IOException("The folder refused a new file")
 
-    private suspend fun write(file: File, document: Uri, onBytes: (Long) -> Unit) {
+    private suspend fun write(source: Source, document: Uri, onBytes: (Long) -> Unit): Long {
         val descriptor = resolver.openFileDescriptor(document, "w") ?: throw FileNotFoundException("No new file")
-        descriptor.use {
+        return descriptor.use {
             val output = FileOutputStream(it.fileDescriptor)
-            val copied = file.inputStream().use { input -> input.copyAll(output, onBytes) }
+            val copied = source.open().use { input -> input.copyAll(output, onBytes) }
             try {
                 it.fileDescriptor.sync()
             } catch (_: IOException) {
                 // Online storage hands over a pipe, which cannot be synced.
             }
-            if (copied != file.length()) throw IOException("Copied $copied of ${file.length()} bytes")
+            if (source.size != null && copied != source.size) {
+                throw IOException("Copied $copied of ${source.size} bytes")
+            }
+            copied
         }
     }
 

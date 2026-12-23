@@ -37,6 +37,16 @@ object SafeName {
         return fit(split(tidy(original)).base, suffix, ".${format.extension}")
     }
 
+    /** What the user typed as the new name of a file. The ending stays, because it says what is in the file. */
+    fun renamed(typed: String, current: String): String? {
+        val base = split(tidy(typed)).base
+        val extension = split(current).extension
+        return if (base.isEmpty()) null else fit(base.removeSuffix(extension), "", extension)
+    }
+
+    /** The part of a name that the user can change. */
+    fun baseOf(name: String): String = split(name).base
+
     /** Adds the first free number when [name] is taken: `photo.jpg`, `photo (1).jpg`, `photo (2).jpg`. */
     internal fun firstFree(name: String, from: Int = 0, isTaken: (String) -> Boolean): String =
         generateSequence(from) { it + 1 }.map { numbered(name, it) }.first { !isTaken(it) }

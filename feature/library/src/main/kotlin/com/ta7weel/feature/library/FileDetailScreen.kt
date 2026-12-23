@@ -11,14 +11,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
+import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.designsystem.R as DesignR
 import com.ta7weel.core.designsystem.component.FactList
 import com.ta7weel.core.designsystem.component.FileNameText
 import com.ta7weel.core.designsystem.component.FilePreview
 import com.ta7weel.core.designsystem.component.FormatCapsule
+import com.ta7weel.core.designsystem.component.Notice
 import com.ta7weel.core.designsystem.component.QuietButton
 import com.ta7weel.core.designsystem.component.ScreenLayout
 import com.ta7weel.core.designsystem.theme.Sizes
@@ -27,11 +31,15 @@ import com.ta7weel.core.designsystem.theme.Spacing
 /** One finished file. [onBack] is null when the library stays visible beside it. */
 @Composable
 fun FileDetailScreen(
-    file: FileUi,
+    file: OutputEntity,
+    actions: List<FileAction>,
     onBack: (() -> Unit)?,
     onAction: (FileAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    picture: ImageBitmap? = null
 ) {
+    val texts = rememberLibraryTexts()
+    val words = remember(file, texts) { texts.file(file) }
     ScreenLayout(stringResource(R.string.library_detail_title), modifier, onBack = onBack) {
         Column(
             modifier = Modifier
@@ -43,35 +51,17 @@ fun FileDetailScreen(
                 .padding(bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
-            FilePreview(file.kind, Modifier.fillMaxWidth().aspectRatio(1.6f))
-            FileNameText(file.name, MaterialTheme.typography.titleLarge)
-            FormatCapsule(file.source, file.format)
+            FilePreview(words.kind, Modifier.fillMaxWidth().aspectRatio(1.6f), picture)
+            FileNameText(words.name, MaterialTheme.typography.titleLarge)
+            FormatCapsule(words.source, words.format)
+            if (words.missing) Notice(stringResource(R.string.library_missing_body), DesignR.drawable.ic_info)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
-                QuietButton(
-                    stringResource(R.string.library_open),
-                    { onAction(FileAction.Open) },
-                    icon = DesignR.drawable.ic_open
-                )
-                QuietButton(
-                    stringResource(R.string.library_share),
-                    { onAction(FileAction.Share) },
-                    icon = DesignR.drawable.ic_share
-                )
-                QuietButton(
-                    stringResource(R.string.library_convert_again),
-                    { onAction(FileAction.ConvertAgain) },
-                    icon = DesignR.drawable.ic_convert
-                )
-                QuietButton(
-                    stringResource(R.string.library_delete),
-                    { onAction(FileAction.Delete) },
-                    icon = DesignR.drawable.ic_delete
-                )
+                actions.forEach { QuietButton(stringResource(it.label), { onAction(it) }, icon = it.icon) }
             }
-            FactList(file.facts)
+            FactList(words.facts)
         }
     }
 }

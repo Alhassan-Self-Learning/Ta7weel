@@ -18,30 +18,35 @@ import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.core.model.SearchText
 import com.ta7weel.engine.api.DownloadOptions
 
 /** Turns the state of a job into words and actions, in the language on screen. */
 internal class JobTexts(private val resources: Resources, private val format: ValueFormatter) {
-    fun list(jobs: List<JobSnapshot>): ActivityUiState.Ready {
-        val (finished, live) = jobs.partition { it.job.state in endStates }
+    fun list(jobs: List<JobSnapshot>, view: HistoryView = HistoryView()): ActivityUiState.Ready {
+        val (finished, live) = jobs.filter { it.isIn(view) }.partition { it.current.job.state in endStates }
         return ActivityUiState.Ready(
             // What runs comes first, and then in the order in which it will run.
             live = live.sortedWith(
                 compareByDescending<JobSnapshot> {
-                    it.job.state == JobState.Running ||
-                        it.job.state == JobState.Verifying
+                    it.current.job.state == JobState.Running || it.current.job.state == JobState.Verifying
                 }
                     .thenByDescending { it.job.priority }
                     .thenBy { it.job.createdAt }
             ).map(::job),
-            finished = finished.sortedByDescending { it.job.finishedAt ?: it.job.createdAt }.map(::job),
-            ready = lastBatch(live, finished)
+            finished = finished.sortedByDescending { it.current.job.finishedAt ?: it.job.createdAt }.map(::job),
+            // It would only be in the way of what the user is looking for.
+            ready = if (view.isNarrowed) null else lastBatch(live, finished),
+            view = view,
+            canRetryAll = jobs.any { it.current.job.state == JobState.Failed && it.canRetry },
+            canClear = jobs.any { it.current.job.state in endStates }
         )
     }
 
     /** Only the batch that finished last. While some of it still runs, "all" would not be true. */
     private fun lastBatch(live: List<JobSnapshot>, finished: List<JobSnapshot>): ReadyFiles? {
-        val last = finished.filter { it.job.state == JobState.Done }.maxByOrNull { it.job.finishedAt ?: 0 }
+        val last = finished.filter { it.current.job.state == JobState.Done }
+            .maxByOrNull { it.current.job.finishedAt ?: 0 }
         val batch = last?.job?.batchId ?: return null
         val files = resultsOf(finished, batch).size
         if (files < 2 || live.any { it.job.batchId == batch }) return null
@@ -49,17 +54,20 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     }
 
     fun job(snapshot: JobSnapshot): JobUi {
-        val (job, _, outputs) = snapshot
-        val before = job.inputSize
-        val isDownload = job.kind == JobKind.Download
+        val job = snapshot.job
+        val current = snapshot.current
+        val outputs = snapshot.results
+        // For a linked job, what matters is what the conversion did to the file. Before it, there is only a download.
+        val isDownload = current.job.kind == JobKind.Download
+        val before = current.job.inputSize ?: job.inputSize
+        val after = current.outputs.takeIf { it.isNotEmpty() }?.sumOf { it.size }
         val picked = DownloadOptions.fromJson(job.options)?.picked
-        val after = outputs.takeIf { it.isNotEmpty() }?.sumOf { it.size }
         return JobUi(
             id = job.id,
             title = job.inputName,
             source = job.sourceFormat?.label
                 ?: text(if (job.inputUri == null) R.string.activity_source_link else R.string.activity_source_file),
-            target = job.targetFormat?.label ?: text(R.string.activity_source_file),
+            target = (snapshot.next ?: snapshot).job.targetFormat?.label ?: text(R.string.activity_source_file),
             status = status(snapshot, after),
             facts = listOfNotNull(
                 siteOf(job)?.let { Fact(text(R.string.activity_fact_site), it) },
@@ -73,25 +81,30 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 outputs.firstOrNull()?.folder?.let { Fact(text(R.string.activity_fact_folder), it) }
             ),
             actions = actions(snapshot),
-            note = outputs.firstNotNullOfOrNull { it.folderProblem }?.let(::folderProblem)
+            note = text(R.string.activity_original_saved).takeIf { snapshot.next != null && hasOnlyOriginal(snapshot) }
+                ?: outputs.firstNotNullOfOrNull { it.folderProblem }?.let(::folderProblem)
                 ?: text(R.string.activity_restarted).takeIf { job.restarted }
         )
     }
+
+    /** The conversion did not work, and the user got what had been downloaded. */
+    private fun hasOnlyOriginal(snapshot: JobSnapshot) = snapshot.current !== snapshot &&
+        snapshot.current.outputs.isEmpty() && snapshot.outputs.isNotEmpty()
 
     private fun size(isDownload: Boolean, otherwise: Int) = if (isDownload) R.string.activity_fact_size else otherwise
 
     private fun siteOf(job: JobEntity): String? = job.sourceLink?.let { it.toUri().host }
 
     private fun status(snapshot: JobSnapshot, sizeAfter: Long?): JobRowStatus {
-        val (job, progress) = snapshot
+        val (job, progress) = snapshot.current
         return when (job.state) {
             JobState.Queued -> JobRowStatus.Waiting(text(R.string.activity_queued))
 
             JobState.Waiting -> JobRowStatus.Waiting(waiting(job.errorCode))
 
-            JobState.Running -> JobRowStatus.Running(progress?.percent, timeLeft(snapshot))
+            JobState.Running -> JobRowStatus.Running(progress?.percent, inStep(snapshot, timeLeft(snapshot.current)))
 
-            JobState.Verifying -> JobRowStatus.Running(null, text(R.string.activity_verifying))
+            JobState.Verifying -> JobRowStatus.Running(null, inStep(snapshot, text(R.string.activity_verifying)))
 
             JobState.Paused -> JobRowStatus.Paused(
                 progress?.percent ?: 0,
@@ -104,6 +117,13 @@ internal class JobTexts(private val resources: Resources, private val format: Va
 
             JobState.Cancelled -> JobRowStatus.Cancelled(text(R.string.activity_cancelled))
         }
+    }
+
+    /** The bar of a linked job fills twice. Without a word about it, that looks like a fault. */
+    private fun inStep(snapshot: JobSnapshot, detail: String): String {
+        if (snapshot.next == null) return detail
+        val step = if (snapshot.current === snapshot) 1 else 2
+        return resources.getString(R.string.activity_step, format.count(step), format.count(2), detail)
     }
 
     private fun timeLeft(snapshot: JobSnapshot): String {
@@ -186,7 +206,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
 
             ErrorCode.LiveStream -> R.string.activity_problem_live
 
-            ErrorCode.PasswordNeeded -> if (source in office) {
+            ErrorCode.PasswordNeeded -> if (source in FileFormat.office) {
                 R.string.activity_problem_password_office
             } else {
                 R.string.activity_problem_password
@@ -194,7 +214,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
 
             ErrorCode.NotAllowed -> R.string.activity_problem_not_allowed
 
-            ErrorCode.NoText -> if (source in office) {
+            ErrorCode.NoText -> if (source in FileFormat.office) {
                 R.string.activity_problem_no_text_office
             } else {
                 R.string.activity_problem_no_text
@@ -215,7 +235,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     )
 
     private fun actions(snapshot: JobSnapshot): List<JobAction> {
-        val job = snapshot.job
+        val job = snapshot.current.job
         return when (job.state) {
             JobState.Waiting -> if (job.errorCode == ErrorCode.WaitingForWifi) {
                 listOf(JobAction.UseMobileData, JobAction.Pause, JobAction.Cancel)
@@ -231,31 +251,21 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 listOf(JobAction.Resume, JobAction.Cancel)
             }
 
-            JobState.Done -> when {
-                snapshot.outputs.isEmpty() -> emptyList()
-
-                job.kind == JobKind.Conversion &&
-                    (job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf) -> listOf(
-                    JobAction.Share,
-                    JobAction.Open,
-                    JobAction.ConvertAgain
-                )
-
-                else -> listOf(JobAction.Share, JobAction.Open)
+            JobState.Done, JobState.Failed, JobState.Cancelled -> buildList {
+                if (snapshot.canRetry) add(JobAction.Retry)
+                if (snapshot.results.isNotEmpty()) {
+                    add(JobAction.Share)
+                    add(JobAction.Open)
+                }
+                val isUsable = job.targetFormat?.kind == MediaKind.Image || job.targetFormat == FileFormat.Pdf
+                if (job.state == JobState.Done && job.kind == JobKind.Conversion && isUsable &&
+                    snapshot.results.isNotEmpty()
+                ) {
+                    add(JobAction.ConvertAgain)
+                }
             }
-
-            JobState.Failed -> if (job.errorCode in hopeless || !canRepeat(job)) {
-                emptyList()
-            } else {
-                listOf(JobAction.Retry)
-            }
-
-            JobState.Cancelled -> if (canRepeat(job)) listOf(JobAction.Retry) else emptyList()
         }
     }
-
-    /** The link of a download may have been cleaned up. */
-    private fun canRepeat(job: JobEntity) = job.kind == JobKind.Conversion || job.sourceLink != null
 
     private fun text(id: Int): String = resources.getString(id)
 
@@ -264,27 +274,29 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     private companion object {
         const val LONGEST_GUESS_HOURS = 24
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
-
-        val office = setOf(FileFormat.Docx, FileFormat.Pptx, FileFormat.Odt, FileFormat.Xlsx, FileFormat.Ods)
-
-        /** Trying again gives the same answer. */
-        val hopeless = setOf(
-            ErrorCode.UnsupportedFormat,
-            ErrorCode.RestrictedPlatform,
-            ErrorCode.ProtectedStream,
-            ErrorCode.TooLarge,
-            ErrorCode.UnsafeFile,
-            // A password is not kept, so only choosing the file again brings the question back.
-            ErrorCode.PasswordNeeded,
-            ErrorCode.NotAllowed,
-            ErrorCode.NoText
-        )
     }
 }
 
+/** What there is to share. When a conversion failed after its download, that is the original. */
+internal val JobSnapshot.results: List<OutputEntity> get() = current.outputs.ifEmpty { outputs }
+
 /** The files that a batch made and that are still in the history. */
 internal fun resultsOf(jobs: List<JobSnapshot>, batchId: String): List<OutputEntity> =
-    jobs.filter { it.job.batchId == batchId && it.job.state == JobState.Done }.flatMap { it.outputs }
+    jobs.filter { it.job.batchId == batchId && it.current.job.state == JobState.Done }.flatMap { it.results }
+
+/** Searches the names from before and after the conversion, in any spelling. */
+internal fun JobSnapshot.isIn(view: HistoryView): Boolean {
+    val kinds = listOfNotNull(job.kind, next?.job?.kind)
+    val fits = when (view.filter) {
+        HistoryFilter.All -> true
+        HistoryFilter.Conversions -> JobKind.Conversion in kinds
+        HistoryFilter.Downloads -> JobKind.Download in kinds
+        HistoryFilter.Failed -> current.job.state == JobState.Failed
+    }
+    val text = SearchText.normalize(view.search.orEmpty())
+    if (!fits || text.isEmpty()) return fits
+    return (listOf(job.searchName) + (outputs + current.outputs).map { it.searchName }).any { text in it }
+}
 
 @Composable
 internal fun rememberJobTexts(): JobTexts {

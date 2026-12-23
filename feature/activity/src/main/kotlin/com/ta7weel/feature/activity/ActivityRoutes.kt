@@ -2,7 +2,6 @@ package com.ta7weel.feature.activity
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -14,13 +13,19 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ta7weel.core.database.OutputEntity
+import com.ta7weel.core.files.FileIntents
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The list of jobs, with the real ones in it. */
 @Composable
@@ -40,8 +45,19 @@ fun ActivityRoute(
     val onAction = rememberJobActions(model, list, onConvertAgain, onHelp)
     // Whatever the answer is, the jobs go on.
     val permission = rememberLauncherForActivityResult(RequestPermission()) { model.notificationsAnswered() }
+    val view by model.view.collectAsStateWithLifecycle()
+    var isClearing by rememberSaveable { mutableStateOf(false) }
+    if (isClearing) {
+        ClearHistoryDialog(
+            onClear = {
+                isClearing = false
+                model.clear(it)
+            },
+            onCancel = { isClearing = false }
+        )
+    }
     ActivityScreen(
-        state = rememberUiState(list),
+        state = rememberUiState(list, view),
         notices = notices,
         noticeActions = NoticeActions(
             onAllowNotifications = {
@@ -60,6 +76,7 @@ fun ActivityRoute(
         modifier = modifier,
         selectedJob = selectedJob,
         onShareBatch = { batch -> (list as? JobList.Loaded)?.let { context.share(resultsOf(it.jobs, batch)) } },
+        history = HistoryActions(model::show, model::retryAll, onClear = { isClearing = true }),
         actions = actions
     )
 }
@@ -70,8 +87,10 @@ fun JobDetailRoute(id: String, onBack: (() -> Unit)?, onConvertAgain: (List<Uri>
     val model: ActivityViewModel = hiltViewModel()
     val list by model.list.collectAsStateWithLifecycle()
     val onAction = rememberJobActions(model, list, onConvertAgain, onHelp)
-    val job = (rememberUiState(list) as? ActivityUiState.Ready)?.job(id) ?: return
-    JobDetailScreen(job, onBack, onAction = { onAction(id, it) })
+    val texts = rememberJobTexts()
+    // The job stays on the screen when the list beside it leaves it out.
+    val job = remember(list, texts, id) { (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.let(texts::job) }
+    if (job != null) JobDetailScreen(job, onBack, onAction = { onAction(id, it) })
 }
 
 @Composable
@@ -87,16 +106,19 @@ fun BackgroundHelpRoute(onBack: () -> Unit) {
     )
 }
 
+/** The history can have thousands of jobs, and a running one changes it every second. */
 @Composable
-private fun rememberUiState(list: JobList): ActivityUiState {
+private fun rememberUiState(list: JobList, view: HistoryView): ActivityUiState {
     val texts = rememberJobTexts()
-    return remember(list, texts) {
-        when (list) {
-            JobList.Loading -> ActivityUiState.Loading
-            JobList.Failed -> ActivityUiState.Failed
-            is JobList.Loaded -> texts.list(list.jobs)
-        }
-    }
+    var state by remember(texts) { mutableStateOf(texts.state(list, view)) }
+    LaunchedEffect(list, view, texts) { state = withContext(Dispatchers.Default) { texts.state(list, view) } }
+    return state
+}
+
+private fun JobTexts.state(list: JobList, view: HistoryView): ActivityUiState = when (list) {
+    JobList.Loading -> ActivityUiState.Loading
+    JobList.Failed -> ActivityUiState.Failed
+    is JobList.Loaded -> list(list.jobs, view)
 }
 
 @Composable
@@ -108,7 +130,7 @@ private fun rememberJobActions(
 ): (String, JobAction) -> Unit {
     val context = LocalContext.current
     return { id, action ->
-        val results = (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.outputs.orEmpty()
+        val results = (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.results.orEmpty()
         when (action) {
             JobAction.Share -> context.share(results)
             JobAction.Open -> results.firstOrNull()?.let(context::open)
@@ -121,11 +143,8 @@ private fun rememberJobActions(
 
 /** The first tap on a phone asks which app should open this kind of file. */
 private fun Context.open(output: OutputEntity) {
-    val view = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(output.uri.toUri(), output.mimeType)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
-        startActivity(view)
+        startActivity(FileIntents.view(output.uri.toUri(), output.mimeType))
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, R.string.activity_open_nothing, Toast.LENGTH_LONG).show()
     }
@@ -141,18 +160,5 @@ private fun Context.share(outputs: List<OutputEntity>) {
     }
 }
 
-/** Other apps may read exactly these files, and only because the permission is given here by name. */
-internal fun shareIntent(outputs: List<OutputEntity>): Intent {
-    val addresses = outputs.map { it.uri.toUri() }
-    val types = outputs.map { it.mimeType }.distinct()
-    val intent = if (addresses.size == 1) {
-        Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, addresses.single())
-    } else {
-        Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(addresses))
-    }
-    intent.type = types.singleOrNull() ?: "*/*"
-    intent.clipData = ClipData(null, types.toTypedArray(), ClipData.Item(addresses.first())).apply {
-        addresses.drop(1).forEach { addItem(ClipData.Item(it)) }
-    }
-    return intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-}
+internal fun shareIntent(outputs: List<OutputEntity>): Intent =
+    FileIntents.share(outputs.take(FileIntents.MOST_SHARED).map { it.uri.toUri() to it.mimeType })
