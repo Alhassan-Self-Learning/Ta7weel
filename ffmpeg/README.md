@@ -6,7 +6,7 @@ Builds the FFmpeg that the app uses for MP3, GIF and older videos, with
 
 - `versions.env`: every source, as the commit of its release, and the Android tools.
 - `configure.options`: the formats that are in. Everything else is off, and so is the network.
-- `patches/`: our changes to FFmpegKitNext, and in `patches/ffmpeg/` one to FFmpeg, each with its reason.
+- `patches/`: our changes to FFmpegKitNext, and in `patches/ffmpeg/` those to FFmpeg, each with its reason.
 - `build.sh`: does everything, `build.sh <folder>`. It needs Linux, the NDK named in `versions.env`, `nasm`,
   5 GB of free disk and about half an hour.
 - `package.sh`: packs the result. It refuses one that is not under the LGPL, is not aligned to 16 KB, can open a

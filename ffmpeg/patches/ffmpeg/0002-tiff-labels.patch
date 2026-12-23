@@ -1,0 +1,23 @@
+Opens a TIFF that has labels FFmpeg does not know, when damage has to be an error. Without this the same setting
+refuses every picture that a scanner, a camera or a drawing app has written its own labels into.
+
+diff --git a/libavcodec/tiff.c b/libavcodec/tiff.c
+index 6e1c43c..a6e442c 100644
+--- a/libavcodec/tiff.c
++++ b/libavcodec/tiff.c
+@@ -1890,12 +1890,9 @@ static int tiff_decode_tag(TiffContext *s, AVFrame *frame)
+         tiff_set_type(s, TIFF_TYPE_CINEMADNG);
+         break;
+     default:
+-        if (s->avctx->err_recognition & AV_EF_EXPLODE) {
+-            av_log(s->avctx, AV_LOG_ERROR,
+-                   "Unknown or unsupported tag %d/0x%0X\n",
+-                   tag, tag);
+-            return AVERROR_INVALIDDATA;
+-        }
++        av_log(s->avctx, AV_LOG_VERBOSE,
++               "Unknown or unsupported tag %d/0x%0X\n",
++               tag, tag);
+     }
+ end:
+     if (s->bpp > 128U) {

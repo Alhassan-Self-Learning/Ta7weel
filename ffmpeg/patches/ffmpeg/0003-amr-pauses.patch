@@ -1,0 +1,43 @@
+Reads the pauses in AMR recordings. Phones write a short description of the noise there, or nothing. FFmpeg gives up on
+such a frame, so the recording gets shorter, or fails when it is mostly pauses. Silence of the right length replaces it.
+
+diff --git a/libavcodec/amrnbdec.c b/libavcodec/amrnbdec.c
+index b8e3406..afbcdbd 100644
+--- a/libavcodec/amrnbdec.c
++++ b/libavcodec/amrnbdec.c
+@@ -979,6 +979,18 @@ static int amrnb_decode_frame(AVCodecContext *avctx, AVFrame *frame,
+         int channel_size;
+         int i, subframe;
+ 
++        if (buf_size > 0) {
++            // A pause: a description of the noise in it, or nothing at all.
++            const int type = buf[0] >> 3 & 0x0F;
++            const int size = type == MODE_DTX ? frame_sizes_nb[MODE_DTX] + 1 : 1;
++            if ((type == MODE_DTX || type == 15) && buf_size >= size) {
++                memset(buf_out, 0, AMR_BLOCK_SIZE * sizeof(*buf_out));
++                buf      += size;
++                buf_size -= size;
++                continue;
++            }
++        }
++
+         p->cur_frame_mode = unpack_bitstream(p, buf, buf_size);
+         if (p->cur_frame_mode == NO_DATA) {
+             av_log(avctx, AV_LOG_ERROR, "Corrupt bitstream\n");
+diff --git a/libavcodec/amrwbdec.c b/libavcodec/amrwbdec.c
+index 3557b47..0836320 100644
+--- a/libavcodec/amrwbdec.c
++++ b/libavcodec/amrwbdec.c
+@@ -1165,8 +1165,10 @@ static int amrwb_decode_frame(AVCodecContext *avctx, AVFrame *frame,
+         }
+ 
+         if (ctx->fr_cur_mode == MODE_SID) { /* Comfort noise frame */
+-            avpriv_request_sample(avctx, "SID mode");
+-            return AVERROR_PATCHWELCOME;
++            av_samples_set_silence(&frame->extended_data[ch], 0, frame->nb_samples, 1, AV_SAMPLE_FMT_FLT);
++            buf += expected_fr_size;
++            buf_size -= expected_fr_size;
++            continue;
+         }
+ 
+         ff_amr_bit_reorder((uint16_t *) &ctx->frame, sizeof(AMRWBFrame),
