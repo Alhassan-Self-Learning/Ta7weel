@@ -4,7 +4,7 @@ Everything in them is made up. They come from three writers: python-docx and its
 own format for locked files. The tests use the committed files. Run this again only to add a sample, and look at what it
 makes:
 
-    pip install python-docx==1.2.0 python-pptx==1.0.2 openpyxl==3.1.5 msoffcrypto-tool==6.0.0
+    pip install python-docx==1.2.0 python-pptx==1.0.2 openpyxl==3.1.5 msoffcrypto-tool==6.1.2
     python3 testing/samples/make_office.py      # needs soffice of LibreOffice 24.2 or later
 """
 

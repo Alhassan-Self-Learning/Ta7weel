@@ -1,0 +1,58 @@
+{
+  "id": "103254962155278888",
+  "created_at": "2026-11-03T10:15:00.000Z",
+  "in_reply_to_id": null,
+  "sensitive": false,
+  "spoiler_text": "",
+  "visibility": "public",
+  "language": "en",
+  "uri": "https://mastodon.social/users/salma/statuses/103254962155278888",
+  "url": "https://mastodon.social/@salma/103254962155278888",
+  "edited_at": null,
+  "content": "<p>Four pictures from the old souq &amp; the harbour. <a href=\"https://mastodon.social/tags/muscat\" class=\"mention hashtag\" rel=\"tag\">#<span>muscat</span></a></p><p>Taken this morning</p>",
+  "reblog": null,
+  "account": {
+    "id": "1",
+    "username": "salma",
+    "acct": "salma",
+    "display_name": "Salma سلمى",
+    "url": "https://mastodon.social/@salma"
+  },
+  "media_attachments": [
+    {
+      "id": "1",
+      "type": "image",
+      "url": "https://files.mastodon.social/media_attachments/files/1/original/a.png",
+      "preview_url": "https://files.mastodon.social/media_attachments/files/1/small/a.png",
+      "remote_url": null,
+      "meta": {"original": {"width": 1920, "height": 1280, "size": "1920x1280", "aspect": 1.5}},
+      "description": "The gate of the souq",
+      "blurhash": "UFBWY:8_0Jxv4mx]t8t64.%M-:IUWGWAt6M}"
+    },
+    {
+      "id": "2",
+      "type": "video",
+      "url": "https://files.mastodon.social/media_attachments/files/2/original/b.mp4",
+      "preview_url": "https://files.mastodon.social/media_attachments/files/2/small/b.png",
+      "remote_url": null,
+      "meta": {"original": {"width": 1280, "height": 720, "frame_rate": "30/1", "duration": 12.5, "bitrate": 900000}},
+      "description": null
+    },
+    {
+      "id": "3",
+      "type": "gifv",
+      "url": "https://files.mastodon.social/media_attachments/files/3/original/c.mp4",
+      "preview_url": "https://files.mastodon.social/media_attachments/files/3/small/c.png",
+      "remote_url": null,
+      "description": null
+    },
+    {
+      "id": "4",
+      "type": "unknown",
+      "url": null,
+      "preview_url": null,
+      "remote_url": "https://photos.example.org/d.webp",
+      "description": null
+    }
+  ]
+}

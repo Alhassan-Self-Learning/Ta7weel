@@ -12,6 +12,8 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.engine.api.DownloadOptions
+import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.testing.SampleJobs
 import com.ta7weel.testing.SampleJobs.Companion.change
 import com.ta7weel.testing.SampleJobs.Companion.done
@@ -46,6 +48,7 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         Stopped("job_stopped", { Detail("stopped", otherStates) }),
         OtherFolder("job_other_folder", { Detail("folder", otherStates) }),
         Downloads("activity_downloads", { Screen(rememberJobTexts().list(downloads)) }),
+        FromAPost("job_from_post", { Detail("post", listOf(fromAPost)) }),
         Restarted("job_restarted", { Detail("restarted", downloads) }),
         HelpXiaomi("help_xiaomi", { Help(PhoneMaker.Xiaomi, offerStrongest = true) }),
         HelpSamsung("help_samsung", { Help(PhoneMaker.Samsung) }),
@@ -117,6 +120,13 @@ private val downloads = listOf(
     },
     download("done", "photo.jpg", 3_400_000) { this }.done("photo.jpg", 3_400_000, "Pictures/Ta7weel")
 )
+
+private val fromAPost = download("post", "Nizwa Fort.jpg", 5_400_000) {
+    copy(
+        sourceLink = "https://upload.wikimedia.org/a.jpg",
+        options = DownloadOptions(picked = PickedFile("Salma Al-Harthy", "CC BY-SA 4.0")).toJson()
+    )
+}.done("Nizwa Fort.jpg", 5_400_000, "Pictures/Ta7weel")
 
 private val batch = List(3) {
     job("photo-$it", "IMG_204$it.HEIC", FileFormat.Heic, FileFormat.Jpeg, 4_700_000)

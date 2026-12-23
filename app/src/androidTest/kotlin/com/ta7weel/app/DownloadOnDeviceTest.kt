@@ -15,6 +15,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import com.ta7weel.engine.api.DownloadOptions
+import com.ta7weel.engine.api.PickedFile
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -99,21 +100,28 @@ class DownloadOnDeviceTest {
         }
     }
 
-    private suspend fun submit(path: String, isPrivate: Boolean = false): String = jobs.submit(
+    private suspend fun submit(
+        path: String,
+        isPrivate: Boolean = false,
+        name: String = path.substringAfterLast('/'),
+        picked: PickedFile? = null
+    ): String = jobs.submit(
         "Device test",
         listOf(
             NewJob(
                 kind = JobKind.Download,
-                inputName = path.substringAfterLast('/'),
+                inputName = name,
                 sourceLink = "http://${TestServer.HOST}:${server.port}$path",
-                options = DownloadOptions(allowHttp = true).toJson(),
+                options = DownloadOptions(allowHttp = true, picked = picked).toJson(),
                 isPrivate = isPrivate
             )
         )
     )
 
-    private fun download(path: String): JobSnapshot = runBlocking {
-        val batch = submit(path)
+    private fun download(path: String) = finish { submit(path) }
+
+    private fun finish(submit: suspend () -> String): JobSnapshot = runBlocking {
+        val batch = submit()
         val ended = setOf(JobState.Done, JobState.Failed, JobState.Paused)
         val done = withTimeoutOrNull(2.minutes) {
             jobs.jobs.first { all -> all.any { it.job.batchId == batch && it.job.state in ended } }
@@ -136,6 +144,17 @@ class DownloadOnDeviceTest {
         val saved = checkNotNull(application.contentResolver.openInputStream(file)).use { it.readBytes() }
         application.contentResolver.delete(file, null, null)
         assertArrayEquals(film, saved)
+    }
+
+    /** The post was asked already, so only the file itself is. It gets the name from the list. */
+    @Test
+    fun aFileFromAPostIsAskedForOnce() {
+        val author = PickedFile("Ann", "CC BY 4.0")
+        val done = finish { submit("/film.mp4", name = "Ann - Holiday.mp4", picked = author) }
+        application.contentResolver.delete(assertDone(done), null, null)
+        assertEquals("Ann - Holiday.mp4", done.outputs.single().name)
+        assertEquals(listOf("/film.mp4"), asked.toList())
+        assertEquals(author, DownloadOptions.fromJson(done.job.options)?.picked)
     }
 
     /** Android's own media code has to be able to read the file that was put together. */

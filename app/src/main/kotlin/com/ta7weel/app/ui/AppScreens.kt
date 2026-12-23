@@ -140,7 +140,7 @@ internal class AppScreens(
             state = state,
             onClose = navigator::back,
             modifier = if (wide()) Modifier.padding(top = Spacing.xl) else Modifier,
-            download = { DownloadRoute(it, onStarted = { follow() }) }
+            download = { DownloadRoute(it.link, it.platform, onStarted = { follow() }, navigator::back) }
         ) { files, note ->
             ConvertRoute(
                 files = files.files,

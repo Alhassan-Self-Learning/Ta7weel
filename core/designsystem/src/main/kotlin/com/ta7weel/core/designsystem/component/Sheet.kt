@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -165,23 +168,51 @@ fun SheetLayout(
                 .padding(horizontal = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl)
         ) {
-            Column {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Text(
-                    supporting,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            SheetTitle(title, supporting)
             content()
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.l),
-            content = action
-        )
+        SheetAction(action)
     }
 }
+
+/** The same layout around a list that can be long. */
+@Composable
+fun ListSheetLayout(
+    title: String,
+    supporting: String,
+    modifier: Modifier = Modifier,
+    action: @Composable ColumnScope.() -> Unit,
+    content: LazyListScope.() -> Unit
+) {
+    Column(modifier.fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f, fill = false),
+            contentPadding = PaddingValues(horizontal = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s)
+        ) {
+            item { SheetTitle(title, supporting) }
+            content()
+        }
+        SheetAction(action)
+    }
+}
+
+@Composable
+private fun SheetTitle(title: String, supporting: String) = Column {
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.semantics { heading() }
+    )
+    Text(
+        supporting,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun SheetAction(action: @Composable ColumnScope.() -> Unit) = Column(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.l),
+    content = action
+)

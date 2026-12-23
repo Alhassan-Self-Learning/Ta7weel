@@ -1,0 +1,31 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "normalized": [{"fromencoded": false, "from": "File:Nizwa_Fort.jpg", "to": "File:Nizwa Fort.jpg"}],
+    "pages": [
+      {
+        "pageid": 317966,
+        "ns": 6,
+        "title": "File:Nizwa Fort.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 5400123,
+            "width": 4000,
+            "height": 3000,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Nizwa_Fort.jpg/320px-Nizwa_Fort.jpg",
+            "thumbwidth": 320,
+            "thumbheight": 240,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Nizwa_Fort.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Nizwa_Fort.jpg",
+            "mime": "image/jpeg",
+            "extmetadata": {
+              "Artist": {"value": "<a href=\"//commons.wikimedia.org/wiki/User:Ann\" title=\"User:Ann\">Ann</a>", "source": "commons-desc-page"},
+              "LicenseShortName": {"value": "CC BY-SA 4.0", "source": "commons-desc-page", "hidden": ""}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

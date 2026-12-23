@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api(project(":core:jobs"))
     implementation(project(":core:designsystem"))
+    implementation(project(":engine:api"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -22,11 +22,10 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
     enum class Case(val fileName: String, val state: IntakeState) {
         Reading("reading", IntakeState.Reading(50)),
-        HandOff("handoff", IntakeState.HandOff(Platform("youtube", "YouTube", "يوتيوب"))),
         ALink("link", IntakeState.Download(link("https://files.example.org/clips/holiday%20in%20Salalah.mp4"), null)),
         FirstLink("link_first", IntakeState.Download(link("https://files.example.org/lecture.mp3"), null)),
         HttpLink("link_http", IntakeState.Download(link("http://files.example.org/lecture.mp3"), null)),
-        OpenPlatform("link_platform", IntakeState.Download(link("https://archive.org/details/a"), archive)),
+        SwitchedOff("switched_off", IntakeState.SwitchedOff(archive)),
         Unreadable("unreadable", IntakeState.Refused(IntakeProblem.UnreadableFiles, 1)),
         Unsupported("unsupported", IntakeState.Refused(IntakeProblem.UnsupportedFiles, 3)),
         Broken("broken_link", IntakeState.Refused(IntakeProblem.BrokenLink)),
@@ -50,8 +49,8 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
                         case.state,
                         onClose = {},
                         download = {
-                            val name = SafeName.clean(LinkNames.of(it))
-                            DownloadSheet(name, it, showsRights = case != Case.ALink, onStart = {})
+                            val name = SafeName.clean(LinkNames.of(it.link))
+                            DownloadSheet(name, it.link, showsRights = case != Case.ALink, onStart = {})
                         }
                     ) { _, _ -> error("No files here") }
                 }

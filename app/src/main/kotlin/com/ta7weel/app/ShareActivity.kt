@@ -67,7 +67,9 @@ class ShareActivity : ComponentActivity() {
                 Toast.makeText(this@ShareActivity, getString(R.string.share_started, title), Toast.LENGTH_LONG).show()
                 close()
             }
-            IntakeSheet(state, close, download = { DownloadRoute(it, started) }) { files, note ->
+            IntakeSheet(state, close, download = {
+                DownloadRoute(it.link, it.platform, started, close)
+            }) { files, note ->
                 ConvertRoute(files = files.files, note = note, onStarted = started, onClose = close)
             }
         }
