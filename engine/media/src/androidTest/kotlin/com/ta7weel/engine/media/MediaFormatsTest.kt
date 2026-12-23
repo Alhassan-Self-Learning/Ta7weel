@@ -179,7 +179,10 @@ class MediaFormatsTest {
         }
     }
 
-    /** Each way is tried by itself, because an emulator would otherwise only prove the first one that works. */
+    /**
+     * This way is tried by itself, because an emulator would otherwise only prove the first one that works.
+     * It uses Android's own decoder: the emulator's says it reads HEVC with 10 bits, and cannot.
+     */
     @Test
     fun ourOwnWayFromHdrWorks() {
         for (sample in listOf("clip-hdr-hlg.mp4", "clip-hdr-pq.mp4")) {
@@ -187,8 +190,8 @@ class MediaFormatsTest {
             val contents = reader.look(request.input.uri)
             val plan = MediaPlanner(contents, FileFormat.Mp4, request.options).plan()
             runBlocking {
-                Exporter(context, phone)
-                    .export(request.input.uri, contents, plan, Way(Colors.ByOwnEffect), request.options, output) {}
+                val way = Way(Colors.ByOwnEffect, ownDecoder = true)
+                Exporter(context, phone).export(request.input.uri, contents, plan, way, request.options, output) {}
             }
             assertPlays("$sample with our own effect", tolerance = HDR_TOLERANCE)
         }

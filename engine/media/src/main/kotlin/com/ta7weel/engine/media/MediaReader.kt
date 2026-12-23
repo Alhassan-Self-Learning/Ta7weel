@@ -98,14 +98,15 @@ internal class MediaReader(private val context: Context) {
         formats.indices.filter { formats[it].isPlayable }.forEach(extractor::selectTrack)
         var last = 0L
         var step = 0L
-        while (extractor.sampleTime >= 0) {
+        var more = extractor.sampleTime >= 0
+        while (more) {
             context.ensureActive()
             val time = extractor.sampleTime
             if (time > last) {
                 step = time - last
                 last = time
             }
-            extractor.advance()
+            more = extractor.moveOn()
         }
         last + step
     }
@@ -183,6 +184,18 @@ internal val MediaFormat.isPlayable get() = mimeType.startsWith("video/") || mim
 
 @OptIn(UnstableApi::class)
 internal fun MediaExtractorCompat.formats(): List<MediaFormat> = (0 until trackCount).map(::getTrackFormat)
+
+/**
+ * Goes to the next sample, and returns false when there is none. At the end of a FLAC file, Media3 1.11 hands out the
+ * last sample again and again, for ever. Two samples of FLAC never have the same time.
+ */
+@OptIn(UnstableApi::class)
+internal fun MediaExtractorCompat.moveOn(): Boolean {
+    val time = sampleTime
+    val track = sampleTrackIndex
+    if (!advance()) return false
+    return sampleTime != time || sampleTrackIndex != track || getTrackFormat(track).mimeType != MimeTypes.AUDIO_FLAC
+}
 
 @OptIn(UnstableApi::class)
 internal inline fun <T> MediaExtractorCompat.use(block: (MediaExtractorCompat) -> T): T = try {

@@ -62,7 +62,7 @@ internal class SampleWriter(private val context: Context) {
             buffer.clear()
             extractor.readSampleData(buffer, 0)
             wav.add(buffer, extractor.sampleTime)
-            extractor.advance()
+            if (!extractor.moveOn()) return
         }
     }
 
@@ -87,12 +87,18 @@ internal class SampleWriter(private val context: Context) {
 
     private suspend fun pump(extractor: MediaExtractorCompat, codec: MediaCodec, wav: WavFile, progress: Progress) {
         val info = MediaCodec.BufferInfo()
-        var allRead = false
+        var more = extractor.sampleTime >= 0
+        var toldTheEnd = false
         while (true) {
             progress.at(info.presentationTimeUs)
-            if (!allRead) {
+            if (!toldTheEnd) {
                 val index = codec.dequeueInputBuffer(WAIT_US)
-                if (index >= 0) allRead = feed(extractor, codec, index, wav.endUs)
+                if (index >= 0 && more && extractor.sampleTime < wav.endUs) {
+                    more = feed(extractor, codec, index)
+                } else if (index >= 0) {
+                    codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    toldTheEnd = true
+                }
             }
             val index = codec.dequeueOutputBuffer(info, WAIT_US)
             if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) wav.start(codec.outputFormat)
@@ -107,17 +113,12 @@ internal class SampleWriter(private val context: Context) {
         }
     }
 
-    /** Returns true when there is nothing more to read. */
-    private fun feed(extractor: MediaExtractorCompat, codec: MediaCodec, index: Int, endUs: Long): Boolean {
+    /** Returns false when there is nothing more to read. */
+    private fun feed(extractor: MediaExtractorCompat, codec: MediaCodec, index: Int): Boolean {
         val time = extractor.sampleTime
-        if (time < 0 || time >= endUs) {
-            codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-            return true
-        }
         val size = extractor.readSampleData(checkNotNull(codec.getInputBuffer(index)), 0)
         codec.queueInputBuffer(index, 0, size.coerceAtLeast(0), time, 0)
-        extractor.advance()
-        return false
+        return extractor.moveOn()
     }
 
     private class Progress(private val plan: MediaPlan, private val onPercent: suspend (Int) -> Unit) {

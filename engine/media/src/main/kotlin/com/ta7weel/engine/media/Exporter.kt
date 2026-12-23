@@ -13,12 +13,14 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.container.Mp4LocationData
 import androidx.media3.container.Mp4TimestampData
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultAssetLoaderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -66,7 +68,14 @@ internal class Exporter(private val context: Context, private val encoders: Enco
                 val transformer = Transformer.Builder(context)
                     .setLooper(thread.looper)
                     .setEncoderFactory(encoders.factoryFor(plan, way))
-                    .setMuxerFactory(InAppMp4Muxer.Factory { keepOnly(options, it) })
+                    .setAssetLoaderFactory(
+                        DefaultAssetLoaderFactory(context, decodersFor(context, way), Clock.DEFAULT, null)
+                    )
+                    .setMuxerFactory(
+                        InAppMp4Muxer.Factory { keepOnly(options, it) }
+                            // Otherwise every file has 400 KB of nothing at its start.
+                            .setAttemptStreamableOutputEnabled(false)
+                    )
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .apply { videoType(contents, plan)?.let(::setVideoMimeType) }
                     .addListener(Outcome(done))

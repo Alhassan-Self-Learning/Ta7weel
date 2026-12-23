@@ -149,8 +149,11 @@ class MediaConverter internal constructor(context: Context, private val encoders
         /** Goes through the ways this phone may have, and returns what is worth knowing about the one that worked. */
         private suspend fun export(contents: Contents, plan: MediaPlan): ResultNote? {
             val steps = stepsFor(contents, plan)
-            for ((index, step) in steps.withIndex()) {
-                val (attempt, way) = step
+            var index = 0
+            var ownDecoder = false
+            while (true) {
+                val attempt = steps[index].first
+                val way = steps[index].second.copy(ownDecoder = ownDecoder)
                 try {
                     val result = exporter.export(source, contents, attempt, way, options, request.output, report)
                     val picture = attempt.picture as? PicturePlan.Encode ?: return way.note
@@ -158,11 +161,18 @@ class MediaConverter internal constructor(context: Context, private val encoders
                     val smaller = result.width > 0 && pixels < picture.width.toLong() * picture.height * 9 / 10
                     return way.note ?: ResultNote.SmallerPicture.takeIf { smaller }
                 } catch (e: ExportException) {
-                    if (index == steps.lastIndex || !e.isAboutThePhone) throw e
+                    if (!e.isAboutThePhone) throw e
                     Log.w(TAG, "$attempt with $way: ${e.errorCodeName}", e.withoutNames())
+                    when {
+                        // Only the decoder changes. What was asked for is still possible.
+                        e.isAboutTheDecoder && !ownDecoder -> ownDecoder = true
+
+                        e.isAboutTheDecoder || index == steps.lastIndex -> throw e
+
+                        else -> index++
+                    }
                 }
             }
-            error("There is always a way to try")
         }
 
         private suspend fun verified(contents: Contents, plan: MediaPlan, note: ResultNote?): EngineEvent.Output {
@@ -216,7 +226,7 @@ class MediaConverter internal constructor(context: Context, private val encoders
             }
             val fallback = plan.copy(picture = standard.withMoreBitsThan(picture))
             colors.forEach { add(fallback to Way(it, note = note)) }
-            add(fallback to Way(colors.last(), withoutHardware = true, note = note))
+            add(fallback to Way(colors.last(), ownEncoder = true, note = note))
         }
     }
 
@@ -246,6 +256,11 @@ class MediaConverter internal constructor(context: Context, private val encoders
         /** Another way can work only if the file itself is fine and there is room. */
         private val ExportException.isAboutThePhone: Boolean
             get() = causes().none { it is IOException } && !isStorageFull()
+
+        /** Not a decoder that is asked for other colours than it can give: another way does not ask it. */
+        private val ExportException.isAboutTheDecoder: Boolean
+            get() = errorCode == ExportException.ERROR_CODE_DECODER_INIT_FAILED ||
+                errorCode == ExportException.ERROR_CODE_DECODING_FAILED
 
         private fun codeOf(e: ExportException): ErrorCode = when {
             e.isStorageFull() -> ErrorCode.NotEnoughSpace

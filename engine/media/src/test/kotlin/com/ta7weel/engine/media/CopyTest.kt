@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,6 +91,7 @@ class CopyTest {
         assertEquals(240, end.height)
         assertEquals(3000.0, end.durationMs!!.toDouble(), 100.0)
         assertEquals("ftyp", output.readBytes().copyOfRange(4, 8).decodeToString())
+        assertTrue("${output.length()} bytes from ${input.length()}", output.length() < input.length() * 11 / 10)
         for (kind in listOf("video/avc", "audio/mp4a-latm")) {
             val before = samplesOf(input, kind)
             val after = samplesOf(output, kind)
@@ -257,8 +259,9 @@ class CopyTest {
             val info = runBlocking { checkNotNull(converter.probe(input)) { name } }
             assertEquals(name, name in videos, info.hasPicture)
             assertTrue(name, info.hasSound)
-            val length = info.durationMs ?: runBlocking { MediaReader(context).measure(input) / 1000 }
-            assertEquals(name, 3000.0, length.toDouble(), 100.0)
+            assertEquals(name, 3000.0, (info.durationMs ?: 3000).toDouble(), 100.0)
+            val measured = runBlocking { withTimeout(10_000) { MediaReader(context).measure(input) / 1000 } }
+            assertEquals("$name, measured", 3000.0, measured.toDouble(), 100.0)
             println("$name: $info ${MediaReader(context).look(input.uri)}")
         }
     }
