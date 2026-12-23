@@ -166,6 +166,16 @@ class PdfTest {
         assertFalse(PdfFiles.mayBeProtected(sample("three-pages.pdf").file))
     }
 
+    /** Companies do this. The library for it is left out of the app, so nothing may ask for it either. */
+    @Test
+    fun aFileLockedWithACertificateIsNotCalledDamaged() {
+        val file = sample("locked-old.pdf").file
+        val text = file.readText(Charsets.ISO_8859_1)
+        assertTrue("/Filter /Standard" in text)
+        file.writeText(text.replace("/Filter /Standard", "/Filter /Adobe.PubSec"), Charsets.ISO_8859_1)
+        assertEquals(ErrorCode.UnsupportedFormat, codeOf { files.open(LocalPdf(file, "any")).close() })
+    }
+
     @Test
     fun whatTheAuthorForbidsIsNotDone() {
         val restricted = sample("restricted.pdf")

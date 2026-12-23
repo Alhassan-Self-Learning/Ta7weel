@@ -5,6 +5,7 @@ import android.app.Application.ActivityLifecycleCallbacks
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -16,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.JobState
+import com.ta7weel.testing.DocumentSamples
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -27,6 +29,7 @@ import org.example.sharing.SendActivity
 import org.example.sharing.SharedFiles
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -175,9 +178,51 @@ class ShareOnDeviceTest {
     }
 
     @Test
-    fun aPdf() {
-        share("application/pdf", listOf("report.pdf"))
-        OnScreen.waitFor("PDF cannot be converted yet")
+    fun aDamagedPdf() {
+        share("application/pdf", listOf(SharedFiles.DAMAGED_PDF))
+        OnScreen.waitFor("This PDF is damaged")
+    }
+
+    /** Taps Convert and returns the only new job once it is done. */
+    private fun convertDocuments(): JobSnapshot = runBlocking {
+        val before = jobs.jobs.first().map { it.job.id }.toSet()
+        OnScreen.click("Convert")
+        waitUntilClosed()
+        withTimeout(2.minutes) {
+            jobs.jobs.first { all -> all.any { it.job.id !in before && it.job.state in ENDED } }
+        }.single { it.job.id !in before }.also { assertEquals(it.job.errorCode?.name, JobState.Done, it.job.state) }
+    }
+
+    @Test
+    fun twoPdfsBecomeOne() {
+        share("application/pdf", listOf("three-pages.pdf", "five-pages.pdf"))
+        OnScreen.waitFor("2 documents")
+        OnScreen.waitFor("Choose and arrange pages")
+        val result = convertDocuments().outputs.single()
+        assertEquals("application/pdf" to "three-pages merged.pdf", result.mimeType to result.name)
+        val address = Uri.parse(result.uri)
+        val pages = checkNotNull(application.contentResolver.openFileDescriptor(address, "r")).use { file ->
+            PdfRenderer(file).use { it.pageCount }
+        }
+        assertEquals(8, pages)
+        application.contentResolver.delete(address, null, null)
+    }
+
+    @Test
+    fun aLockedPdfAsksForItsPassword() {
+        share("application/pdf", listOf("locked.pdf"))
+        OnScreen.waitFor("Unlock")
+        OnScreen.type("something else")
+        OnScreen.click("Unlock")
+        OnScreen.waitFor("This password does not fit")
+        OnScreen.type(DocumentSamples.PASSWORD)
+        OnScreen.click("Unlock")
+        OnScreen.waitFor("Choose and arrange pages")
+        val job = convertDocuments()
+        assertEquals(List(3) { "image/jpeg" }, job.outputs.map { it.mimeType })
+        // The password is nowhere in what the app keeps about the job.
+        assertFalse(DocumentSamples.PASSWORD in job.job.options)
+        job.outputs.forEach { application.contentResolver.delete(Uri.parse(it.uri), null, null) }
     }
 
     @Test

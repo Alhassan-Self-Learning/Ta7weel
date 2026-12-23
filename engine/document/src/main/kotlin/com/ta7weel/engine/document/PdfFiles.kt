@@ -57,6 +57,9 @@ internal class PdfFiles(private val folder: File, private val checkStop: () -> U
             throw e
         } catch (e: InvalidPasswordException) {
             throw FileProblem(ErrorCode.PasswordNeeded, "The PDF is locked", e)
+        } catch (e: LinkageError) {
+            // The app comes without the library for certificates.
+            throw FileProblem(ErrorCode.UnsupportedFormat, "The PDF is locked with a certificate", e)
         } catch (e: IOException) {
             throw when {
                 e is FileProblem -> e

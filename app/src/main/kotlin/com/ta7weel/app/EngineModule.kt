@@ -1,5 +1,6 @@
 package com.ta7weel.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.designsystem.R as DesignR
@@ -40,7 +41,8 @@ object EngineModule {
     @Singleton
     fun pageViewer(@ApplicationContext context: Context): PageViewer = PhonePageViewer(context)
 
-    /** The letters of the app itself are the letters of the PDFs it writes. */
+    /** The letters of the app itself are the letters of the PDFs it writes. A font opens like any other raw file. */
+    @SuppressLint("ResourceType")
     private fun documentFonts(context: Context) = DocumentFonts(
         latin = { context.resources.openRawResource(DesignR.font.plex_sans_regular) },
         latinBold = { context.resources.openRawResource(DesignR.font.plex_sans_semibold) },

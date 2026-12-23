@@ -39,7 +39,11 @@ import kotlinx.coroutines.withTimeout
  * The page gets nothing but its own text. Scripts are off, and every address it asks for is refused, on the internet as
  * well as on the phone. Pictures inside the page itself still work.
  */
-internal class HtmlPages(private val context: Context, private val fonts: DocumentFonts) {
+internal class HtmlPages(
+    private val context: Context,
+    private val fonts: DocumentFonts,
+    private val guard: (String, String) -> String = HtmlGuard::guarded
+) {
     /** What the last page asked for and did not get. For tests. */
     val refused = CopyOnWriteArrayList<String>()
 
@@ -62,7 +66,7 @@ internal class HtmlPages(private val context: Context, private val fonts: Docume
         val view = WebView(context)
         try {
             view.lockDown()
-            view.load(HtmlGuard.guarded(html, fonts.css()))
+            view.load(guard(html, fonts.css()))
             val attributes = PrintAttributes.Builder()
                 .setMediaSize(
                     if (paper ==

@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.ta7weel.android.robolectric)
 }
 
+android.defaultConfig { consumerProguardFiles("consumer-rules.pro") }
+
 // The tests write with the letters that the app brings along, which are not part of this module.
 android.sourceSets {
     val fonts = rootDir.resolve("core/designsystem/src/main/res/font").path
@@ -15,7 +17,8 @@ dependencies {
     implementation(project(":core:files"))
     implementation(libs.commonmark)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.pdfbox.android)
+    // PdfBox needs Bouncy Castle only for PDFs that are locked with a certificate, which Ta7weel does not open.
+    implementation(libs.pdfbox.android) { exclude(group = "org.bouncycastle") }
 
     // Only its samples. The libraries it brings are for tests of screens.
     testImplementation(project(":testing")) { isTransitive = false }
