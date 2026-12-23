@@ -3,7 +3,10 @@ package com.ta7weel.feature.activity
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
 import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.jobs.JobSnapshot
@@ -21,6 +24,7 @@ import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
 import com.ta7weel.testing.assertLooksLike
+import com.ta7weel.testing.assertScreenLooksLike
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +34,12 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 /** Draws the screen in each of its states and variants, and checks that each one is accessible. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class ActivityScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
-    enum class Case(val fileName: String, val content: @Composable () -> Unit) {
+    enum class Case(
+        val fileName: String,
+        val content: @Composable () -> Unit,
+        /** Menus and dialogs are windows of their own. */
+        val hasWindow: Boolean = false
+    ) {
         Ready("activity", { Screen(rememberSamples()) }),
         Offline("activity_offline", { Screen(rememberSamples(), ActivityNotice.Offline) }),
         Notices("activity_notices", {
@@ -41,6 +50,13 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         Empty("activity_empty", { Screen(ActivityUiState.Ready(emptyList(), emptyList())) }),
         Loading("activity_loading", { Screen(ActivityUiState.Loading) }),
         Failed("activity_error", { Screen(ActivityUiState.Failed) }),
+        Linked("activity_linked", { Screen(rememberJobTexts().list(linked)) }),
+        Filtered("activity_filtered", { Screen(rememberSamples(HistoryView(HistoryFilter.Failed))) }),
+        Search("activity_search", { Screen(rememberSamples(HistoryView(search = "epi"))) }),
+        NotFound("activity_not_found", { Screen(rememberSamples(HistoryView(search = "xyz"))) }),
+        Menu("activity_menu", { Screen(rememberSamples()) }, hasWindow = true),
+        Clear("activity_clear", { ClearHistoryDialog({}, {}) }, hasWindow = true),
+        OriginalOnly("job_original_only", { Detail("original", linked) }),
         Running("job_running", { Detail("lecture") }),
         Finished("job_finished", { Detail("photos") }),
         Stopped("job_stopped", { Detail("stopped", otherStates) }),
@@ -61,7 +77,14 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
-        compose.assertLooksLike("${case.fileName}_${variant.suffix}")
+        val name = "${case.fileName}_${variant.suffix}"
+        if (case == Case.Menu) {
+            val more = compose.onNodeWithContentDescription(if (variant.isRtl) "خيارات أخرى" else "More options")
+            // Without a touch, which would leave its ripple in the picture.
+            more.performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+        }
+        if (case.hasWindow) compose.assertScreenLooksLike(name) else compose.assertLooksLike(name)
         compose.assertAccessible()
     }
 
@@ -118,6 +141,33 @@ private val downloads = listOf(
     download("done", "photo.jpg", 3_400_000) { this }.done("photo.jpg", 3_400_000, "Pictures/Ta7weel")
 )
 
+private fun linked(id: String, name: String, download: JobSnapshot.() -> JobSnapshot, next: JobSnapshot): JobSnapshot =
+    download(id, name, 4_700_000) { this }.download().copy(next = next.change { copy(follows = id) })
+
+private fun photo(id: String, name: String) = job("$id-next", name, FileFormat.Heic, FileFormat.Jpeg, 4_700_000)
+
+private val linked = listOf(
+    linked("loading", "beach.heic", { running(percent = 40, speed = 200_000) }, photo("loading", "beach.heic")),
+    linked(
+        "converting",
+        "market.heic",
+        { change { copy(state = JobState.Done) } },
+        photo("converting", "market.heic").running(percent = 70, speed = null)
+    ),
+    linked(
+        "converted",
+        "fort.heic",
+        { change { copy(state = JobState.Done) } },
+        photo("converted", "fort.heic").done("fort.jpg", 1_840_000, "Pictures/Ta7weel")
+    ),
+    linked(
+        "original",
+        "wadi.heic",
+        { done("wadi.heic", 4_700_000, "Pictures/Ta7weel") },
+        photo("original", "wadi.heic").change { copy(state = JobState.Failed, errorCode = ErrorCode.DamagedFile) }
+    )
+)
+
 private val batch = List(3) {
     job("photo-$it", "IMG_204$it.HEIC", FileFormat.Heic, FileFormat.Jpeg, 4_700_000)
         .done("IMG_204$it.jpg", 1_840_000, "Pictures/Ta7weel")
@@ -125,8 +175,9 @@ private val batch = List(3) {
 }
 
 @Composable
-private fun rememberSamples() = rememberJobTexts().list(
-    SampleJobs(arabic = LocalConfiguration.current.locales[0].language == "ar").all
+private fun rememberSamples(view: HistoryView = HistoryView()) = rememberJobTexts().list(
+    SampleJobs(arabic = LocalConfiguration.current.locales[0].language == "ar").all,
+    view
 )
 
 @Composable

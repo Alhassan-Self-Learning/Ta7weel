@@ -59,7 +59,8 @@ class AppScreenshotTest(private val window: WindowSize, private val variant: Scr
     @Test
     fun library() {
         click(R.string.nav_library)
-        if (window != WindowSize.Phone) compose.onNodeWithText("IMG_2041.jpg").choose()
+        compose.awaitText("trip-to-nizwa.mp4")
+        if (window != WindowSize.Phone) compose.awaitText("IMG_2041.jpg").choose()
         capture("library")
     }
 

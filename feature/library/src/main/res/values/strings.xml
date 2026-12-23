@@ -7,26 +7,90 @@
     <string name="library_videos">Videos</string>
     <string name="library_audio">Audio</string>
     <string name="library_documents">Documents</string>
+    <string name="library_sort">Sort by</string>
+    <string name="library_sort_newest">Newest first</string>
+    <string name="library_sort_oldest">Oldest first</string>
+    <string name="library_sort_largest">Largest first</string>
+    <string name="library_sort_name">Name</string>
+    <string name="library_search">Search</string>
+    <string name="library_search_label">File name</string>
+    <string name="library_search_close">Close search</string>
+    <string name="library_more">More options</string>
+    <string name="library_choose_several">Choose several</string>
+    <string name="library_tick_all">Choose all</string>
     <string name="library_today">Today</string>
     <string name="library_this_week">This week</string>
+    <string name="library_this_month">This month</string>
     <string name="library_missing">Moved or deleted</string>
+    <string name="library_missing_body">This file is no longer where Ta7weel saved it. It was moved or deleted in another app. Removing it from the list changes nothing else.</string>
     <string name="library_empty_title">No files yet</string>
     <string name="library_empty_body">Everything you convert or download is kept here, sorted by date.</string>
     <string name="library_choose">Choose files</string>
     <string name="library_none_title">None of this type</string>
     <string name="library_none_body">Pick another type above to see your other files.</string>
+    <string name="library_not_found_title">No file with this name</string>
+    <string name="library_not_found_body">Try a shorter part of the name, or another type.</string>
     <string name="library_error_title">The library could not be opened</string>
     <string name="library_error_body">Your files are still in their folders. Try again.</string>
     <string name="library_retry">Try again</string>
     <string name="library_open">Open</string>
+    <string name="library_open_nothing">No app on this phone opens this kind of file</string>
     <string name="library_share">Share</string>
     <string name="library_convert_again">Convert again</string>
+    <string name="library_rename">Rename</string>
+    <string name="library_move">Move to a folder</string>
     <string name="library_delete">Delete</string>
+    <string name="library_remove">Remove from list</string>
+    <string name="library_cancel">Cancel</string>
+    <string name="library_keep">Keep in list</string>
     <!-- A file size, then a playing time, such as "38.6 MB, 3:05". -->
     <string name="library_size_length">%1$s, %2$s</string>
     <string name="library_fact_size">Size</string>
     <string name="library_fact_length">Length</string>
+    <string name="library_fact_dimensions">Dimensions</string>
+    <string name="library_fact_created">Saved on</string>
     <string name="library_fact_folder">Folder</string>
-    <string name="library_sample_contract">Contract merged.pdf</string>
-    <string name="library_sample_voice">Voice note.mp3</string>
+    <!-- Where a downloaded file came from. -->
+    <string name="library_source_link">Link</string>
+    <string name="library_rename_title">Rename file</string>
+    <string name="library_rename_label">New name</string>
+    <string name="library_delete_body">Deleting removes it from your phone for good.</string>
+    <string name="library_refused_body">Android does not let Ta7weel do this. Use your file manager to delete it. You can still remove it from this list.</string>
+    <!-- Both are numbers, such as "Moving file 2 of 5". -->
+    <string name="library_moving">Moving file %1$s of %2$s</string>
+    <string name="library_not_moved">Some files could not be moved. They are still where they were.</string>
+    <string name="library_not_renamed">This file could not be renamed</string>
+    <string name="library_gone">This file is not there any more</string>
+    <!-- %1$s is a number. -->
+    <string name="library_too_many">Android shares at most %1$s files at once</string>
+    <string name="library_folder_access">Ta7weel may not use this folder. Choose it again or pick another.</string>
+    <string name="library_folder_missing">The folder was not found</string>
+    <string name="library_folder_read_only">This folder can only be read. Pick another.</string>
+    <string name="library_folder_full">There is no space left in this folder</string>
+    <string name="library_folder_failed">Saving to this folder failed. Your file is still where it was.</string>
+    <!-- How many files are chosen. %1$s is a number. -->
+    <plurals name="library_files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <plurals name="library_deleted">
+        <item quantity="one">%1$s file deleted</item>
+        <item quantity="other">%1$s files deleted</item>
+    </plurals>
+    <plurals name="library_moved">
+        <item quantity="one">%1$s file moved</item>
+        <item quantity="other">%1$s files moved</item>
+    </plurals>
+    <plurals name="library_originals_stay">
+        <item quantity="one">Copied to the new folder. Android kept %1$s file in the old one as well.</item>
+        <item quantity="other">Copied to the new folder. Android kept %1$s files in the old one as well.</item>
+    </plurals>
+    <plurals name="library_delete_title">
+        <item quantity="one">Delete %1$s file?</item>
+        <item quantity="other">Delete %1$s files?</item>
+    </plurals>
+    <plurals name="library_refused_title">
+        <item quantity="one">%1$s file could not be deleted</item>
+        <item quantity="other">%1$s files could not be deleted</item>
+    </plurals>
 </resources>

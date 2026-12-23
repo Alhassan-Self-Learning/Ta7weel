@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -79,7 +80,29 @@ class TestJobsActivity : ComponentActivity() {
             )
         }
         if (savedInstanceState == null) intent.getStringExtra(LINK)?.let(::download)
-        setContent { Ta7weelTheme { TestJobsScreen(onBack = ::finish, onStart = ::start) } }
+        setContent {
+            Ta7weelTheme {
+                TestJobsScreen(
+                    onBack = ::finish,
+                    onStart = ::start,
+                    onFillLibrary = {
+                        change { if (it.fill()) R.string.test_library_filled else R.string.test_library_no_photo }
+                    },
+                    onEmptyLibrary = {
+                        change {
+                            it.empty()
+                            R.string.test_library_emptied
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    private fun change(how: suspend (TestLibrary) -> Int) {
+        lifecycleScope.launch {
+            Toast.makeText(this@TestJobsActivity, how(TestLibrary(applicationContext)), Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun start(jobs: TestJobs) = submit(jobs.jobs())

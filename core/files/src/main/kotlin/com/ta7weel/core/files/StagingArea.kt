@@ -59,6 +59,9 @@ class StagingArea(
         folderFile(jobId).deleteRecursively()
     }
 
+    /** The size of all unfinished work. */
+    suspend fun usedBytes(): Long = withContext(io) { root.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+
     /** Deletes what crashed or forgotten jobs left behind. Work that is still being written to stays. */
     suspend fun deleteOlderThan(age: Duration = MAX_AGE): Int = withContext(io) {
         val limit = now() - age.inWholeMilliseconds
@@ -97,6 +100,11 @@ class StagingArea(
                     throw e
                 }
             }
+
+        /** Moves a finished file of another job here, for [inputOf] to find. It is here completely or not at all. */
+        fun takeIn(file: File, format: FileFormat): File = File(directory, "$INPUT${format.extension}").also {
+            if (!file.renameTo(it)) throw IOException("Cannot hand the file over")
+        }
 
         /** The size an app reports can be wrong, so the free space is checked during the copy as well. */
         private suspend fun copyWithinLimit(stream: InputStream, file: File, onBytes: (Long) -> Unit) {

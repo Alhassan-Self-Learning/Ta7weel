@@ -46,6 +46,14 @@ interface JobDao {
     @Query("SELECT * FROM job WHERE batch_id = :batchId ORDER BY created_at, id")
     suspend fun findInBatch(batchId: String): List<JobEntity>
 
+    /** The conversion that waits for the file of this download. */
+    @Query("SELECT * FROM job WHERE follows = :downloadId LIMIT 1")
+    suspend fun findFollower(downloadId: String): JobEntity?
+
+    /** Conversions whose download is not done yet. */
+    @Query("SELECT job.id FROM job JOIN job AS download ON download.id = job.follows WHERE download.state != 'Done'")
+    suspend fun findHeld(): List<String>
+
     @Query("SELECT * FROM batch WHERE id = :id")
     suspend fun findBatch(id: String): BatchEntity?
 
@@ -94,6 +102,31 @@ interface JobDao {
         searchName: String? = name?.let(SearchText::normalize)
     )
 
+    /** Tells a conversion what its download brought. */
+    @Query(
+        """
+        UPDATE job SET input_name = :name, search_name = :searchName, input_size = :size, source_format = :format
+        WHERE id = :id
+        """
+    )
+    suspend fun setInput(
+        id: String,
+        name: String,
+        size: Long,
+        format: FileFormat,
+        searchName: String = SearchText.normalize(name)
+    )
+
+    @Query("UPDATE job SET input_uri = :uri WHERE id = :id")
+    suspend fun setInputUri(id: String, uri: String)
+
+    /** Puts jobs that ended back as if they had just been added. Files they made stay in the library. */
+    @Transaction
+    suspend fun replace(jobs: List<JobEntity>) {
+        jobs.forEach { delete(it.id) }
+        insert(jobs)
+    }
+
     @Query("UPDATE job SET restarted = :restarted WHERE id = :id")
     suspend fun setRestarted(id: String, restarted: Boolean)
 
@@ -135,6 +168,34 @@ interface JobDao {
     @Query("DELETE FROM job WHERE id = :id")
     suspend fun delete(id: String)
 
+    /**
+     * Clears the history up to a time. Files stay in the library and on the phone. The two halves of a linked job
+     * go together, so one of them never stays alone.
+     */
+    @Transaction
+    suspend fun clearEnded(endedBefore: Long) {
+        deleteEnded(endedBefore)
+        deleteEmptyBatches()
+    }
+
+    @Query(
+        """
+        DELETE FROM job WHERE state IN ('Done', 'Failed', 'Cancelled') AND finished_at <= :endedBefore
+            AND id NOT IN (
+                SELECT other.follows FROM job AS other WHERE other.follows IS NOT NULL
+                    AND (other.state NOT IN ('Done', 'Failed', 'Cancelled') OR other.finished_at > :endedBefore)
+            )
+            AND (follows IS NULL OR follows NOT IN (
+                SELECT other.id FROM job AS other
+                WHERE other.state NOT IN ('Done', 'Failed', 'Cancelled') OR other.finished_at > :endedBefore
+            ))
+        """
+    )
+    suspend fun deleteEnded(endedBefore: Long)
+
+    @Query("DELETE FROM batch WHERE id NOT IN (SELECT batch_id FROM job WHERE batch_id IS NOT NULL)")
+    suspend fun deleteEmptyBatches()
+
     /** Finds jobs by file name or batch title. [text] must come from [SearchText.normalize]. */
     @Query(
         """
@@ -170,10 +231,16 @@ interface JobDao {
     suspend fun deleteTransfer(jobId: String)
 }
 
+/** How much the library holds. */
+data class LibraryTotals(val files: Int, val bytes: Long)
+
 @Dao
 interface OutputDao {
     @Insert
     suspend fun insert(output: OutputEntity)
+
+    @Insert
+    suspend fun insertAll(outputs: List<OutputEntity>)
 
     @Query("SELECT * FROM output ORDER BY created_at DESC, id")
     fun observeAll(): Flow<List<OutputEntity>>
@@ -185,8 +252,38 @@ interface OutputDao {
     @Query("SELECT * FROM output WHERE instr(search_name, :text) > 0 ORDER BY created_at DESC, id")
     fun observeMatching(text: String): Flow<List<OutputEntity>>
 
+    @Query("SELECT COUNT(*) AS files, TOTAL(size) AS bytes FROM output WHERE missing = 0")
+    fun observeTotals(): Flow<LibraryTotals>
+
+    /** Null when it is not in the library any more. */
+    @Query("SELECT * FROM output WHERE id = :id")
+    fun observe(id: String): Flow<OutputEntity?>
+
     @Query("UPDATE output SET missing = :missing WHERE id = :id")
     suspend fun setMissing(id: String, missing: Boolean)
+
+    /** One change for all of them, so that a large library is not shown again for every file. */
+    @Transaction
+    suspend fun setMissing(changes: Map<String, Boolean>) = changes.forEach { (id, missing) -> setMissing(id, missing) }
+
+    /** After the file got another name or place. */
+    @Query(
+        """
+        UPDATE output SET uri = :uri, name = :name, search_name = :searchName, folder = :folder,
+            folder_problem = NULL, missing = 0
+        WHERE id = :id
+        """
+    )
+    suspend fun setPlace(
+        id: String,
+        uri: String,
+        name: String,
+        folder: String?,
+        searchName: String = SearchText.normalize(name)
+    )
+
+    @Transaction
+    suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
 
     /** Removes the entry from the library. The file itself is not touched. */
     @Query("DELETE FROM output WHERE id = :id")

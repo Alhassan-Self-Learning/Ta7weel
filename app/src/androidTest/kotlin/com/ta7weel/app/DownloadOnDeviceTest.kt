@@ -1,5 +1,7 @@
 package com.ta7weel.app
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
@@ -8,16 +10,20 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.core.files.StagingArea
 import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.DownloadOptions
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -53,6 +59,13 @@ class DownloadOnDeviceTest {
     private val asked = CopyOnWriteArrayList<String>()
     private val film = byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray() + Random(1).nextBytes(3_000_000)
 
+    /** Noise, so that it does not become too small to be slow. */
+    private val photo = ByteArrayOutputStream().use {
+        val noise = IntArray(640 * 480) { Random.nextInt() or Color.BLACK }
+        Bitmap.createBitmap(noise, 640, 480, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it)
+        it.toByteArray()
+    }
+
     /** Changes the text of the lists of a stream. */
     private var change: (String) -> String = { it }
 
@@ -83,6 +96,11 @@ class DownloadOnDeviceTest {
     private fun answer(path: String): MockResponse = when (path) {
         "/film.mp4" -> MockResponse.Builder().body(Buffer().write(film)).build()
 
+        "/photo.jpg" -> MockResponse.Builder().body(Buffer().write(photo)).build()
+
+        "/slow.jpg" -> MockResponse.Builder().body(Buffer().write(photo))
+            .throttleBody(1_000, 1, TimeUnit.SECONDS).build()
+
         "/to-youtube" -> MockResponse.Builder().code(302)
             .setHeader("Location", "https://www.youtube.com/watch?v=1").build()
 
@@ -99,7 +117,7 @@ class DownloadOnDeviceTest {
         }
     }
 
-    private suspend fun submit(path: String, isPrivate: Boolean = false): String = jobs.submit(
+    private suspend fun submit(path: String, isPrivate: Boolean = false, then: NewJob? = null): String = jobs.submit(
         "Device test",
         listOf(
             NewJob(
@@ -107,7 +125,8 @@ class DownloadOnDeviceTest {
                 inputName = path.substringAfterLast('/'),
                 sourceLink = "http://${TestServer.HOST}:${server.port}$path",
                 options = DownloadOptions(allowHttp = true).toJson(),
-                isPrivate = isPrivate
+                isPrivate = isPrivate,
+                then = then
             )
         )
     )
@@ -179,6 +198,50 @@ class DownloadOnDeviceTest {
     fun redirectsToRefusedPlacesEndThere() {
         assertEquals(ErrorCode.RestrictedPlatform, download("/to-youtube").job.errorCode)
         assertEquals(ErrorCode.PrivateAddress, download("/to-home").job.errorCode)
+    }
+
+    private fun toWebP() = NewJob(
+        kind = JobKind.Conversion,
+        inputName = "photo.jpg",
+        options = ConversionOptions().toJson(),
+        sourceFormat = FileFormat.Jpeg,
+        targetFormat = FileFormat.WebP
+    )
+
+    private fun waitFor(batch: String, condition: (JobSnapshot) -> Boolean): JobSnapshot = runBlocking {
+        val all = withTimeoutOrNull(2.minutes) {
+            jobs.jobs.first { all -> all.any { it.job.batchId == batch && condition(it) } }
+        }
+        checkNotNull(all) { "Asked for $asked. Now: ${jobs.jobs.first()}" }.first { it.job.batchId == batch }
+    }
+
+    private fun stagedFiles(job: JobSnapshot): List<File> = listOfNotNull(job, job.next).flatMap { half ->
+        File(application.filesDir, "${StagingArea.FOLDER}/${half.job.id}").walkTopDown().filter { it.isFile }
+    }
+
+    @Test
+    fun aDownloadIsConvertedAndOnlyTheResultIsSaved() {
+        val batch = runBlocking { submit("/photo.jpg", then = toWebP()) }
+        val done = waitFor(batch) { it.current.job.state in setOf(JobState.Done, JobState.Failed) }
+        assertEquals("$done", JobState.Done to JobKind.Conversion, done.current.job.state to done.current.job.kind)
+        assertEquals("The original is not saved as well", 0, done.outputs.size)
+        val result = done.current.outputs.single()
+        val file = Uri.parse(result.uri)
+        val start = checkNotNull(application.contentResolver.openInputStream(file)).use { it.readBytes() }
+        application.contentResolver.delete(file, null, null)
+        assertEquals("photo.webp" to "WEBP", result.name to start.copyOfRange(8, 12).decodeToString())
+    }
+
+    @Test
+    fun cancellingALinkedJobStopsTheDownloadAndLeavesNothing() {
+        val batch = runBlocking { submit("/slow.jpg", then = toWebP()) }
+        val running = waitFor(batch) { it.job.state == JobState.Running && (it.progress?.bytesDone ?: 0) > 0 }
+        assertTrue("Something is there to be removed", stagedFiles(running).isNotEmpty())
+        runBlocking { jobs.cancel(running.job.id) }
+        val ended = waitFor(batch) { it.job.state == JobState.Cancelled }
+        assertEquals(JobState.Cancelled, ended.next?.job?.state)
+        assertEquals(emptyList<File>(), stagedFiles(ended))
+        assertEquals(0, ended.outputs.size + ended.next?.outputs.orEmpty().size)
     }
 
     @Test

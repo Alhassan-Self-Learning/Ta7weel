@@ -4,6 +4,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
+import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.settings.AppLanguage
 import com.ta7weel.core.settings.LinkHistory
 import com.ta7weel.core.settings.ThemeMode
@@ -21,8 +22,13 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SettingsScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
     enum class Case(val fileName: String, val content: @Composable () -> Unit) {
-        Ready("settings", { Screen(wallpaper = true) }),
-        OldPhone("settings_android_10", { Screen(wallpaper = false) })
+        Ready("settings", { Screen() }),
+        OldPhone("settings_android_10", { Screen(wallpaper = false) }),
+        Folder("settings_folder", { Screen(sample.copy(folder = ChosenFolder("Converted"), keepLocation = true)) }),
+        FolderLost("settings_folder_lost", {
+            Screen(sample.copy(folder = ChosenFolder(null, FolderProblem.AccessLost)))
+        }),
+        FolderRefused("settings_folder_refused", { Screen(sample.copy(refused = FolderProblem.ReadOnly)) })
     }
 
     @get:Rule(order = 0)
@@ -45,22 +51,24 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
     }
 }
 
+private val sample = SettingsUiState(
+    downloads = DownloadSettings(wifiOnly = true, parallel = 2, LinkHistory.ThirtyDays),
+    files = 124,
+    fileBytes = 1_260_000_000,
+    unfinishedBytes = 38_600_000
+)
+
 @Composable
-private fun Screen(wallpaper: Boolean) = SettingsScreen(
-    state = SettingsUiState(
+private fun Screen(state: SettingsUiState = sample, wallpaper: Boolean = true) = SettingsScreen(
+    look = LookSettings(
         language = AppLanguage.System,
         theme = ThemeMode.System,
         wallpaperColors = false,
         wallpaperColorsAvailable = wallpaper,
-        downloads = DownloadSettings(wifiOnly = true, parallel = 2, LinkHistory.ThirtyDays),
         version = "0.2.0"
     ),
+    state = state,
     onBack = {},
-    onLanguage = {},
-    onTheme = {},
-    onWallpaperColors = {},
-    onDownloads = {},
-    onBackgroundHelp = {},
-    onOpenGallery = null,
-    onOpenTestJobs = null
+    lookActions = LookActions(),
+    actions = SettingsActions()
 )

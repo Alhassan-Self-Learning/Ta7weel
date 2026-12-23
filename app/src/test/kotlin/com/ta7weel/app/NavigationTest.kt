@@ -110,12 +110,27 @@ class PhoneNavigationTest {
     @Test
     fun detailOpensAndSystemBackReturns() {
         compose.onNodeWithText("Library").performClick()
-        compose.onNodeWithText("trip-to-nizwa.mp4").performClick()
-        compose.onNodeWithText("Convert again").assertIsDisplayed()
+        compose.awaitText("IMG_2041.jpg").performClick()
+        compose.awaitText("Convert again").assertIsDisplayed()
         back()
         compose.onNodeWithText("Today").assertIsDisplayed()
         back()
         compose.onNodeWithText("Choose files").assertIsDisplayed()
+    }
+
+    /** The one thing nobody may fear when clearing the list. */
+    @Test
+    fun clearingTheHistoryLeavesTheFilesInTheLibrary() {
+        compose.onNodeWithText("Activity").performClick()
+        compose.awaitText("IMG_2041.HEIC")
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Clear history").performClick()
+        compose.onNodeWithText("Your files are not deleted.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Clear history").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("IMG_2041.HEIC").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Lecture 4.mkv").assertIsDisplayed()
+        compose.onNodeWithText("Library").performClick()
+        compose.awaitText("IMG_2041.jpg")
     }
 
     @Test
@@ -148,7 +163,7 @@ class PhoneNavigationTest {
         compose.onNodeWithText("Keep tasks running").performScrollTo().performClick()
         compose.onNodeWithText("Allow battery use").assertIsDisplayed()
         back()
-        compose.onNodeWithText("Theme").assertIsDisplayed()
+        compose.onNodeWithText("Theme").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -11,29 +11,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import com.ta7weel.app.ui.AppTheme
-import com.ta7weel.app.ui.SettingsActions
 import com.ta7weel.app.ui.Ta7weelApp
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
-import com.ta7weel.core.settings.AppSettings
 import com.ta7weel.core.settings.AppearanceSettings
 import com.ta7weel.core.settings.LanguageSettings
-import com.ta7weel.core.settings.SettingsStore
 import com.ta7weel.feature.intake.IntakeViewModel
-import com.ta7weel.feature.settings.DownloadSettings
-import com.ta7weel.feature.settings.SettingsUiState
+import com.ta7weel.feature.settings.LookActions
+import com.ta7weel.feature.settings.LookSettings
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appearanceSettings: AppearanceSettings
-
-    @Inject
-    lateinit var settingsStore: SettingsStore
 
     private val intake: IntakeViewModel by viewModels()
 
@@ -49,40 +41,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val appearance by appearanceSettings.appearance.collectAsStateWithLifecycle()
-            val stored by settingsStore.settings.collectAsStateWithLifecycle(AppSettings())
             AppTheme(appearance) {
                 Ta7weelApp(
-                    settings = SettingsUiState(
+                    look = LookSettings(
                         language = LanguageSettings.current(this),
                         theme = appearance.theme,
                         wallpaperColors = appearance.wallpaperColors,
                         wallpaperColorsAvailable = Ta7weelTheme.supportsWallpaperColors,
-                        downloads = DownloadSettings(stored.wifiOnly, stored.parallelDownloads, stored.linkHistory),
                         version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
                     ),
-                    settingsActions = SettingsActions(
+                    lookActions = LookActions(
                         onLanguage = { LanguageSettings.set(this, it) },
                         onTheme = appearanceSettings::setTheme,
                         onWallpaperColors = appearanceSettings::setWallpaperColors,
-                        onDownloads = ::save,
                         onOpenGallery = galleryOpener(this),
                         onOpenTestJobs = testJobsOpener(this)
                     ),
                     intake = intake,
                     jobsAsked = jobsAsked,
                     onJobsShown = { jobsAsked = false }
-                )
-            }
-        }
-    }
-
-    private fun save(downloads: DownloadSettings) {
-        lifecycleScope.launch {
-            settingsStore.update {
-                it.copy(
-                    wifiOnly = downloads.wifiOnly,
-                    parallelDownloads = downloads.parallel,
-                    linkHistory = downloads.linkHistory
                 )
             }
         }

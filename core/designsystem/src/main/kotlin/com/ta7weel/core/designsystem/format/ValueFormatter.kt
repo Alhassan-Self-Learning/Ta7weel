@@ -1,5 +1,6 @@
 package com.ta7weel.core.designsystem.format
 
+import android.icu.text.DateFormat
 import android.icu.text.MeasureFormat
 import android.icu.text.NumberFormat
 import android.icu.util.Measure
@@ -7,6 +8,7 @@ import android.icu.util.MeasureUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -49,6 +51,15 @@ class ValueFormatter(locale: Locale) {
             String.format(locale, "%d:%02d", minutes, seconds)
         }
     }
+
+    /** Such as November 2026. [time] is in milliseconds since 1970. */
+    fun month(time: Long): String = date("yMMMM", time)
+
+    /** Such as 23 December 2026. */
+    fun day(time: Long): String = date("yMMMMd", time)
+
+    private fun date(parts: String, time: Long): String =
+        DateFormat.getInstanceForSkeleton(parts, locale).format(Date(time))
 
     private companion object {
         const val STEP = 1000.0

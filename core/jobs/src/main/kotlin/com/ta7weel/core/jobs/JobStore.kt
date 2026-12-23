@@ -6,6 +6,7 @@ import com.ta7weel.core.database.JobEntity
 import com.ta7weel.core.database.JobProgressEntity
 import com.ta7weel.core.database.OutputEntity
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import kotlin.time.Duration
@@ -22,7 +23,47 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
 
     suspend fun find(id: String): JobEntity? = jobs.find(id)
 
-    suspend fun unfinished(kind: JobKind): List<JobEntity> = jobs.findUnfinished().filter { it.kind == kind }
+    /** What there is to do. A conversion that waits for its download is not among it. */
+    suspend fun unfinished(kind: JobKind): List<JobEntity> {
+        val held = jobs.findHeld().toSet()
+        return jobs.findUnfinished().filter { it.kind == kind && it.id !in held }
+    }
+
+    /** The conversion that gets the file of this download, if there is one. */
+    suspend fun followerOf(job: JobEntity): JobEntity? =
+        if (job.kind == JobKind.Download) jobs.findFollower(job.id) else null
+
+    /** A linked job as a whole, the download first. Any other job is alone. */
+    suspend fun halvesOf(id: String): List<JobEntity> {
+        val job = jobs.find(id) ?: return emptyList()
+        val first = job.follows?.let { jobs.find(it) } ?: job
+        return listOfNotNull(first, followerOf(first))
+    }
+
+    /** Tells the second half what the first one brought. */
+    suspend fun setInput(job: JobEntity, name: String, size: Long, format: FileFormat) =
+        jobs.setInput(job.id, name, size, format)
+
+    suspend fun setInputUri(id: String, uri: String) = jobs.setInputUri(id, uri)
+
+    /** Both halves run again from the beginning, as if they were new. */
+    suspend fun startOver(halves: List<JobEntity>) = jobs.replace(
+        halves.map {
+            it.copy(
+                state = JobState.Queued,
+                inputUri = null,
+                attempt = 0,
+                errorCode = null,
+                startedAt = null,
+                finishedAt = null,
+                retryAt = null,
+                interruptions = 0,
+                restarted = false
+            )
+        }
+    )
+
+    suspend fun clear(endedBefore: Long) = jobs.clearEnded(endedBefore)
 
     /**
      * Returns the job as it is after the change, or null when the change is not allowed in the state the job is
@@ -92,10 +133,13 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
      * that it can be tried again.
      */
     suspend fun forget(keepLinksFor: Duration?) {
-        jobs.findEndedPrivate(failedBefore = now() - FAILED_STAYS.inWholeMilliseconds).forEach { job ->
+        val ended = jobs.findEndedPrivate(failedBefore = now() - FAILED_STAYS.inWholeMilliseconds)
+        ended.forEach { job ->
             // The others of its batch are still counted for the notice at the end.
-            val isLast = job.batchId?.let { inBatch(it) }.orEmpty().all(::isAtRest)
-            if (isLast) jobs.erase(job)
+            val isLast = areAtRest(job.batchId?.let { inBatch(it) }.orEmpty())
+            // One half that failed can be tried again, and needs the other for that.
+            val isWhole = halvesOf(job.id).all { half -> ended.any { it.id == half.id } }
+            if (isLast && isWhole) jobs.erase(job)
         }
         if (keepLinksFor == null) return
         jobs.forgetLinks(
@@ -104,8 +148,13 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
         )
     }
 
-    /** It has ended, or it needs the user. */
-    fun isAtRest(job: JobEntity) = job.state.hasEnded || (job.state == JobState.Paused && job.errorCode != null)
+    /** Every one of a batch has ended or needs the user. */
+    fun areAtRest(batch: List<JobEntity>): Boolean {
+        val resting = batch.filter { it.state.hasEnded || (it.state == JobState.Paused && it.errorCode != null) }
+        // A conversion cannot do anything before its download goes on.
+        val held = resting.filter { it.state != JobState.Done }.map { it.id }.toSet()
+        return (batch - resting.toSet()).all { it.follows in held }
+    }
 
     suspend fun saveProgress(jobId: String, progress: WorkProgress, speed: Long?, at: Long) = jobs.saveProgress(
         JobProgressEntity(jobId, progress.bytesDone, progress.bytesTotal, progress.percent, speed, at)

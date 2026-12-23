@@ -47,6 +47,14 @@ fun RoundButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modi
     }
 }
 
+/** An answer in a dialog. The ones of Android are too low to hit well. */
+@Composable
+fun DialogButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = Sizes.touch), enabled = enabled) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 /** A text button that lines up with the text above it. */
 @Composable
 internal fun InlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {

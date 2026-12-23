@@ -32,4 +32,6 @@
     <string name="ds_sample_type">التحويل من شكل إلى آخر</string>
     <string name="ds_sample_switch">الاحتفاظ بالموقع الجغرافي</string>
     <string name="ds_sample_switch_body">يستطيع كل من يستلم الصورة أن يرى أين التُقطت.</string>
+    <string name="ds_sample_search">اسم الملف</string>
+    <string name="ds_sample_more">خيارات أخرى</string>
 </resources>

@@ -59,14 +59,16 @@ import com.ta7weel.core.designsystem.theme.Spacing
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.intake.rememberFilePickers
-import com.ta7weel.feature.settings.SettingsUiState
+import com.ta7weel.feature.library.LibraryQuestions
+import com.ta7weel.feature.settings.LookActions
+import com.ta7weel.feature.settings.LookSettings
 import kotlinx.coroutines.launch
 
 /** The whole app: a bar or rail to move between the destinations, and the open screens beside it. */
 @Composable
 fun Ta7weelApp(
-    settings: SettingsUiState,
-    settingsActions: SettingsActions,
+    look: LookSettings,
+    lookActions: LookActions,
     intake: IntakeViewModel,
     jobsAsked: Boolean = false,
     onJobsShown: () -> Unit = {},
@@ -81,7 +83,6 @@ fun Ta7weelApp(
     val wide = LocalWindowInfo.current.containerDpSize.width >= Sizes.twoPaneWidth
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val previewText = stringResource(R.string.app_preview_only)
     val noPickerText = stringResource(R.string.app_no_picker)
     fun say(text: String) {
         scope.launch {
@@ -90,7 +91,7 @@ fun Ta7weelApp(
         }
     }
     val currentWide by rememberUpdatedState(wide)
-    val currentSettings by rememberUpdatedState(settings)
+    val currentLook by rememberUpdatedState(look)
     // The pickers and the screens need each other, and the pickers have to exist first.
     var receive: (Incoming) -> Unit by remember { mutableStateOf({}) }
     val pickers = rememberFilePickers(onPicked = { receive(it) }, onMissing = { say(noPickerText) })
@@ -100,16 +101,15 @@ fun Ta7weelApp(
         AppScreens(
             navigator = navigator,
             wide = { currentWide },
-            settings = { currentSettings },
-            settingsActions = settingsActions,
+            look = { currentLook },
+            lookActions = lookActions,
             intake = intake,
             pickers = { currentPickers },
-            // The library still shows examples, so buttons that need a real file say so.
-            onNotReady = { say(previewText) },
             pickingFor = pickingFor
         ).also { receive = it::receive }
     }
 
+    LibraryQuestions(onMessage = ::say)
     Surface(Modifier.fillMaxSize()) {
         if (wide) {
             Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

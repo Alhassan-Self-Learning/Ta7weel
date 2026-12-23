@@ -22,4 +22,11 @@
     <string name="test_jobs_ending_fails">تفشل في المنتصف</string>
     <string name="test_jobs_ending_reconnects">تفقد الاتصال مرتين</string>
     <string name="test_jobs_start">بدء</string>
+    <string name="test_library">مكتبة كبيرة</string>
+    <string name="test_library_body">يضيف 5,000 عنصر تعرض صورًا حوّلتها من قبل. لا تحذف أيًّا منها من المكتبة، لأن ذلك يحذف الصورة الأصلية.</string>
+    <string name="test_library_fill">إضافة 5,000 عنصر</string>
+    <string name="test_library_empty">إزالة العناصر الإضافية</string>
+    <string name="test_library_filled">تمت الإضافة. افتح المكتبة.</string>
+    <string name="test_library_emptied">تمت الإزالة. صورك ما زالت موجودة.</string>
+    <string name="test_library_no_photo">حوّل بعض الصور أولًا.</string>
 </resources>

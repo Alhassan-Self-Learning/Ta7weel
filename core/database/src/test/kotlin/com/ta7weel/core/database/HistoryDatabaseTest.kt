@@ -156,6 +156,58 @@ class HistoryDatabaseTest {
     }
 
     @Test
+    fun aRenamedOrMovedFileIsFoundUnderItsNewName() = runBlocking {
+        outputs.insert(output("o", null).copy(missing = true, folderProblem = FolderProblem.Full))
+        outputs.setPlace("o", "content://new/1", "إجازة.jpg", "Trips")
+        val moved = outputs.observeMatching(SearchText.normalize("اجازه")).first().single()
+        assertEquals(listOf("content://new/1", "إجازة.jpg", "Trips"), listOf(moved.uri, moved.name, moved.folder))
+        assertEquals("What was wrong before does not matter now", false to null, moved.missing to moved.folderProblem)
+    }
+
+    @Test
+    fun aConversionIsHeldUntilItsDownloadIsDone() = runBlocking {
+        jobs.insert(listOf(job("download"), job("next").copy(follows = "download"), job("lost").copy(follows = "x")))
+        assertEquals(listOf("next"), jobs.findHeld())
+        assertEquals("next", jobs.findFollower("download")?.id)
+        jobs.changeState("download", JobState.Queued, JobState.Done)
+        assertEquals(emptyList<String>(), jobs.findHeld())
+    }
+
+    @Test
+    fun clearingTheHistoryKeepsFilesAndWhatIsNotFinished() = runBlocking {
+        jobs.insert(BatchEntity("old", "Old", createdAt = 0))
+        jobs.insert(BatchEntity("mixed", "Mixed", createdAt = 0))
+        fun ended(id: String, at: Long, batch: String? = null) =
+            job(id, batch = batch).copy(state = JobState.Done, finishedAt = at)
+        jobs.insert(
+            listOf(
+                ended("a", 1, "old"),
+                ended("b", 1, "mixed"),
+                ended("new", 9, "mixed"),
+                job("running").copy(state = JobState.Running),
+                ended("download", 1),
+                job("conversion").copy(state = JobState.Running, follows = "download"),
+                ended("first", 1),
+                ended("second", 9).copy(follows = "first")
+            )
+        )
+        outputs.insert(output("o", "a"))
+        jobs.clearEnded(endedBefore = 5)
+        assertEquals(
+            setOf("new", "running", "download", "conversion", "first", "second"),
+            jobs.observeAll().first().map { it.id }.toSet()
+        )
+        assertEquals("o" to null, outputs.observeAll().first().single().let { it.id to it.jobId })
+        assertNull(jobs.findBatch("old"))
+        assertEquals("mixed", jobs.findBatch("mixed")?.id)
+        jobs.clearEnded(endedBefore = 9)
+        assertEquals(
+            setOf("running", "download", "conversion"),
+            jobs.observeAll().first().map { it.id }.toSet()
+        )
+    }
+
+    @Test
     fun whatThePhoneCanEncodeIsForgottenAfterASystemUpdate() = runBlocking {
         val codecs = database.encoderCapabilities()
         codecs.replaceAll(listOf(EncoderCapabilityEntity("video/avc", "{}", "build-1")))
