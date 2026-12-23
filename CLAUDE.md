@@ -11,7 +11,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `./gradlew spotlessApply`: fix formatting.
 - `./gradlew recordRoborazziDebug`: update screenshots. Look at every changed image before committing it.
 - After changing a dependency, refresh the checksums from an empty Gradle cache, because Gradle leaves out files it already has. Then review the diff:
-  `mkdir -p /tmp/gh && cp -r ~/.gradle/init.d /tmp/gh/ 2>/dev/null; GRADLE_USER_HOME=/tmp/gh ./gradlew --no-build-cache --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest`
+  `mkdir -p /tmp/gh && cp -r ~/.gradle/init.d /tmp/gh/ 2>/dev/null; GRADLE_USER_HOME=/tmp/gh ./gradlew --no-build-cache --write-verification-metadata sha256 ciCheck :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest :engine:image:assembleDebugAndroidTest`
 
 ## Rules
 
@@ -36,7 +36,11 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `.github/scripts/job_drills.py`: the six failure drills with the real app. CI runs them on each emulator after the emulator tests.
 - `source/api/src/main/assets/platforms.json`: which sites get the hand-off, which are open platforms. `LinkClassifier` reads it, offline.
 - `app/.../ShareActivity.kt`: the sheet over other apps. A type it accepts goes in the manifest twice (share, open) and in `usableTypes` in `:feature:intake`. `ShareMenuTest` checks them.
-- `app/src/debug/.../SampleConversion.kt`: stands in for the engines until Stage 5.
+- `engine/api/`: what an engine promises (`Converter`), and `ConversionPlanner`, which knows what this phone can do.
+- `engine/image/`: `TiledWriter.kt` writes HEIC and AVIF itself, `PictureMemory.kt` shares out memory. Neither format can be written outside an emulator or phone, so changes are only proven in `PictureFormatsTest`.
+- `app/.../ConversionWork.kt` and `EngineModule.kt`: connect the engines to the jobs. A new engine goes there.
+- `feature/convert/.../PresetStore.kt`: built-in presets, own ones, and the last choice for each kind of file.
+- `testing/samples/make_samples.py`: makes every sample picture. Needs Pillow and pillow-heif, which the build does not.
 - `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
 - `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.
 - `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.

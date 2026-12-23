@@ -4,9 +4,12 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -19,22 +22,52 @@ public class SharedFiles extends ContentProvider {
     /** More than Ta7weel can have read before its sheet closes. */
     public static final String BIG_PHOTO = "big.jpg";
 
+    /** Ends in the middle of the picture. */
+    public static final String DAMAGED_PHOTO = "damaged.jpg";
+
     private static final int BIG = 40_000_000;
     private static final int NORMAL = 200_000;
+    private static final int LARGEST_PART = 65_000;
+
+    public static final int WIDTH = 320;
+    public static final int HEIGHT = 240;
 
     public static Uri address(String name) {
         return Uri.parse("content://org.example.sharing/" + name);
     }
 
-    /** Real first bytes and then noise. The same name always gives the same content. */
-    public static byte[] content(String name) {
-        byte[] start = name.endsWith(".pdf")
-            ? "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII)
-            : new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
-        byte[] content = new byte[name.equals(BIG_PHOTO) ? BIG : NORMAL];
-        new Random(name.hashCode()).nextBytes(content);
-        System.arraycopy(start, 0, content, 0, start.length);
-        return content;
+    /** What the photo with this name shows. Nearly every name has a colour of its own. */
+    public static int color(String name) {
+        Random random = new Random(name.hashCode() * 31L);
+        return Color.rgb(40 + random.nextInt(180), 40 + random.nextInt(180), 40 + random.nextInt(180));
+    }
+
+    /** The same name always gives the same content. */
+    private static byte[] content(String name) throws IOException {
+        if (name.endsWith(".pdf")) return "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
+        ByteArrayOutputStream small = new ByteArrayOutputStream();
+        Bitmap picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        picture.eraseColor(color(name));
+        picture.compress(Bitmap.CompressFormat.JPEG, 90, small);
+        byte[] photo = small.toByteArray();
+
+        // The parts in front hold noise for an app that does not exist. The picture comes after them, so it can only
+        // be decoded when every byte has arrived.
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        file.write(photo, 0, 2);
+        Random random = new Random(name.hashCode());
+        int size = name.equals(BIG_PHOTO) ? BIG : NORMAL;
+        while (file.size() < size) {
+            byte[] noise = new byte[LARGEST_PART];
+            random.nextBytes(noise);
+            file.write(new byte[] {(byte) 0xFF, (byte) 0xE9});
+            file.write((noise.length + 2) >> 8);
+            file.write((noise.length + 2) & 0xFF);
+            file.write(noise);
+        }
+        int length = name.equals(DAMAGED_PHOTO) ? photo.length * 2 / 3 : photo.length;
+        file.write(photo, 2, length - 2);
+        return file.toByteArray();
     }
 
     @Override
@@ -51,7 +84,11 @@ public class SharedFiles extends ContentProvider {
     public Cursor query(Uri uri, String[] columns, String selection, String[] arguments, String order) {
         String name = uri.getLastPathSegment();
         MatrixCursor cursor = new MatrixCursor(new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
-        cursor.addRow(new Object[] {name, name.equals(BIG_PHOTO) ? BIG : NORMAL});
+        try {
+            cursor.addRow(new Object[] {name, stored(name).length()});
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
         return cursor;
     }
 

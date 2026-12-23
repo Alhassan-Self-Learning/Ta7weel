@@ -6,3 +6,9 @@
 *.ts binary
 *.m4s binary
 *.mp4 binary
+*.jpg binary
+*.webp binary
+*.heic binary
+*.avif binary
+*.gif binary
+*.bmp binary

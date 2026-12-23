@@ -30,6 +30,11 @@ show_failures() {
   grep -rhE -A12 '<testcase|<failure' ./*/"$results" ./*/*/"$results" --include='*.xml' 2> /dev/null |
     grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
   echo '::endgroup::'
+  echo '::group::What the app and the codecs logged'
+  grep -rhaE 'Ta7weel(Timing|Images)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif)' \
+    app/build/outputs engine/image/build/outputs --include='*.txt' 2> /dev/null |
+    grep -v 'Stop() called but track is not started' | cut -c1-400 | sort -u | tail -300 || true
+  echo '::endgroup::'
 }
 
 explain_device() {
@@ -49,11 +54,12 @@ for attempt in 1 2 3; do
     show_failures
     exit 1
   fi
-  if tests_ran app && tests_ran core/files; then
+  if tests_ran app && tests_ran core/files && tests_ran engine/image; then
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
-    grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' app/"$results" core/files/"$results" --include='*.xml'
-    grep -rhoE 'Ta7weelTiming.*' app/build/outputs --include='*.txt' | sort -u || true
+    grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' \
+      app/"$results" core/files/"$results" engine/image/"$results" --include='*.xml'
+    grep -rhoE 'Ta7weel(Timing|Images).*' app/build/outputs engine/image/build/outputs --include='*.txt' | sort -u || true
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null
     wait_until_apps_install

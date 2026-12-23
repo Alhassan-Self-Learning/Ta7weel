@@ -57,11 +57,18 @@ val specimens: List<Specimen> = listOf(
     Specimen("FileTile") { FileTileSpecimen() },
     Specimen("OptionChip") { OptionChipSpecimen() },
     Specimen("SwitchRow") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            val title = stringResource(R.string.ds_sample_wifi)
-            val body = stringResource(R.string.ds_sample_wifi_body)
-            SwitchRow(title, body, checked = true, onChange = {})
-            SwitchRow(title, body, checked = false, onChange = {})
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            listOf(true, false).forEach { on ->
+                SwitchRow(
+                    stringResource(
+                        R.string.ds_sample_switch
+                    ),
+                    stringResource(R.string.ds_sample_switch_body),
+                    on,
+                    {
+                    }
+                )
+            }
         }
     },
     Specimen("BottomSheet") { SheetSpecimen() },

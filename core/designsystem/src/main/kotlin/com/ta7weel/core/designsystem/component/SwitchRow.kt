@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.Role
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
 
-/** Something that is on or off. The whole row reacts to a tap. */
+/** Something that is on or off. The whole row can be tapped, and TalkBack reads it as one switch. */
 @Composable
 fun SwitchRow(
     title: String,

@@ -9,8 +9,8 @@
     <!-- Opens the link that was typed. -->
     <string name="convert_link_go">Go</string>
     <string name="convert_offline">You are offline. Converting still works, and links need a connection.</string>
-    <string name="convert_recent">Recent presets</string>
-    <string name="convert_recent_empty">Your last conversions appear here, so you can repeat them in one tap.</string>
+    <string name="convert_recent">Presets</string>
+    <string name="convert_recent_empty">Presets you save appear here, so you can use them again in one tap.</string>
     <string name="convert_error_title">Your presets could not be opened</string>
     <string name="convert_error_body">You can still choose files and convert them.</string>
     <string name="convert_retry">Try again</string>
@@ -19,7 +19,6 @@
     <string name="convert_quality_high">High</string>
     <string name="convert_quality_balanced">Balanced</string>
     <string name="convert_quality_small">Smallest file</string>
-    <string name="convert_location">The location in the photos will be removed</string>
     <string name="convert_action">Convert</string>
     <!-- %1$s is the number, already formatted. -->
     <plurals name="convert_photos">
@@ -46,11 +45,46 @@
     <string name="convert_name_and_size">%1$s, %2$s</string>
     <!-- Stands where a format such as HEIC would be, when the files have different ones. -->
     <string name="convert_mixed_source">Files</string>
-    <string name="convert_only_a_test">This version cannot convert yet. It reads your files and saves a short text about each one, to test the way there.</string>
     <string name="convert_mixed_title">These files need different formats</string>
     <string name="convert_mixed_body">Choose one kind at a time, such as only photos or only documents.</string>
     <string name="convert_close">Close</string>
-    <string name="convert_sample_video">WhatsApp-size video</string>
-    <string name="convert_sample_voice">Voice note to MP3</string>
-    <string name="convert_sample_pages">Photos to one PDF</string>
+    <!-- Stands where a format such as HEIC would be, on a preset for any photo. -->
+    <string name="convert_preset_photos">Photos</string>
+    <string name="convert_preset_jpeg">Photos as JPEG</string>
+    <string name="convert_preset_messages">Small photos for messages</string>
+    <!-- %1$s is a file size such as 1 MB. -->
+    <string name="convert_preset_1mb">Photos under %1$s</string>
+    <string name="convert_more">More options</string>
+    <string name="convert_longest_side">Longest side</string>
+    <string name="convert_original">Original</string>
+    <!-- %1$s is a number. -->
+    <string name="convert_pixels">%1$s px</string>
+    <string name="convert_largest_file">Largest file size</string>
+    <string name="convert_no_limit">No limit</string>
+    <string name="convert_turn">Turn</string>
+    <string name="convert_turn_none">As it is</string>
+    <!-- Clockwise by a quarter. -->
+    <string name="convert_turn_right">Right</string>
+    <string name="convert_turn_half">Upside down</string>
+    <string name="convert_turn_left">Left</string>
+    <string name="convert_keep_location">Keep the location</string>
+    <string name="convert_keep_location_body">Some apps and Android\'s photo picker remove it before Ta7weel gets the photo.</string>
+    <string name="convert_keep_details">Keep the date and camera</string>
+    <string name="convert_keep_details_body">When the photo was taken, with which camera and settings.</string>
+    <string name="convert_details_none">The location, date and camera will be removed</string>
+    <string name="convert_details_camera">The location will be removed. The date and camera stay.</string>
+    <string name="convert_details_location">The location stays in the file. The date and camera will be removed.</string>
+    <string name="convert_details_all">The location, date and camera stay in the file</string>
+    <string name="convert_white">Transparent areas become white</string>
+    <string name="convert_moving">Only the first picture of a moving image is used.</string>
+    <!-- %1$s is a format such as MP4. -->
+    <string name="convert_unsupported_title">%1$s cannot be converted yet</string>
+    <string name="convert_unsupported_body">For now Ta7weel converts photos. Video, audio and documents follow in later versions.</string>
+    <string name="convert_unsupported_picture">Ta7weel or this phone cannot read this kind of picture.</string>
+    <string name="convert_save_preset">Save as preset</string>
+    <!-- %1$s is a name the user typed. -->
+    <string name="convert_delete_preset">Delete “%1$s”</string>
+    <string name="convert_preset_name">Name</string>
+    <string name="convert_save">Save</string>
+    <string name="convert_cancel">Cancel</string>
 </resources>

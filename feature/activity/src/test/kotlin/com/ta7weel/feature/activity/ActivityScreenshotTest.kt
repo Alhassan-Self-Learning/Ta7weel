@@ -38,6 +38,7 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
             Screen(rememberSamples(), ActivityNotice.AskForNotifications, ActivityNotice.StoppedByPhone)
         }),
         OtherStates("activity_other_states", { Screen(rememberJobTexts().list(otherStates)) }),
+        Batch("activity_batch", { Screen(rememberJobTexts().list(batch)) }),
         Empty("activity_empty", { Screen(ActivityUiState.Ready(emptyList(), emptyList())) }),
         Loading("activity_loading", { Screen(ActivityUiState.Loading) }),
         Failed("activity_error", { Screen(ActivityUiState.Failed) }),
@@ -117,6 +118,12 @@ private val downloads = listOf(
     },
     download("done", "photo.jpg", 3_400_000) { this }.done("photo.jpg", 3_400_000, "Pictures/Ta7weel")
 )
+
+private val batch = List(3) {
+    job("photo-$it", "IMG_204$it.HEIC", FileFormat.Heic, FileFormat.Jpeg, 4_700_000)
+        .done("IMG_204$it.jpg", 1_840_000, "Pictures/Ta7weel")
+        .change { copy(batchId = "batch", finishedAt = 3L - it) }
+}
 
 @Composable
 private fun rememberSamples() = rememberJobTexts().list(

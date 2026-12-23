@@ -166,6 +166,14 @@ private fun Label(@StringRes title: Int, @StringRes body: Int?) {
 }
 
 @Composable
+private fun WallpaperSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = SwitchRow(
+    stringResource(R.string.settings_wallpaper),
+    stringResource(R.string.settings_wallpaper_body),
+    checked,
+    onChange
+)
+
+@Composable
 private fun label(history: LinkHistory, format: ValueFormatter): String {
     val days = history.days
     return when (days) {

@@ -34,6 +34,7 @@ fun ActivityScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     selectedJob: String? = null,
+    onShareBatch: (String) -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     ScreenLayout(stringResource(R.string.activity_title), modifier, actions = actions) {
@@ -60,6 +61,18 @@ fun ActivityScreen(
             ) {
                 items(notices, key = { it.name }) {
                     PhoneNotice(it, noticeActions, Modifier.padding(horizontal = Spacing.s))
+                }
+                state.ready?.let { files ->
+                    item(key = files.batchId) {
+                        Notice(
+                            files.text,
+                            DesignR.drawable.ic_check,
+                            Modifier.padding(horizontal = Spacing.s),
+                            listOf(
+                                RowAction(stringResource(R.string.activity_share_all)) { onShareBatch(files.batchId) }
+                            )
+                        )
+                    }
                 }
                 jobs(R.string.activity_live, state.live, selectedJob, onJob, onAction)
                 jobs(R.string.activity_finished, state.finished, selectedJob, onJob, onAction)
@@ -130,6 +143,8 @@ internal val JobAction.label: Int
         JobAction.Resume -> R.string.activity_resume
         JobAction.UseMobileData -> R.string.activity_use_mobile_data
         JobAction.Share -> R.string.activity_share
+        JobAction.Open -> R.string.activity_open
+        JobAction.ConvertAgain -> R.string.activity_convert_again
         JobAction.Retry -> R.string.activity_retry
         JobAction.Help -> R.string.activity_help
     }
@@ -141,5 +156,7 @@ internal val JobAction.icon: Int?
         JobAction.Pause -> DesignR.drawable.ic_pause
         JobAction.Resume -> DesignR.drawable.ic_resume
         JobAction.Share -> DesignR.drawable.ic_share
+        JobAction.Open -> DesignR.drawable.ic_open
+        JobAction.ConvertAgain -> DesignR.drawable.ic_convert
         JobAction.UseMobileData, JobAction.Retry, JobAction.Help -> null
     }

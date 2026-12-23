@@ -82,7 +82,7 @@ internal class ActivityViewModel @Inject constructor(
 
     fun helpSeen() = jobs.backgroundHelpSeen()
 
-    /** Share and Help belong to the screen, and never get here. */
+    /** What opens another screen or app belongs to the screen, and never gets here. */
     fun act(id: String, action: JobAction) {
         viewModelScope.launch {
             when (action) {
@@ -91,7 +91,7 @@ internal class ActivityViewModel @Inject constructor(
                 JobAction.Resume -> jobs.resume(id)
                 JobAction.Retry -> jobs.retry(id)
                 JobAction.UseMobileData -> jobs.useAnyNetwork(id)
-                JobAction.Share, JobAction.Help -> Unit
+                JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Help -> Unit
             }
         }
     }

@@ -82,7 +82,7 @@ class ShareActivityTest {
         SharingApp.install()
         open(shareFiles(SharingApp.photos))
         compose.awaitText("3 photos").assertIsDisplayed()
-        compose.onNodeWithText("Convert").performSemanticsAction(SemanticsActions.OnClick)
+        compose.awaitText("Convert").performSemanticsAction(SemanticsActions.OnClick)
         waitUntilClosed()
         assertEquals("Started: 3 photos. Open Ta7weel to follow it.", ShadowToast.getTextOfLatestToast())
     }

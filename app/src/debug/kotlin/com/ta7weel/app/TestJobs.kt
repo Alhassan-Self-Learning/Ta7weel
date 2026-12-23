@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 internal fun testJobsOpener(context: Context): (() -> Unit)? =
     { context.startActivity(Intent(context, TestJobsActivity::class.java)) }
 
-internal fun testWorks(context: Context): Set<JobWork> = setOf(CountingWork(), SampleConversion(context))
+internal fun testWorks(): Set<JobWork> = setOf(CountingWork())
 
 /** What a group of made-up jobs does. */
 data class TestJobs(
