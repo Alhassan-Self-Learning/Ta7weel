@@ -20,6 +20,8 @@
 
 **Colours.** JPEG, PNG and WebP keep the colour profile of the photo. HEIC and AVIF get sRGB, and so do pictures made for very bright screens. Transparent parts become white in formats that have no transparency.
 
+**HEIC on Android 10.** Android's software decoder there reads the brightness range of a HEIC file wrongly, which gives a little too much contrast. The emulator shows it, and the error is the same in every app. A phone with a decoder of its own may not have it, so Ta7weel does not try to correct it. The emulator test allows for it in this one case.
+
 **Cancelling.** Writing stops within a tile or a buffer. Android's WebP encoder cannot be interrupted, so a very large WebP can go on for some seconds after Cancel. Its result is thrown away.
 
 **"Convert again"** opens the sheet with the finished file. The original is not kept, because the permission for it has ended.

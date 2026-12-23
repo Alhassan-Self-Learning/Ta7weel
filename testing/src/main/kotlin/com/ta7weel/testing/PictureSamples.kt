@@ -46,6 +46,9 @@ class PictureDifference(
         private const val WIDTH = 160
         private const val WINDOW = 8
 
+        /** Nobody sees a smaller difference without both pictures side by side. */
+        const val MOST_COLOR = 6
+
         // Keep the division stable where a part of the picture has one colour.
         private const val SMALL_MEAN = 6.5
         private const val SMALL_VARIANCE = 58.5
@@ -126,11 +129,15 @@ class PictureDifference(
 }
 
 /** Fails when someone would notice that [actual] is not the same picture as [expected]. */
-fun assertLooksLike(expected: Bitmap, actual: Bitmap, what: String = "Picture", likeness: Double = 0.95) {
+fun assertLooksLike(
+    expected: Bitmap,
+    actual: Bitmap,
+    what: String = "Picture",
+    likeness: Double = 0.95,
+    color: Int = PictureDifference.MOST_COLOR
+) {
     val difference = PictureDifference.between(expected, actual)
-    if (difference.likeness < likeness || difference.color > MOST_COLOR) {
+    if (difference.likeness < likeness || difference.color > color) {
         throw AssertionError("$what looks different: $difference")
     }
 }
-
-private const val MOST_COLOR = 6

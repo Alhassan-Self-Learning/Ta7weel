@@ -11,6 +11,7 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.os.Build
+import android.util.Log
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.isStorageFull
 import com.ta7weel.core.model.ErrorCode
@@ -65,6 +66,13 @@ internal class TiledWriter private constructor(
     override fun write(picture: Bitmap, quality: Int, details: PictureDetails, file: File, ensureActive: () -> Unit) {
         val block = details.toBlock(checkNotNull(file.parentFile))
         var problem: Exception? = null
+
+        /** The words come from the codec or the muxer, which know nothing about the user's file. */
+        fun remember(encoder: MediaCodecInfo, e: Exception) {
+            val more = (e as? MediaCodec.CodecException)?.diagnosticInfo.orEmpty()
+            Log.w("Ta7weelImages", "${encoder.name}, ${picture.width} x ${picture.height}: $e $more")
+            problem = e
+        }
         for (encoder in encoders()) {
             // Also turns a cancelled encoder's error into what it is.
             ensureActive()
@@ -73,12 +81,12 @@ internal class TiledWriter private constructor(
                 return Writing(encoder, picture, quality, file, ensureActive).run(block)
             } catch (e: IllegalStateException) {
                 ensureActive()
-                problem = e
+                remember(encoder, e)
             } catch (e: IllegalArgumentException) {
-                problem = e
+                remember(encoder, e)
             } catch (e: IOException) {
                 if (e.isStorageFull()) throw e
-                problem = e
+                remember(encoder, e)
             }
         }
         throw FileProblem(ErrorCode.UnsupportedFormat, "No encoder of this phone wrote $imageType", problem)

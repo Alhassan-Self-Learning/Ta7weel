@@ -30,6 +30,10 @@ show_failures() {
   grep -rhE -A12 '<testcase|<failure' ./*/"$results" ./*/*/"$results" --include='*.xml' 2> /dev/null |
     grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
   echo '::endgroup::'
+  echo '::group::What the app and the codecs logged'
+  grep -rhaE 'Ta7weel(Timing|Images)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif)' \
+    app/build/outputs engine/image/build/outputs --include='*.txt' 2> /dev/null | cut -c1-400 | sort -u | tail -300 || true
+  echo '::endgroup::'
 }
 
 explain_device() {

@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.core.files.InputFile
+import com.ta7weel.core.jobs.JobSnapshot
 import com.ta7weel.core.jobs.NewJob
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
@@ -64,33 +65,37 @@ class LargePhotoTest {
             application.getSystemService(ActivityManager::class.java).getMemoryInfo(phone)
             val report = ended.joinToString { job ->
                 val milliseconds = (job.job.finishedAt ?: 0) - (job.job.startedAt ?: 0)
-                "${job.job.targetFormat} ${job.job.state} ${job.job.errorCode} ${job.outputs.sumOf {
-                    it.size
-                }} bytes " +
-                    "$milliseconds ms"
+                val bytes = job.outputs.sumOf { it.size }
+                "${job.job.targetFormat} ${job.job.state} ${job.job.errorCode} $bytes bytes $milliseconds ms"
             }
             Log.i(
                 "Ta7weelTiming",
                 "48 megapixels, Android ${Build.VERSION.SDK_INT}, ${phone.totalMem / 1_000_000} MB: $seconds s. $report"
             )
-            assertTrue(report, ended.all { it.job.state == JobState.Done })
-            for (job in ended) {
-                val result = job.outputs.single()
-                val turned = ConversionOptions.fromJson(job.job.options)?.turn == Turn.Right
-                val address = Uri.parse(result.uri)
-                if (turned) {
-                    assertTrue("${result.size}", result.size <= 1_000_000)
-                } else {
-                    // Android turned it, so what was stored upright is wide now.
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    application.contentResolver.openInputStream(address).use {
-                        BitmapFactory.decodeStream(it, null, bounds)
-                    }
-                    assertEquals(result.name, 8000 to 6000, bounds.outWidth to bounds.outHeight)
+            // A failure must not leave files behind for the other tests.
+            try {
+                assertTrue(report, ended.all { it.job.state == JobState.Done })
+                ended.forEach(::check)
+            } finally {
+                ended.flatMap { it.outputs }.forEach {
+                    application.contentResolver.delete(Uri.parse(it.uri), null, null)
                 }
-                application.contentResolver.delete(address, null, null)
             }
         }
+    }
+
+    private fun check(job: JobSnapshot) {
+        val result = job.outputs.single()
+        if (ConversionOptions.fromJson(job.job.options)?.turn == Turn.Right) {
+            assertTrue("${result.size}", result.size <= 1_000_000)
+            return
+        }
+        // Android turned it, so what was stored upright is wide now.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        application.contentResolver.openInputStream(Uri.parse(result.uri)).use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        }
+        assertEquals(result.name, 8000 to 6000, bounds.outWidth to bounds.outHeight)
     }
 
     private companion object {
