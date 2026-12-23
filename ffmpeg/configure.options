@@ -40,9 +40,11 @@
 --enable-parser=aac,aac_latm,ac3,mpegaudio,opus,vorbis,flac,gsm,amr
 --enable-bsf=aac_adtstoasc,extract_extradata,h264_mp4toannexb,hevc_mp4toannexb,av1_metadata
 --enable-bsf=vp9_superframe,vp9_superframe_split,mpeg4_unpack_bframes,null
+# The encoders of phones only take sizes that 16 divides. This one cuts off what was added, for 1080p too.
+--enable-bsf=h264_metadata
 
 # Files that go out.
 --enable-muxer=mp4,ipod,mp3,opus,ogg,flac,wav,gif,webp,image2pipe,null
 
 --enable-filter=aformat,anull,aresample,atrim
---enable-filter=bwdif,format,fps,hflip,null,palettegen,paletteuse,rotate,scale,setsar,transpose,trim,vflip
+--enable-filter=bwdif,crop,format,fps,hflip,null,palettegen,paletteuse,rotate,scale,setsar,transpose,trim,vflip
