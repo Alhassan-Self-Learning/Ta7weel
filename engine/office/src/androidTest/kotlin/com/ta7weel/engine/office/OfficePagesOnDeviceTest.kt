@@ -50,12 +50,14 @@ class OfficePagesOnDeviceTest {
     private val samples = OfficeSamples(InstrumentationRegistry.getInstrumentation().context)
     private val folder = File(context.cacheDir, "pages")
     private val output = File(folder, "result")
+    private val working = File(context.cacheDir, "libreoffice")
     private val converter = OfficeConverter(context)
 
     @Before
     fun prepare() {
         folder.deleteRecursively()
         folder.mkdirs()
+        working.deleteRecursively()
     }
 
     @After
@@ -208,12 +210,15 @@ class OfficePagesOnDeviceTest {
         assertEquals(ErrorCode.PasswordNeeded, problem(File(folder, "locked.doc").apply { writeBytes(bytes) }))
     }
 
+    /** LibreOffice's own process has the document. It makes this folder first, see `LibreOfficeFolder`. */
+    private suspend fun waitUntilItWorks() = withTimeout(20.seconds) {
+        while (officeProcess() == null || !working.exists()) delay(5)
+    }
+
     @Test
     fun aCrashEndsOnlyTheJob() = runBlocking {
         val job = start(samples.copyTo(folder, "old.ppt"))
-        withTimeout(20.seconds) {
-            while (officeProcess() == null) delay(5)
-        }
+        waitUntilItWorks()
         officeProcess()?.let(Process::killProcess)
         val end = withTimeout(30.seconds) { job.await() }
         assertEquals(ErrorCode.Unknown, (end as EngineEvent.Failed).code)
@@ -223,9 +228,7 @@ class OfficePagesOnDeviceTest {
     @Test
     fun cancellingStopsTheProcess() = runBlocking {
         val job = start(samples.copyTo(folder, "old.ppt"))
-        withTimeout(20.seconds) {
-            while (officeProcess() == null) delay(5)
-        }
+        waitUntilItWorks()
         withTimeout(5.seconds) { job.cancelAndJoin() }
         withTimeout(5.seconds) {
             while (officeProcess() != null) delay(20)

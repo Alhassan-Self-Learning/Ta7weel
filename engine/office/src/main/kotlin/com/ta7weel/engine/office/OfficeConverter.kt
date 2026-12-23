@@ -53,6 +53,8 @@ class OfficeConverter(private val resolver: ContentResolver, private val pages: 
     override fun convert(request: ConvertRequest): Flow<EngineEvent> = channelFlow {
         val folder = File(request.output.parentFile, "${request.output.name}.work")
         val end = try {
+            // From an attempt that ended together with the app.
+            folder.deleteRecursively()
             if (!folder.isDirectory && !folder.mkdirs()) throw IOException("There is no room to work")
             Conversion(request, folder, this, checkNotNull(currentCoroutineContext()[Job])).run()
         } catch (e: CancellationException) {

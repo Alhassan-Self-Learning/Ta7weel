@@ -67,7 +67,10 @@ constructor(
             into(nativeLibraries)
         }
         files.sync {
-            from(content) { inside("assets") }
+            from(content) {
+                inside("assets")
+                exclude("assets/share/registry/ta7weel.xcd")
+            }
             // Its licence asks for these in every copy.
             from(content) {
                 include("LICENSE", "NOTICE", "SOURCE.txt")

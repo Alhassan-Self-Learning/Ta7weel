@@ -29,7 +29,7 @@ internal class LibreOffice private constructor(private val office: Office) {
         val document = office.load(url) ?: throw if (isLocked) {
             FileProblem(ErrorCode.PasswordNeeded, "The file is locked")
         } else {
-            FileProblem(ErrorCode.DamagedFile, "LibreOffice does not open it")
+            FileProblem(ErrorCode.DamagedFile, "LibreOffice does not open it: ${office.error.replace(url, "it")}")
         }
         // The answer of saveAs says little, so the file itself is the proof.
         document.saveAs(Uri.fromFile(output).toString(), "pdf", "")

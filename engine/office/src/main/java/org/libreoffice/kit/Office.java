@@ -33,6 +33,9 @@ public final class Office {
 
     private native ByteBuffer documentLoadNative(String url);
 
+    /** Why the last call failed, in the words of LibreOffice. May hold the name of the file. */
+    public native String getError();
+
     /** Null when LibreOffice cannot open it. */
     public Document load(String url) {
         ByteBuffer document = documentLoadNative(url);
