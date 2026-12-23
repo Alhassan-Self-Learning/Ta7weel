@@ -252,7 +252,7 @@ class CopyTest {
 
     @Test
     fun `every sample file can be looked into`() {
-        val hdr = listOf("clip-hdr-pq.mp4", "clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")
+        val hdr = listOf("clip-hdr-pq.mp4", "clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4", "clip-hdr-pq-8bit.mp4")
         val videos = listOf("clip.mkv", "clip.webm", "clip.3gp", "clip-hevc.mov", "clip-1080p.mp4") + hdr
         val sounds = listOf("mp3", "m4a", "aac", "opus", "ogg", "wav", "flac", "amr").map { "sound.$it" }
         for (name in videos + sounds + "surround.flac") {

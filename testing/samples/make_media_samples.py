@@ -118,6 +118,12 @@ def main() -> None:
                 "-g", str(RATE), "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc",
                 "-color_range", "tv", *aac, *plain, str(OUT / f"clip-hdr-{curve}-av1.mp4"),
             )
+            # The graphics of newer emulators show 10 bits as plain grey, so these have the same colours in 8.
+            ffmpeg(
+                *small, *stereo, "-vf", f"{change},format=yuv420p", *h264[2:], *aac, *plain,
+                "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc", "-color_range", "tv",
+                str(OUT / f"clip-hdr-{curve}-8bit.mp4"),
+            )
 
         ffmpeg(
             *small, *stereo, "-vf", to_709, "-c:v", "libx265", "-crf", "24", "-tag:v", "hvc1",

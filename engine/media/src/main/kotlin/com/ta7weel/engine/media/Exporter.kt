@@ -77,6 +77,8 @@ internal class Exporter(private val context: Context, private val encoders: Enco
                             .setAttemptStreamableOutputEnabled(false)
                     )
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    // A hot phone can be very slow without being stuck. Media3 would give up after ten seconds.
+                    .setMaxDelayBetweenMuxerSamplesMs(MOST_SILENCE_MS)
                     .apply { videoType(contents, plan)?.let(::setVideoMimeType) }
                     .addListener(Outcome(done))
                     .build()
@@ -179,6 +181,7 @@ internal class Exporter(private val context: Context, private val encoders: Enco
 
     private companion object {
         const val PROGRESS_MS = 500L
+        const val MOST_SILENCE_MS = 60_000L
 
         /** Front left and right, centre, low, back left and right, side left and right. To left and right. */
         val eightChannels = floatArrayOf(

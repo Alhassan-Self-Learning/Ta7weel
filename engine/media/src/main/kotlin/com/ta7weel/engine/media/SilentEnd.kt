@@ -13,6 +13,7 @@ import java.nio.ByteBuffer
 @OptIn(UnstableApi::class)
 internal class SilentEnd : BaseAudioProcessor() {
     private var missing = false
+    private var announced = false
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat) = inputAudioFormat
 
@@ -20,8 +21,10 @@ internal class SilentEnd : BaseAudioProcessor() {
         if (inputBuffer.hasRemaining()) replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
     }
 
+    /** Media3 announces the end again and again until everything has come out. */
     override fun onQueueEndOfStream() {
-        missing = true
+        if (!announced) missing = true
+        announced = true
     }
 
     /** What came before can still be on its way when the end is announced, so the silence waits until it is asked for. */
@@ -38,9 +41,12 @@ internal class SilentEnd : BaseAudioProcessor() {
 
     override fun isEnded() = super.isEnded() && !missing
 
-    override fun onReset() {
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         missing = false
+        announced = false
     }
+
+    override fun onReset() = onFlush(AudioProcessor.StreamMetadata.DEFAULT)
 
     companion object {
         /** Two packets of AAC. */

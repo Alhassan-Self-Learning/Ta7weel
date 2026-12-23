@@ -18,8 +18,14 @@ import org.junit.Test
 @OptIn(UnstableApi::class)
 class SilentEndTest {
     @Test
-    fun `every sample stays, and silence follows`() {
-        val pipeline = AudioProcessingPipeline(ImmutableList.of(SilentEnd()))
+    fun `every sample stays, and silence follows`() = check(1)
+
+    /** Behind another processor, the end is announced more than once. */
+    @Test
+    fun `the silence comes once from each of two`() = check(2)
+
+    private fun check(processors: Int) {
+        val pipeline = AudioProcessingPipeline(ImmutableList.copyOf(List(processors) { SilentEnd() }))
         pipeline.configure(AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
         pipeline.flush(StreamMetadata.DEFAULT)
         val heard = ByteArrayOutputStream()
@@ -28,6 +34,7 @@ class SilentEndTest {
                 val output = pipeline.output
                 if (!output.hasRemaining()) return
                 heard.write(ByteArray(output.remaining()).also(output::get))
+                check(heard.size() < 100_000) { "It never ends" }
             }
         }
 
@@ -45,7 +52,7 @@ class SilentEndTest {
         assertTrue(pipeline.isEnded)
         val all = heard.toByteArray()
         assertArrayEquals(sound, all.copyOf(sound.size))
-        assertEquals(SilentEnd.FRAMES * 4, all.size - sound.size)
+        assertEquals(processors * SilentEnd.FRAMES * 4, all.size - sound.size)
         assertTrue(all.drop(sound.size).all { it == 0.toByte() })
     }
 }

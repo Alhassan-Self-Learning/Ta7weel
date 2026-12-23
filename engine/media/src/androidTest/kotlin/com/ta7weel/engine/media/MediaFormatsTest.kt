@@ -120,6 +120,16 @@ class MediaFormatsTest {
         }
     }
 
+    /**
+     * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits only have to be where the
+     * device can show 10 bits, which newer emulators cannot.
+     */
+    private fun assertHdrPlays(sample: String, how: String = "in standard colours") {
+        val shown = "8bit" in sample || graphicsShowTenBits(File(folder, sample))
+        Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: $shown")
+        if (shown) assertPlays("$sample $how", tolerance = HDR_TOLERANCE)
+    }
+
     private fun assertRight(frame: Bitmap, what: String, tolerance: Int) =
         MediaSamples.assertRightColors(frame.copy(Bitmap.Config.ARGB_8888, false), what, tolerance)
 
@@ -170,12 +180,12 @@ class MediaFormatsTest {
     /** The two kinds of HDR, made standard. Brightness may differ a little, because there is no one right way. */
     @Test
     fun hdrGetsStandardColors() {
-        for (sample in listOf("clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")) {
+        for (sample in HDR_SAMPLES) {
             result(sample)
             val picture = checkNotNull(contents().picture)
             assertEquals(sample, VideoCodec.H264, picture.codec)
             assertNull(sample, picture.curve)
-            assertPlays(sample, tolerance = HDR_TOLERANCE)
+            assertHdrPlays(sample)
         }
     }
 
@@ -199,7 +209,7 @@ class MediaFormatsTest {
     /** This way is tried by itself, because an emulator would otherwise only prove the first one that works. */
     @Test
     fun ourOwnWayFromHdrWorks() {
-        for (sample in listOf("clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")) {
+        for (sample in HDR_SAMPLES) {
             val request = request(sample, FileFormat.Mp4, ConversionOptions())
             val contents = reader.look(request.input.uri)
             val plan = MediaPlanner(contents, FileFormat.Mp4, request.options).plan()
@@ -207,7 +217,7 @@ class MediaFormatsTest {
                 val way = Way(Colors.ByOwnEffect, ownDecoder = true)
                 Exporter(context, phone).export(request.input.uri, contents, plan, way, request.options, output) {}
             }
-            assertPlays("$sample with our own effect", tolerance = HDR_TOLERANCE)
+            assertHdrPlays(sample, "with our own effect")
         }
     }
 
@@ -218,10 +228,12 @@ class MediaFormatsTest {
         assertEquals(Curve.Hlg, contents().picture?.curve)
 
         // Encoding HDR needs more than emulators have. Either it works, or the note says that it did not.
-        val smaller = result("clip-hdr-hlg-av1.mp4", options = ConversionOptions(keepHdr = true, shortestSide = 180))
-        val curve = contents().picture?.curve
-        assertEquals(ResultNote.StandardColors.takeIf { curve == null }, smaller.note)
-        if (curve == null) assertPlays("HDR that could not be kept", tolerance = HDR_TOLERANCE)
+        for (sample in listOf("clip-hdr-hlg-av1.mp4", "clip-hdr-hlg-8bit.mp4")) {
+            val smaller = result(sample, options = ConversionOptions(keepHdr = true, shortestSide = 180))
+            val curve = contents().picture?.curve
+            assertEquals(sample, ResultNote.StandardColors.takeIf { curve == null }, smaller.note)
+            if (curve == null) assertHdrPlays(sample, "that could not be kept")
+        }
     }
 
     @Test
@@ -377,5 +389,7 @@ class MediaFormatsTest {
     private companion object {
         const val TIMING = "Ta7weelTiming"
         const val HDR_TOLERANCE = 40
+        val HDR_SAMPLES =
+            listOf("clip-hdr-hlg-8bit.mp4", "clip-hdr-pq-8bit.mp4", "clip-hdr-hlg-av1.mp4", "clip-hdr-pq-av1.mp4")
     }
 }

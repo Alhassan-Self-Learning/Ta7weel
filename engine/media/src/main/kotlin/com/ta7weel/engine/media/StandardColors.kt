@@ -104,8 +104,8 @@ internal class StandardColors(private val curve: Curve) : GlEffect {
               float most = max(max(color.r, color.g), max(color.b, 0.000001));
               float squeezed = most < 0.8 ? most : 0.8 + 0.2 * (1.0 - exp((0.8 - most) / 0.2));
               color *= squeezed / most;
-              vec3 standard = mix(4.5 * color, 1.099 * pow(max(color, 0.018), vec3(0.45)) - 0.099, step(0.018, color));
-              gl_FragColor = vec4(standard, 1.0);
+              // ITU-R BT.1886, how screens read BT.709. The curve of cameras would make shadows too dark.
+              gl_FragColor = vec4(pow(color, vec3(1.0 / 2.4)), 1.0);
             }
         """
     }
