@@ -48,7 +48,7 @@ REASONS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in [
     ('private', r'\bprivate\b|\blog.?in\b|sign in|cookies|not authorized|protected tweet|members|follow this account'
                 r'|age.?restrict|inappropriate|\bpremium\b|comfortable for some audiences|\bpurchase\b|\brent\b'),
     ('gone', r'removed|deleted|unavailable|not available|does not exist|no longer|terminated|suspended'
-             r'|HTTP Error 40[34]|HTTP Error 410|status code 10\d{3}'),
+             r'|HTTP Error 404|HTTP Error 410|status code 10\d{3}'),
 ]]
 
 output_lock = threading.Lock()
@@ -100,8 +100,20 @@ def text(value, longest=300):
 
 def usable(formats):
     """What can be saved as it is: no protected files, and no pictures out of a storyboard."""
-    return [f for f in formats or [] if f.get('url') and not f.get('has_drm')
+    return [described(f) for f in formats or [] if f.get('url') and not f.get('has_drm')
             and str(f.get('protocol', '')).startswith(('http', 'm3u8')) and f.get('ext') != 'mhtml']
+
+
+def described(f):
+    """A piece of a DASH list holds the picture or the sound, and never both. Not every list says so by its codecs."""
+    if not str(f.get('container') or '').endswith('_dash'):
+        return f
+    note = str(f.get('format_note') or '')
+    if note.startswith('DASH video') and not f.get('acodec'):
+        return {**f, 'acodec': 'none'}
+    if note.startswith('DASH audio') and not f.get('vcodec'):
+        return {**f, 'vcodec': 'none'}
+    return f
 
 
 def has(f, what):
@@ -428,7 +440,8 @@ def explain(error):
     chain = causes(error)
     if any(isinstance(e, OSError) and e.errno == 28 for e in chain):
         return 'full'
-    names = {type(e).__name__ for e in chain}
+    # With the names of what they are a kind of, because there are many kinds of a lost connection.
+    names = {kind.__name__ for e in chain for kind in type(e).__mro__}
     messages = ' | '.join(str(e) for e in chain)
     if 'GeoRestrictedError' in names:
         return 'country'
@@ -442,8 +455,14 @@ def explain(error):
     for kind, pattern in REASONS:
         if pattern.search(messages):
             return kind
+    # A site that no longer lets yt-dlp in. The next version often knows how.
+    if 'HTTP Error 403' in messages:
+        return 'broken'
     if names & {'TransportError', 'IncompleteRead', 'ProxyError', 'SSLError', 'HTTPError', 'TimeoutError',
-                'ConnectionError', 'ConnectionResetError', 'ContentTooShortError'}:
+                'ConnectionError', 'ContentTooShortError'}:
+        return 'connection'
+    # A download only passes on the words of the last fault.
+    if re.search(r'Giving up after|connection|timed out|EOF occurred|IncompleteRead', messages, re.IGNORECASE):
         return 'connection'
     return 'broken'
 

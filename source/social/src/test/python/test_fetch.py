@@ -7,6 +7,7 @@ import errno
 import importlib.util
 import json
 import os
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,16 @@ class Choosing(unittest.TestCase):
     def test_a_picture_without_sound_loses_against_a_complete_file(self):
         formats = [video('silent', 1920), file('whole', height=720, width=1280)]
         self.assertEqual(['whole'], names(fetch.choose(formats, '1080')))
+
+    def test_the_pieces_of_instagram_are_silent_even_when_it_does_not_say_so(self):
+        whole = {'format_id': '1', 'url': 'https://a/1', 'protocol': 'https', 'ext': 'mp4'}
+        piece = {'format_id': 'dash-1v', 'url': 'https://a/2', 'protocol': 'https', 'ext': 'mp4',
+                 'container': 'mp4_dash', 'format_note': 'DASH video', 'width': 720, 'height': 1280}
+        self.assertEqual(['1'], [f['format_id'] for f in fetch.choose([whole, piece], '1080')])
+        sound = {'format_id': 'dash-1a', 'url': 'https://a/3', 'protocol': 'https', 'ext': 'm4a',
+                 'container': 'm4a_dash', 'format_note': 'DASH audio'}
+        self.assertEqual(['dash-1v', 'dash-1a'], [f['format_id'] for f in fetch.choose([whole, piece, sound], '1080')])
+        self.assertEqual(['dash-1a'], [f['format_id'] for f in fetch.choose([whole, piece, sound], 'sound')])
 
     def test_a_silent_video_is_still_a_video(self):
         self.assertEqual(['silent'], names(fetch.choose([video('silent', 720)], '720')))
@@ -131,6 +142,15 @@ class Explaining(unittest.TestCase):
         self.assertEqual('full', fetch.explain(outer))
         self.assertEqual('connection', fetch.explain(TimeoutError('timed out')))
         self.assertEqual('connection', fetch.explain(ConnectionResetError('reset by peer')))
+        untrusted = ssl.SSLCertVerificationError(1, 'certificate verify failed: unable to get local issuer certificate')
+        self.assertEqual('connection', fetch.explain(untrusted))
+        # What a download says about it, with no cause.
+        self.check('connection', '[download] Got error: [WinError 10054] An existing connection was forcibly closed by '
+                   'the remote host. Giving up after 3 retries',
+                   '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1082)')
+
+    def test_a_site_that_shuts_yt_dlp_out_needs_a_newer_one(self):
+        self.check('broken', 'unable to download video data: HTTP Error 403: Forbidden')
 
     def test_a_circle_of_causes_has_an_end(self):
         first, second = Exception('a'), Exception('b')
