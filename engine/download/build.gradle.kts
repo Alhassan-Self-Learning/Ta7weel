@@ -4,7 +4,6 @@ plugins {
 }
 
 dependencies {
-    api(project(":engine:api"))
     api(project(":core:files"))
     api(project(":core:network"))
     implementation(libs.androidx.media3.datasource.okhttp)

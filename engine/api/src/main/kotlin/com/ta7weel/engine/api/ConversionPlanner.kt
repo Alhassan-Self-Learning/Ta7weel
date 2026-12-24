@@ -85,10 +85,6 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
     suspend fun kept(sources: Collection<FileFormat>, target: FileFormat): Kept =
         sources.minOfOrNull { ways(it, target).firstOrNull()?.kept ?: Kept.Nothing } ?: Kept.Nothing
 
-    /** The first of [convertersFor], or null when this phone cannot do it. */
-    suspend fun converterFor(source: FileFormat, target: FileFormat): Converter? =
-        convertersFor(source, target).firstOrNull()
-
     /** What a video in one of [sources] can be stored as in [target], on this phone. */
     suspend fun videoCodecs(sources: Collection<FileFormat>, target: FileFormat): List<VideoCodec> = sources
         .map { source ->

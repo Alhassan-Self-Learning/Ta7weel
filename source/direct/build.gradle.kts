@@ -7,7 +7,6 @@ dependencies {
     api(project(":source:api"))
     api(project(":core:network"))
 
-    testImplementation(project(":testing")) { isTransitive = false }
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }
