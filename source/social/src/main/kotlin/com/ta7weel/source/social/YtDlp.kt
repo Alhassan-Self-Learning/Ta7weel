@@ -49,6 +49,13 @@ internal class YtDlp(
 ) {
     private val root = File(context.noBackupFilesDir, "yt-dlp")
     private val lock = Mutex()
+    private val asked = File(context.noBackupFilesDir, "yt-dlp-asked")
+
+    /** When somebody last asked for a newer version. Kept in a file, because Android ends the app all the time. */
+    var lastAsked: Long
+        get() = if (asked.exists()) asked.readText().toLongOrNull() ?: 0 else 0
+        set(value) = asked.writeText("$value")
+
     private var isTidy = false
 
     /** The folder of the newest version that works. The first call unpacks the one of the app. */

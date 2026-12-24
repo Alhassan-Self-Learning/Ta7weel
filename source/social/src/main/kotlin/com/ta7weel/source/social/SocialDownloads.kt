@@ -6,6 +6,8 @@ import com.ta7weel.core.network.WebClient
 import com.ta7weel.core.network.WebProblem
 import com.ta7weel.source.api.OpenSource
 import java.io.File
+import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,9 +27,6 @@ class SocialDownloads internal constructor(
     private val background: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis
 ) {
-    @Volatile
-    private var lastCheck = 0L
-
     val sources: List<OpenSource> = SocialPlatform.entries.map { SocialSource(it, this) }
 
     /** False on phones with 32 bits. Links to posts then lead to the platform's own app. */
@@ -41,7 +40,7 @@ class SocialDownloads internal constructor(
      * @throws WebProblem when its site does not answer.
      */
     suspend fun update(): Boolean {
-        lastCheck = now()
+        ytDlp.lastAsked = now()
         return ytDlp.update()
     }
 
@@ -94,24 +93,26 @@ class SocialDownloads internal constructor(
     }
 
     private suspend fun hasFoundUpdate(): Boolean {
-        if (now() - lastCheck < SOON.inWholeMilliseconds || !mayUpdate()) return false
+        if (hasAskedWithin(SOON) || !mayUpdate()) return false
         return try {
             update()
-        } catch (_: WebProblem) {
+        } catch (_: IOException) {
+            // No connection or no space. The present version stays.
             false
         }
     }
 
+    /** A time that is still to come is no time to wait for. The clock of the phone was wrong then. */
+    private fun hasAskedWithin(time: Duration): Boolean = now() - ytDlp.lastAsked in 0 until time.inWholeMilliseconds
+
     /** After the answer, so that nobody waits for it. */
     private fun checkNowAndThen() {
-        if (now() - lastCheck < OFTEN.inWholeMilliseconds) return
+        if (hasAskedWithin(OFTEN)) return
         background.launch {
             try {
                 if (mayUpdate()) update()
-            } catch (_: WebProblem) {
-                // Next time.
-            } catch (_: java.io.IOException) {
-                // No space. The present version stays.
+            } catch (_: IOException) {
+                // Next time. The present version stays.
             }
         }
     }

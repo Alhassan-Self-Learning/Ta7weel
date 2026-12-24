@@ -11,6 +11,7 @@ import com.ta7weel.source.api.PostProblem
 import com.ta7weel.source.api.Resolution
 import java.io.File
 import java.net.UnknownHostException
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -43,6 +44,9 @@ class SocialDownloadsTest {
         }
     }
 
+    private var clock = 1_800_000_000_000L
+
+    /** As after a start of the app. */
     private fun downloads(mayUpdate: Boolean = false): SocialDownloads {
         val offline = WebClient(guard = { null }, version = "1", lookUp = { throw UnknownHostException(it) })
         val ytDlp = YtDlp(context, offline) { it.name }
@@ -53,7 +57,8 @@ class SocialDownloadsTest {
                 updatesAsked++
                 mayUpdate
             },
-            CoroutineScope(Dispatchers.Unconfined)
+            CoroutineScope(Dispatchers.Unconfined),
+            now = { clock }
         )
     }
 
@@ -199,6 +204,24 @@ class SocialDownloadsTest {
         program.last = { problem("broken") }
         fetch()
         assertEquals(1, updatesAsked)
+    }
+
+    @Test
+    fun onceADayIsEnoughAlsoWhenTheAppStartsAgain() {
+        program.last = { "{}" }
+        fun look() = runBlocking { downloads(mayUpdate = true).look(SocialPlatform.X, VIDEO) }
+        repeat(3) { look() }
+        assertEquals(1, updatesAsked)
+        clock += 23.hours.inWholeMilliseconds
+        look()
+        assertEquals(1, updatesAsked)
+        clock += 2.hours.inWholeMilliseconds
+        look()
+        assertEquals(2, updatesAsked)
+        // The clock was wrong, and somebody has set it back.
+        clock -= 48.hours.inWholeMilliseconds
+        look()
+        assertEquals(3, updatesAsked)
     }
 
     @Test
