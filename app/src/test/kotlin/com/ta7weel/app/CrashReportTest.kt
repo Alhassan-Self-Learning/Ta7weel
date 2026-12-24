@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.ta7weel.core.files.CrashReports
+import com.ta7weel.feature.convert.R as ConvertR
 import com.ta7weel.testing.ScreenVariant
 import com.ta7weel.testing.VariantRule
 import com.ta7weel.testing.assertAccessible
@@ -56,6 +57,8 @@ class CrashReportTest(private val variant: ScreenVariant) {
     fun theQuestionLooksRightAndIsAccessible() {
         val title = if (variant.isRtl) "توقف تحويل في المرة السابقة" else "Ta7weel stopped last time"
         compose.awaitText(title)
+        // The page behind the question is in the picture too, and gets its presets from the database.
+        compose.awaitText(compose.activity.getString(ConvertR.string.convert_preset_jpeg))
         compose.waitForIdle()
         compose.assertScreenLooksLike("crash_question_${variant.suffix}")
         compose.assertAccessible()
