@@ -23,10 +23,18 @@ jobs:
             target: default
             cores: 2
             ram-size: 2048M
+          - api-level: '33'
+            target: default
+            cores: 2
+            ram-size: 2560M
           - api-level: '34'
             target: default
             cores: 2
             ram-size: 2560M
+          - api-level: '35'
+            target: default
+            cores: 4
+            ram-size: 4096M
           # Google's image for automated tests. See docs/decisions/0005.
           - api-level: '37.0'
             target: aosp_atd

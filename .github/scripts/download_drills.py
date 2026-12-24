@@ -130,6 +130,13 @@ def expect_continued(percent):
     expect(Server.requests[-1][1] >= SIZE * percent // 100, "It loaded again what it had")
 
 
+def expect_little_repeated(before):
+    """The blueprint allows one megabyte. [before] is what was on the phone when the app ended."""
+    repeated = before - Server.requests[-1][1]
+    print(f"  Loaded again after the crash: {repeated} of {before} bytes")
+    expect(repeated <= 1_000_000, f"It loaded {repeated} bytes again")
+
+
 def restarted():
     return query("SELECT restarted FROM job")[0]["restarted"] == 1
 
@@ -139,11 +146,13 @@ def drill_crash(port):
     phone.go_home()
     wait_for_part(job, 50)
     phone.kill_app()
+    before = staged(job)
     expect(not saved(), "A file was visible before the download was done")
     phone.open_app()
     wait_for_states(["Done"], 120)
     expect_same_file()
     expect_continued(50)
+    expect_little_repeated(before)
     expect(not restarted(), "It says that the file has changed")
 
 
@@ -188,11 +197,7 @@ def drill_network(port):
 def drill_restart(port):
     job = start(port)
     wait_for_part(job, 50)
-    adb("reboot")
-    time.sleep(10)
-    adb("wait-for-device", timeout=300)
-    wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
-    wait("the storage", lambda: shell("ls -d /sdcard/", check=False) and as_app("ls databases"), 120)
+    phone.restart_phone()
     connect(port)
     try:
         wait_for_states(["Done"], 90)
