@@ -35,6 +35,8 @@ jobs:
         include:
           - name: One hour of mixed jobs
             script: .github/scripts/stress.py 60
+          - name: Which job keeps something
+            script: .github/scripts/stress.py each
           - name: Nothing is sent during offline use
             script: .github/scripts/offline_capture.py
           - name: Damaged Office files in LibreOffice

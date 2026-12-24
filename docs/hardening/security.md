@@ -57,12 +57,11 @@ The emulators of Android 13 found one more thing, which is not about security: t
 | TIFF, and what FFmpeg says about a file | 250,000 | 0 |
 | Drawings (SVG) | 20,000 | 0 |
 | PDF files | 10,000 | 0 |
-
-| Damaged Word, Excel, PowerPoint and OpenDocument files, in LibreOffice | OFFICECOUNT | 0 |
+| Damaged Word, Excel, PowerPoint and OpenDocument files, in LibreOffice | 500 | 0 |
 
 The last column counts what is left after the repairs above.
 
-A run counts as failed when an input closes the reader, takes longer than 30 seconds, or ends in anything but a result or a named problem. LibreOffice may crash, because that ends its own process and one job. OFFICEENDS
+A run counts as failed when an input closes the reader, takes longer than 30 seconds, or ends in anything but a result or a named problem. LibreOffice may crash, because that ends its own process and one job. Of the 500 damaged files, 306 became a PDF and 124 were named as damaged. 63 reached the time limit of the test, which is one minute (ten in the app, where the job can be cancelled). 7 ended with LibreOffice's process gone or without a PDF. The app stayed open each time, and the next document worked.
 
 ## Libraries
 

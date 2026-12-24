@@ -5,8 +5,8 @@ Each round converts videos, pictures, sounds and documents, loads a file, turns 
 Afterwards the app has to give back what it can, and is measured. The first rounds fill caches, so the rounds after
 them are compared with the last ones. Needs the debug app and an emulator that allows `adb root`.
 
-`stress.py 60` runs for 60 minutes. `stress.py each` repeats every kind of job alone, and shows which one keeps files
-or connections open.
+`stress.py 60` runs for 60 minutes. `stress.py each` repeats every kind of job alone, and shows which one keeps memory,
+files or connections.
 """
 
 import collections
@@ -53,7 +53,7 @@ MOST_HANDLES = 25
 # The connections of an emulator's graphics to its host. One stays for each thread that has used them, without Ta7weel
 # too: see aVideoLeavesNothingOpenThatAndroidWouldNot in MediaFormatsTest. A phone has no such thing.
 OF_THE_EMULATOR = "/dev/goldfish_pipe"
-AGAIN = 8
+AGAIN = 16
 SAVED = "/sdcard/Movies/Ta7weel /sdcard/Pictures/Ta7weel /sdcard/Music/Ta7weel /sdcard/Download/Ta7weel " \
     "/sdcard/Documents/Ta7weel"
 
@@ -88,6 +88,19 @@ def open_handles():
     """What the app has open, by kind: files, connections, memory that it shares with Android."""
     lines = shell(f"ls -l /proc/$(pidof {APP})/fd").splitlines()
     return collections.Counter(re.sub(r"\d+", "#", line.split(" -> ", 1)[1]) for line in lines if " -> " in line)
+
+
+def memory_by_kind():
+    """What Android counts as the app's own, in kB: its heaps, libraries, graphics and so on."""
+    table = shell(f"dumpsys meminfo $(pidof {APP})").split("App Summary")[0]
+    return collections.Counter({
+        name.strip(): int(size) for name, size in re.findall(r"^\s*([A-Za-z.][A-Za-z. ]*?)\s+(\d+)\s+\d+", table, re.M)
+    })
+
+
+def show_kinds(before):
+    grown = {name: size - before[name] for name, size in memory_by_kind().items() if abs(size - before[name]) >= 100}
+    print(f"  Memory in kB by kind: {dict(sorted(grown.items(), key=lambda one: -one[1]))}")
 
 
 def show_growth(name, before):
@@ -143,35 +156,42 @@ def tidy_up():
 
 
 def try_each(port):
-    """Which kind of job leaves something open. One that does so shows it about [AGAIN] times."""
+    """Which kind of job keeps something. Each is done [AGAIN] times to fill the caches, and as often to measure."""
     play_round(0, port)
-    folder = pathlib.Path("/tmp/again")
-    ways = [(f"{file} to {target}", SAMPLES / file, target) for file, target in CONVERSIONS]
-    for name, file, target in [*ways, ("Downloads", None, None), ("Turning and sharing", None, None)]:
-        tidy_up()
-        phone.open_app()
-        measure()
-        before = open_handles()
-        if file:
-            shutil.rmtree(folder, ignore_errors=True)
-            folder.mkdir()
-            copies = [shutil.copy(file, folder / f"again{index}{file.suffix}") for index in range(AGAIN)]
-            phone.start_files(copies, [target] * AGAIN)
-        elif name == "Downloads":
-            for _ in range(AGAIN):
-                downloads.submit(port)
+    tidy_up()
+    for file, target in [*CONVERSIONS, ("Downloads", None), ("Turning and sharing", None)]:
+        name = f"{file} to {target}" if target else file
+        repeat(file, target, port)
+        before, held, handles = measure(), memory_by_kind(), open_handles()
+        repeat(file, target, port)
+        after = measure()
+        native, total = (after[kind] - before[kind] for kind in ("native", "total"))
+        print(f"{name}: native {native:+.2f} MB, total {total:+.2f} MB")
+        show_kinds(held)
+        show_growth(name, handles)
+
+
+def repeat(name, target, port):
+    """One kind of job, [AGAIN] times. The app is open and its list empty afterwards."""
+    if target:
+        folder = pathlib.Path("/tmp/again")
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        file = SAMPLES / name
+        copies = [shutil.copy(file, folder / f"again{index}{file.suffix}") for index in range(AGAIN)]
+        phone.start_files(copies, [target] * AGAIN)
+    for _ in range(AGAIN if not target else 0):
+        if name == "Downloads":
+            downloads.submit(port)
         else:
-            for _ in range(AGAIN):
-                turn(1)
-                share()
-            phone.open_app()
-        if file or name == "Downloads":
-            wait("the jobs to exist", lambda: len(phone.jobs()) == AGAIN, 30)
-            wait(f"the end of {name}", ended, 600)
-        tidy_up()
-        phone.open_app()
-        measure()
-        show_growth(name, before)
+            turn(1)
+            share()
+    phone.open_app()
+    if target or name == "Downloads":
+        wait("the jobs to exist", lambda: len(phone.jobs()) == AGAIN, 30)
+        wait(f"the end of {name}", ended, 600)
+    tidy_up()
+    phone.open_app()
 
 
 def compare(rounds):
@@ -201,7 +221,7 @@ def main():
         return
     first = shell(f"pidof {APP}")
     rounds = []
-    handles = None
+    handles = held = None
     end = time.monotonic() + minutes * 60
     while time.monotonic() < end:
         play_round(len(rounds) + 1, port)
@@ -212,9 +232,10 @@ def main():
         print(f"Round {len(rounds)}:", ", ".join(f"{name} {value:.0f}" for name, value in now.items()), flush=True)
         expect(now["process"] == int(first), "Android ended the app, or it crashed")
         if len(rounds) == WARM_UP:
-            handles = open_handles()
+            handles, held = open_handles(), memory_by_kind()
     expect(len(rounds) >= WARM_UP + 10, f"Only {len(rounds)} rounds in {minutes} minutes say nothing")
     problems = compare(rounds)
+    show_kinds(held)
     show_growth("More than at first is open", handles)
     expect(not problems, f"Memory is not given back: {problems}")
     done = len(rounds) * (len(CONVERSIONS) + 1)

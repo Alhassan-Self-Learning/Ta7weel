@@ -23,11 +23,32 @@ After a crash, a download may repeat 1 MB at most. The drill fails when it repea
 
 ## An hour of mixed jobs
 
-STRESS
+`stress.py 60` on Android 14. Each round has 20 conversions (photos, videos, sounds, PDF, text and Office files, three of them to PDF with LibreOffice) and one download.
+
+79 rounds with 1,659 jobs ran in 60 minutes, in one process, without a crash. Two jobs of each round are meant to fail: a damaged video, and text from a document that has none.
+
+| | At first | In the end |
+| --- | --- | --- |
+| Java memory | 17.8 MB | 17.9 MB |
+| Native memory | 26.0 MB | 28.8 MB |
+| All memory of the app | 149.9 MB | 160.9 MB |
+| Open files | 219 | 219 |
+| Threads | 72 | 78 |
+| Screens in memory | 1 | 1 |
+
+Memory rises slowly the whole time: 9 MB between round 9 and round 73, which is about 7 kB for each job. KINDS
+
+One thing is not in "open files": the emulator keeps one connection to its graphics (`/dev/goldfish_pipe`) for every encoded video. It does so without Ta7weel's engine too, which `aVideoLeavesNothingOpenThatAndroidWouldNot` shows on each version of Android. Phones do not have this device.
+
+Seen once and never again: on Android 13 the test process crashed while the emulator's own video decoder reported an error. In the app this would close it during a conversion. The cause is not proven.
 
 ## The network while offline features are used
 
-CAPTURE
+`offline_capture.py` records every packet of the emulator, while the network is on, and converts pictures, video, sound, documents and Office files, one of which asks for pictures and a template on a server.
+
+- The app sent 0 packets.
+- Only Android itself looked up names: `clientservices.googleapis.com` and `update.googleapis.com`.
+- To prove that the recording sees the app, one download follows: 12,168 packets.
 
 ## TalkBack
 

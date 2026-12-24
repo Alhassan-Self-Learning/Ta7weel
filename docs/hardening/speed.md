@@ -8,10 +8,10 @@ Measured on 2026-12-24 with the `benchmark` build, which is the release build wi
 | --- | --- | --- | --- |
 | Cold start to usable screen | Under 800 ms | 0.79 to 1.10 s | Phone: waiting |
 | Share menu to visible sheet | Under 500 ms | 0.27 to 0.33 s for the window, 0.57 to 0.70 s until the sheet has read the link. 0.06 s when the app is open | Phone: waiting |
-| APK for one processor type, without LibreOffice | Under 40 MB | APK | Met |
-| LibreOffice in it | None | OFFICEAPK | |
+| APK for one processor type, without LibreOffice | Under 40 MB | 14.5 MB for arm64-v8a | Met |
+| LibreOffice in it | None | 74.0 MB | |
 | 48-megapixel photo to JPEG | Under 3 s, no memory failure | 1.2 to 1.8 s | Phone: waiting |
-| One minute of 1080p video to 720p | Under 60 s | 74 to 97 s, without a chip for video | Phone: waiting |
+| One minute of 1080p video to 720p | Under 60 s | 66 to 97 s, without a chip for video | Phone: waiting |
 | New container for a 1 GB video | Under 20 s | 13.5 to 15.4 s | Phone: waiting |
 | Scrolling a library with 5,000 files | Under 1% slow frames | 2.0 to 2.2%. The settings of Android: 3.6% | Phone: waiting |
 | Download after a crash | Repeats 1 MB at most | The drill `crash` fails above it, on five versions of Android | Met |
@@ -31,7 +31,7 @@ The goal for the library is missed on the emulator, so the reason matters. The s
 | Library, first time | 16 of 736, 2.2% | 0 | 0 | 16 |
 | Library, pictures loaded | 15 of 739, 2.0% | 0 | 0 | 15 |
 
-The emulator's drawing takes 14 of the 16 milliseconds that a frame has, for a simple list too. A phone has a chip for that. What Ta7weel does itself was never the reason.
+The emulator's drawing takes 14 of the 16 milliseconds that a frame has, for a simple list too. A phone has a chip for that. Android never named slow code of Ta7weel as the reason.
 
 Macrobenchmark counts more strictly: a frame also counts when it only waits for the one before. For it, 46% of the library's frames are late, and none of 392 in a list of words (`aListOfWords`), which has little to draw. Use these numbers to compare two versions of the app, not as the goal.
 
