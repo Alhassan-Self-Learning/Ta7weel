@@ -45,7 +45,8 @@ internal class Thumbnails(private val resolver: ContentResolver) {
     }
 
     private fun read(file: Uri, signal: CancellationSignal): ImageBitmap? = try {
-        resolver.loadThumbnail(file, Size(EDGE, EDGE), signal).asImageBitmap()
+        // Prepared here, so that it does not hold up the picture of the screen that first shows it.
+        resolver.loadThumbnail(file, Size(EDGE, EDGE), signal).apply { prepareToDraw() }.asImageBitmap()
     } catch (_: IOException) {
         null
     } catch (_: RuntimeException) {

@@ -8,6 +8,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.opengl.GLES20
 import android.os.Build
+import android.system.ErrnoException
+import android.system.Os
 import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
@@ -59,6 +61,41 @@ private fun shownColors(video: File): List<Int> {
         texture.release()
         GlUtil.destroyEglContext(display, graphics)
     }
+}
+
+/** What this process has open, by kind: files, connections, memory that it shares with Android. */
+internal fun openHandles(): Map<String, Int> = File("/proc/self/fd").listFiles().orEmpty()
+    .mapNotNull { handle ->
+        try {
+            Os.readlink(handle.path)
+        } catch (_: ErrnoException) {
+            // It was only open for this list.
+            null
+        }
+    }
+    .groupingBy { it.replace(Regex("\\d+"), "#") }.eachCount()
+
+/** Which kinds of handles there are at least [least] more of, since [before]. */
+internal fun Map<String, Int>.grownSince(before: Map<String, Int>, least: Int): Map<String, Int> =
+    mapValues { (kind, count) -> count - (before[kind] ?: 0) }.filterValues { it >= least }
+
+/** Starts graphics on a thread of their own and ends them properly, as is done for each video. */
+@OptIn(UnstableApi::class)
+internal fun startAndEndGraphics() {
+    var problem: Throwable? = null
+    val thread = Thread {
+        val display = GlUtil.getDefaultEglDisplay()
+        val graphics = GlUtil.createEglContext(display)
+        val surface = GlUtil.createFocusedPlaceholderEglSurface(graphics, display)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glFinish()
+        GlUtil.destroyEglSurface(display, surface)
+        GlUtil.destroyEglContext(display, graphics)
+    }
+    thread.setUncaughtExceptionHandler { _, e -> problem = e }
+    thread.start()
+    thread.join()
+    problem?.let { throw it }
 }
 
 /** What Android itself says about the pictures of [video]. */

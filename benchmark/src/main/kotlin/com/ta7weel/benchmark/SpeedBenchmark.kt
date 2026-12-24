@@ -87,6 +87,25 @@ class SpeedBenchmark {
         }
     }
 
+    /** A list of nothing but words. What is late here is the device, and not the pictures of the library. */
+    @Test
+    fun aListOfWords() = rule.measureRepeated(
+        packageName = APP,
+        metrics = listOf(FrameTimingMetric()),
+        compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
+        iterations = SCROLLS,
+        setupBlock = {
+            killProcess()
+            startActivityAndWait()
+            tap("Settings")
+            scroll(times = 2)
+            tap("Licenses")
+            waitFor("Work by others")
+        }
+    ) {
+        scroll(times = 8)
+    }
+
     private companion object {
         const val STARTS = 10
         const val SCROLLS = 5

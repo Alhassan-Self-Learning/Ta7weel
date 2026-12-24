@@ -274,6 +274,25 @@ class MediaFormatsTest {
         assertPlays("HEVC")
     }
 
+    /** The graphics of an emulator keep a connection to its host for each thread that has used them. */
+    @Test
+    fun aVideoLeavesNothingOpenThatAndroidWouldNot() {
+        val smaller = ConversionOptions(shortestSide = 180)
+        val times = 5
+        result("clip.webm", options = smaller)
+        startAndEndGraphics()
+
+        val first = openHandles()
+        repeat(times) { result("clip.webm", options = smaller) }
+        val byVideos = openHandles().grownSince(first, times)
+        val second = openHandles()
+        repeat(times) { startAndEndGraphics() }
+        val byAndroid = openHandles().grownSince(second, times)
+
+        Log.i(TIMING, "Open after $times videos: $byVideos, after using graphics $times times: $byAndroid")
+        assertEquals("Only videos leave these open", emptySet<String>(), byVideos.keys - byAndroid.keys)
+    }
+
     @Test
     fun aLargeVideoBecomes720p() {
         val end = result("clip-1080p.mp4", options = ConversionOptions(shortestSide = 720))

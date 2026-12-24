@@ -50,6 +50,9 @@ WARM_UP = 4
 # How much more the last rounds may hold than the first ones.
 MOST_MB = 25
 MOST_HANDLES = 25
+# The connections of an emulator's graphics to its host. One stays for each thread that has used them, without Ta7weel
+# too: see aVideoLeavesNothingOpenThatAndroidWouldNot in MediaFormatsTest. A phone has no such thing.
+OF_THE_EMULATOR = "/dev/goldfish_pipe"
 AGAIN = 8
 SAVED = "/sdcard/Movies/Ta7weel /sdcard/Pictures/Ta7weel /sdcard/Music/Ta7weel /sdcard/Download/Ta7weel " \
     "/sdcard/Documents/Ta7weel"
@@ -75,7 +78,7 @@ def measure():
         "total": number(r"TOTAL PSS:\s+(\d+)", memory) / 1000 or number(r"^\s*TOTAL:?\s+(\d+)", memory) / 1000,
         "activities": number(r"Activities:\s+(\d+)", memory),
         "views": number(r"Views:\s+(\d+)", memory),
-        "handles": int(shell(f"ls /proc/{process}/fd | wc -l")),
+        "handles": sum(count for kind, count in open_handles().items() if not kind.startswith(OF_THE_EMULATOR)),
         "threads": int(shell(f"ls /proc/{process}/task | wc -l")),
         "engine": number(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {ENGINE}", check=False)) / 1000,
     }

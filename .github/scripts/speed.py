@@ -32,6 +32,10 @@ def scroll_and_count(name, package):
         re.S,
     )
     total, late, half, most = max(counts, key=lambda count: int(count[0]))
+    if total == "0":
+        shell("uiautomator dump /data/local/tmp/screen.xml")
+        print(re.findall(r'text="([^"]+)"', shell("cat /data/local/tmp/screen.xml"))[:40])
+        print(shell(f"dumpsys gfxinfo {package}")[:3000])
     print(f"Scrolling {name}: {late} of {total} late, half need {half}, 99% need {most}")
 
 
