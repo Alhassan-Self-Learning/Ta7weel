@@ -1,0 +1,15 @@
+name: An idea · اقتراح
+description: A format or a function that you miss. يمكنك الكتابة بالعربية.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ta7weel never downloads from sites whose rules forbid it, so it can't take ideas about that.
+        لا ينزّل تحويل من المواقع التي تمنع قواعدها ذلك، ولذلك لا يمكن قبول اقتراحات بهذا الشأن.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do? · ماذا تريد أن تفعل؟
+    validations:
+      required: true

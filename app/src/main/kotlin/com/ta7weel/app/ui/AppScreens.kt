@@ -34,9 +34,11 @@ import com.ta7weel.feature.intake.IntakeState
 import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.library.FileDetailRoute
 import com.ta7weel.feature.library.LibraryRoute
+import com.ta7weel.feature.settings.CrashReportRoute
 import com.ta7weel.feature.settings.LicencesRoute
 import com.ta7weel.feature.settings.LookActions
 import com.ta7weel.feature.settings.LookSettings
+import com.ta7weel.feature.settings.PrivacyRoute
 import com.ta7weel.feature.settings.SettingsRoute
 
 /**
@@ -82,6 +84,10 @@ internal class AppScreens(
         Route.BackgroundHelp -> NavEntry(route) { BackgroundHelpRoute(navigator::back) }
 
         Route.Licences -> NavEntry(route) { LicencesRoute(navigator::back) }
+
+        Route.Privacy -> NavEntry(route) { PrivacyRoute(navigator::back) }
+
+        Route.CrashReport -> NavEntry(route) { CrashReportRoute(navigator::back) }
     }
 
     /** In two panes the list stays visible, so its detail needs no way back. */
@@ -180,7 +186,9 @@ internal class AppScreens(
         lookActions,
         onBack = navigator::back,
         ::openHelp,
-        onLicences = { navigator.open(Route.Licences) }
+        onLicences = { navigator.open(Route.Licences) },
+        onPrivacy = { navigator.open(Route.Privacy) },
+        onCrashReport = { navigator.open(Route.CrashReport) }
     )
 }
 

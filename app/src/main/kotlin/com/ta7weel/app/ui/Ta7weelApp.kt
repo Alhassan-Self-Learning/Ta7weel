@@ -60,6 +60,7 @@ import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.intake.rememberFilePickers
 import com.ta7weel.feature.library.LibraryQuestions
+import com.ta7weel.feature.settings.CrashQuestion
 import com.ta7weel.feature.settings.LookActions
 import com.ta7weel.feature.settings.LookSettings
 import kotlinx.coroutines.launch
@@ -110,6 +111,7 @@ fun Ta7weelApp(
     }
 
     LibraryQuestions(onMessage = ::say)
+    CrashQuestion(onOpen = { navigator.open(Route.CrashReport) })
     Surface(Modifier.fillMaxSize()) {
         if (wide) {
             Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

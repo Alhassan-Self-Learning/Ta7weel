@@ -56,7 +56,7 @@
     </plurals>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">تحويل %1$s</string>
-    <string name="settings_preview">نسخة مبكرة. تحوّل الصور والفيديو والصوت وملفات PDF وOffice، وتنزّل الملفات.</string>
+    <string name="settings_about_body">يحوّل الصور والفيديو والصوت وملفات PDF وOffice على هاتفك، وينزّل الملفات من الروابط التي تسمح بذلك.</string>
     <string name="settings_licences">التراخيص</string>
     <!-- GPL is the name of a licence and stays as it is. -->
     <string name="settings_licences_own">ترخيص تحويل</string>
@@ -69,4 +69,19 @@
     <string name="settings_background">العمل في الخلفية</string>
     <string name="settings_background_help">إبقاء العمليات مستمرة</string>
     <string name="settings_test_jobs">بدء عمليات تجريبية</string>
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_problems">المشكلات</string>
+    <string name="settings_problems_body">أخبر المطوّر بما حدث في الصفحة العامة للمشروع. تحتاج إلى حساب على GitHub، ويمكن للجميع قراءة ما تكتبه.</string>
+    <string name="settings_problems_report">الإبلاغ عن مشكلة</string>
+    <string name="settings_no_browser">لا يوجد متصفح في هذا الهاتف</string>
+    <string name="settings_crash">تقرير التوقف</string>
+    <string name="settings_crash_question_title">توقف تحويل في المرة السابقة</string>
+    <string name="settings_crash_question_body">حُفظ تقرير عن ذلك على هذا الهاتف، ولم يُرسل أي شيء. يمكنك قراءته ومشاركته إذا أردت المساعدة.</string>
+    <string name="settings_crash_question_open">قراءة التقرير</string>
+    <string name="settings_crash_question_later">ليس الآن</string>
+    <string name="settings_crash_body">توقف تحويل من تلقاء نفسه في %1$s. هذا كل ما في التقرير. ليس فيه أسماء ملفاتك ولا روابط ولا أي شيء من محتوى ملفاتك.</string>
+    <string name="settings_crash_share">مشاركة</string>
+    <string name="settings_crash_delete">حذف</string>
+    <string name="settings_crash_none_title">لا يوجد تقرير توقف</string>
+    <string name="settings_crash_none_body">إذا توقف تحويل من تلقاء نفسه يومًا، ستجد هنا تقريرًا عن ذلك.</string>
 </resources>

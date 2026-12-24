@@ -78,16 +78,26 @@ internal fun SettingsScreen(
                 QuietButton(stringResource(R.string.settings_background_help), actions.onBackgroundHelp)
             }
             Group(R.string.settings_storage) { Storage(state) }
+            Group(R.string.settings_problems) {
+                Text(
+                    stringResource(R.string.settings_problems_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                QuietButton(stringResource(R.string.settings_problems_report), actions.onReportProblem)
+                if (state.hasCrashReport) QuietButton(stringResource(R.string.settings_crash), actions.onCrashReport)
+            }
             Group(R.string.settings_about) {
                 Text(
                     stringResource(R.string.settings_version, look.version),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    stringResource(R.string.settings_preview),
+                    stringResource(R.string.settings_about_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                QuietButton(stringResource(R.string.settings_privacy), actions.onPrivacy)
                 QuietButton(stringResource(R.string.settings_licences), actions.onLicences)
                 lookActions.onOpenGallery?.let { QuietButton(stringResource(R.string.settings_gallery), it) }
                 lookActions.onOpenTestJobs?.let { QuietButton(stringResource(R.string.settings_test_jobs), it) }

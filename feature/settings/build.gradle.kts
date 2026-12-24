@@ -3,6 +3,8 @@ plugins {
 }
 
 android {
+    // The app shows the same privacy page that the stores link to.
+    sourceSets.getByName("main").assets.directories += "../../docs/privacy"
     // Stands for the app behind Android's folder picker.
     sourceSets.getByName("test").kotlin.directories += "../../core/files/src/sharedTest/kotlin"
 }

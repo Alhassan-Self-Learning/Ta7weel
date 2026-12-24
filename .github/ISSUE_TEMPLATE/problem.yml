@@ -1,0 +1,37 @@
+name: Something does not work · مشكلة
+description: A file, a link or a screen that does not do what it should. يمكنك الكتابة بالعربية.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read what you write here. Please leave out private files, names and links.
+        يمكن للجميع قراءة ما تكتبه هنا. من فضلك لا تضف ملفات أو أسماء أو روابط خاصة.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened? · ماذا فعلت وماذا حدث؟
+      placeholder: I shared a MOV video of 2 minutes, chose MP4, and it stopped at 40%.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Ta7weel · إصدار تحويل
+      description: Settings, at the bottom. الإعدادات، في الأسفل.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and version of Android · الهاتف وإصدار Android
+      placeholder: Xiaomi 14, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Crash report, if there is one · تقرير التوقف إن وُجد
+      description: Settings, Crash report, Share. الإعدادات، تقرير التوقف، مشاركة.
+      render: text

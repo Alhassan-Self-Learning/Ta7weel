@@ -11,6 +11,6 @@ Reports: [security](../hardening/security.md), [speed](../hardening/speed.md), [
 - **Android 13 and 15** joined the emulators, as the brief of this stage asks. They run with every pull request, because the drills found differences between versions more than once.
 - **Emulator images have their own colours.** Videos with ten bits and HEIC pictures come out with other colours on some of them, without Ta7weel too. The tests measure what the device alone does, and allow the app no more than that.
 
-**Left open: the crash report.** The Privacy section of the blueprint promises that a crash report is saved on the phone, and that the user can choose to share it. No stage built it, and this stage may not add features. Until it exists, the privacy text of Stage 14 must not mention it.
+**Left open: the crash report.** The Privacy section of the blueprint promises that a crash report is saved on the phone, and that the user can choose to share it. No stage built it, and this stage may not add features. Until it exists, the privacy text of Stage 14 must not mention it. **Built in Stage 14, see [0021](0021-release.md).**
 
 **LibreOffice** (Stage 12, part B) joined before this stage ended, so everything was measured with it inside. The goal of 40 MB for the APK leaves it out, as the blueprint says. `RandomPagesTest` gives it damaged files. It may crash on them, which ends its own process and one job, and the test counts how often.

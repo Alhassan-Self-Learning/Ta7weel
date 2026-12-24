@@ -24,3 +24,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0018](0018-ffmpeg.md) | FFmpeg built from source, and the licence of Ta7weel | 2026-12-23 |
 | [0019](0019-libreoffice.md) | Choices made while building Office to PDF with LibreOffice | 2026-12-23 |
 | [0020](0020-hardening.md) | How Stage 13 measures, and what it leaves open | 2026-12-24 |
+| [0021](0021-release.md) | How a release is built, signed and tested, and the crash report | 2026-12-24 |

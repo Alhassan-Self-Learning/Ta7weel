@@ -1,0 +1,146 @@
+name: Release app
+
+# Tests the app as it is released: made smaller and faster by R8, without anything for developers. The other emulator
+# tests use the debug app. Publishes nothing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  files:
+    name: Everything that belongs to a release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - &java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # From the last check. Without it Maven Central answers "too many requests" now and then.
+      - &cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
+          restore-keys: gradle-check-
+      - name: Check the texts and pictures for the stores
+        run: python3 .github/scripts/store_check.py
+      - name: Build the files as release.yml does
+        run: .github/scripts/make_release.sh "$RUNNER_TEMP/release"
+      - name: Sign them with the public test key, and check them
+        run: .github/scripts/sign_release.sh "$RUNNER_TEMP/release" --test-key
+
+  apps:
+    name: Apps for the emulators
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: &emulator-app
+      # Gradle reads this as the property libreOfficeProcessor. The app is built for arm64-v8a otherwise.
+      ORG_GRADLE_PROJECT_libreOfficeProcessor: x86_64
+    steps:
+      - *checkout
+      - *wrapper
+      - *java
+      - *cache
+      - name: Build the new release, its rehearsal, and the app that shares files
+        run: ./gradlew :app:assembleRelease :app:assembleRehearsal :app:assembleDebugAndroidTest
+      - name: Build the release before
+        run: |
+          . .github/previous-release.env
+          git fetch --depth 1 origin "$PREVIOUS"
+          git worktree add --detach "$RUNNER_TEMP/previous" FETCH_HEAD
+          cd "$RUNNER_TEMP/previous"
+          ./gradlew :app:assembleRelease
+      - name: Sign both with the public test key
+        run: |
+          mkdir apps
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          sign() {
+            "$tools/apksigner" sign --ks app/debug.keystore --ks-pass pass:android --out "$2" "$1"
+          }
+          built=app/build/outputs/apk
+          sign "$built/release/app-release-unsigned.apk" apps/new.apk
+          sign "$RUNNER_TEMP/previous/$built/release/app-release-unsigned.apk" apps/previous.apk
+          cp "$built/rehearsal/app-rehearsal.apk" apps/rehearsal.apk
+          cp "$built/androidTest/debug/app-debug-androidTest.apk" apps/sharing.apk
+          ls -l apps
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apps
+          path: apps
+          if-no-files-found: error
+          retention-days: 1
+
+  emulator:
+    name: Release app on API ${{ matrix.api-level }}
+    needs: apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      # The same emulators as in emulator.yml.
+      matrix:
+        include:
+          - api-level: '29'
+            target: default
+            cores: 2
+            ram-size: 2048M
+          - api-level: '33'
+            target: default
+            cores: 2
+            ram-size: 2560M
+          - api-level: '34'
+            target: default
+            cores: 2
+            ram-size: 2560M
+          - api-level: '35'
+            target: default
+            cores: 4
+            ram-size: 4096M
+          - api-level: '37.0'
+            target: aosp_atd
+            cores: 4
+            ram-size: 4096M
+            features: -feature GLDirectMem,HasSharedSlotsHostMemoryAllocator
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apps
+          path: apps
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Free disk space for the emulator
+        run: sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/dotnet
+      - name: Test the release app
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          cores: ${{ matrix.cores }}
+          ram-size: ${{ matrix.ram-size }}
+          disk-size: 6G
+          emulator-boot-timeout: 900
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.features }}
+          script: .github/scripts/release-tests.sh apps

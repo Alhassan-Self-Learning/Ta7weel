@@ -54,6 +54,7 @@ public class SharedFiles extends ContentProvider {
         if (name.equals(DAMAGED_PDF)) return "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
         if (name.endsWith(".pdf")) return sample("documents/" + name);
         if (name.endsWith(".docx") || name.endsWith(".xlsx")) return sample("office/" + name);
+        if (name.endsWith(".mp4") || name.endsWith(".flac")) return sample("samples/" + name);
         ByteArrayOutputStream small = new ByteArrayOutputStream();
         Bitmap picture = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         picture.eraseColor(color(name));
@@ -98,6 +99,8 @@ public class SharedFiles extends ContentProvider {
         String name = uri.getLastPathSegment();
         if (name.endsWith(".docx")) return WORD;
         if (name.endsWith(".xlsx")) return EXCEL;
+        if (name.endsWith(".mp4")) return "video/mp4";
+        if (name.endsWith(".flac")) return "audio/flac";
         return name.endsWith(".pdf") ? "application/pdf" : "image/jpeg";
     }
 

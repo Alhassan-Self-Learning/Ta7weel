@@ -6,7 +6,7 @@ Afterwards the app has to give back what it can, and is measured. The first roun
 them are compared with the last ones. Needs the debug app and an emulator that allows `adb root`.
 
 `stress.py 60` runs for 60 minutes. `stress.py each` repeats every kind of job alone, and shows which one keeps memory,
-files or connections.
+files or connections. `stress.py once` does every kind of job one time and measures nothing.
 """
 
 import collections
@@ -239,6 +239,14 @@ def compare(rounds):
 
 def main():
     each = sys.argv[1:] == ["each"]
+    if sys.argv[1:] == ["once"]:
+        adb("root")
+        adb("wait-for-device")
+        phone.fresh()
+        phone.open_app()
+        play_round(1, downloads.serve())
+        print(f"All {len(CONVERSIONS)} conversions and the download ended as they should.")
+        return
     if sys.argv[1:] == ["screens"]:
         adb("root")
         adb("wait-for-device")

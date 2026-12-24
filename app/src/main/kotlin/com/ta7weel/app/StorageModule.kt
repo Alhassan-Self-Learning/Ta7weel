@@ -3,6 +3,7 @@ package com.ta7weel.app
 import android.content.Context
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.database.PresetDatabase
+import com.ta7weel.core.files.CrashReports
 import com.ta7weel.core.files.InputReader
 import com.ta7weel.core.files.Publisher
 import com.ta7weel.core.files.StagingArea
@@ -36,4 +37,8 @@ object StorageModule {
     @Provides
     @Singleton
     fun inputReader(@ApplicationContext context: Context) = InputReader(context)
+
+    @Provides
+    @Singleton
+    fun crashReports(@ApplicationContext context: Context) = CrashReports(context)
 }

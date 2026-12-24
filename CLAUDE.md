@@ -56,7 +56,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
 - `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.
 - `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.
-- `app/src/debug/.../TestServer.kt`: the one server name that may have a private address. Debug builds only.
+- `app/src/tools/.../TestServer.kt`: the one server name that may have a private address. Only in the debug build and the rehearsal.
 - `.github/scripts/download_drills.py`: crash, changed file, network and restart, with a real download and checksums.
 - `feature/library/`: `LibraryViewModel` holds the list, the ticked files and the open question. `LibraryQuestions` shows the dialogs, once for the whole app.
 - `core/files/.../SavedFiles.kt`: finds, deletes, renames and moves files that are saved already. It never asks the user, it returns what to ask.
@@ -68,6 +68,12 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `testing/.../RandomInputs.kt`: random input for every reader. `-PrandomInputs=2000000` tries more, `-PrandomInputs=1 -PrandomStart=<number>` repeats one. A new reader gets a `Random…Test` and a line in `random-inputs.yml`.
 - `testing/.../SpokenScreen.kt`: every screenshot test in English and Arabic writes what TalkBack reads to `build/spoken/`. Read it after changing a screen.
 - `app/src/benchmark/`: the `benchmark` build type, a release build with the speed test inside. `app/src/shipped/` belongs to it and to release. `:benchmark` and `.github/scripts/speed.py` measure it in `speed.yml`, which also makes `app/src/main/baseline-prof.txt`.
+- `docs/release/`: how a release is made, the key, the routes, and what stores ask. Claude Code never publishes and never handles the key.
+- `docs/privacy/`: the privacy policy, one file for each language with the same parts. The app shows these files. Change them when the app does something new with data.
+- `fastlane/metadata/android/`: texts and pictures for the stores. `store_check.py` checks them, `StorePicturesTest` makes the pictures. After recording them, run `store_check.py --flatten`.
+- `app/src/tools/`: the test jobs and test server of the drills, in the debug build and in `rehearsal`, a release build for the drills. `release-check.yml` runs them, and `release_check.py` tests the real release from outside. `.github/previous-release.env` names the version it updates from.
+- `make_release.sh` and `sign_release.sh`: everything that belongs to a release. Only the second sees the key.
+- `core/files/.../CrashReports.kt`: saves the last crash. It never writes the text of an error, because that can name a file.
 - `.github/scripts/stress.py` and `offline_capture.py`: an hour of mixed jobs with a look at the memory, and a recording of the network. `endurance.yml` runs them weekly, and `RandomPagesTest` with more damaged files for LibreOffice.
 
 ## Finishing a stage

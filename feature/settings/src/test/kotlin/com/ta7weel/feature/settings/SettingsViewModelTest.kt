@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.database.HistoryDatabase
+import com.ta7weel.core.files.CrashReports
 import com.ta7weel.core.files.Publisher
 import com.ta7weel.core.files.StagingArea
 import com.ta7weel.core.model.FileFormat
@@ -45,7 +46,7 @@ class SettingsViewModelTest {
     private val store = SettingsStore(context, scope)
     private val database = HistoryDatabase.open(context)
     private val staging = StagingArea(context)
-    private val model by lazy { SettingsViewModel(store, Publisher(context), staging, database) }
+    private val model by lazy { SettingsViewModel(store, Publisher(context), staging, CrashReports(context), database) }
     private val folder: Uri = StorageApp.folder
     private lateinit var storage: StorageApp
 

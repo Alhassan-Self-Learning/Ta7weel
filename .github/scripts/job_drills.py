@@ -3,7 +3,8 @@
 
 Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
 state, the finished file has every line exactly once, and nothing half written is left. The drills whose name begins
-with "video" break the same things during real conversions, and "engine" crashes FFmpeg. Needs the debug app.
+with "video" break the same things during real conversions, and "engine" crashes FFmpeg. Needs the debug app, or
+with TA7WEEL_APP=com.ta7weel.app.rehearsal the release build with the same tools, which needs `adb root`.
 
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
@@ -20,7 +21,9 @@ import sys
 import tempfile
 import time
 
-APP = "com.ta7weel.app.debug"
+APP = os.environ.get("TA7WEEL_APP", "com.ta7weel.app.debug")
+# Android opens the private folder of a debug app to adb. Any other takes the rights of root.
+IS_DEBUG = APP.endswith(".debug")
 TEST_JOBS = f"{APP}/com.ta7weel.app.TestJobsActivity"
 MAIN = f"{APP}/com.ta7weel.app.MainActivity"
 SAVED = "/sdcard/Download/Ta7weel"
@@ -50,17 +53,34 @@ def shell(command, check=True):
     return adb("shell", command, check=check).decode(errors="replace").strip()
 
 
+def inside(command):
+    """[command] in the private folder of the app."""
+    return f"run-as {APP} {command}" if IS_DEBUG else f"cd /data/data/{APP} && {command}"
+
+
 def as_app(command, check=False):
-    return shell(f"run-as {APP} {command}", check=check)
+    return shell(inside(command), check=check)
 
 
-def query(sql):
+def give_to_app():
+    """What root has written belongs to root. The app may only open what has its own name and its own label."""
+    if not IS_DEBUG:
+        as_app("chown -R $(stat -c %u:%g .) files && chcon -R $(stat -c %C .) files", check=True)
+
+
+def become_root():
+    if not IS_DEBUG:
+        adb("root")
+        adb("wait-for-device")
+
+
+def query(sql, name="history.db"):
     """Copies the database out, because the emulators have no sqlite3. A copy taken during a write is tried again."""
     for _ in range(10):
         with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "history.db")
+            path = os.path.join(folder, name)
             for ending in ("-wal", ""):
-                data = adb("exec-out", f"run-as {APP} cat databases/history.db{ending} 2>/dev/null", check=False)
+                data = adb("exec-out", inside(f"cat databases/{name}{ending} 2>/dev/null"), check=False)
                 with open(path + ending, "wb") as file:
                     file.write(data)
             try:
@@ -295,6 +315,7 @@ def restart_phone():
     time.sleep(10)
     adb("wait-for-device", timeout=300)
     wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
+    become_root()
     wait("the storage", lambda: shell(f"ls -d {SAVED[:7]}", check=False) and as_app("ls databases"), 120)
 
 
@@ -333,7 +354,8 @@ def drill_files():
     folder = "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
     settings = json.dumps({"save_folder": folder}).replace('"', '\\"')
     as_app("mkdir -p files/datastore", check=True)
-    shell(f"run-as {APP} sh -c 'echo \"{settings}\" > files/datastore/settings.json'")
+    as_app(f"sh -c 'echo \"{settings}\" > files/datastore/settings.json'")
+    give_to_app()
     start("Conversion", 5)
     wait_for_states(["Done"], 60)
     problem = query("SELECT folder_problem FROM output")[0]["folder_problem"]
@@ -414,6 +436,7 @@ def start_files(files, targets):
     as_app("mkdir -p files", check=True)
     for name in names:
         as_app(f"cp /data/local/tmp/files/{name} files/{name}", check=True)
+    give_to_app()
     before = len(jobs())
     lists = f"--es video {','.join(names)} --es target {','.join(targets)}"
     shell(f"am start -W -n {TEST_JOBS} {lists} --es name test{next(rounds)}")
@@ -424,6 +447,7 @@ def start_video(extra=""):
     adb("push", str(LONG_VIDEO), "/data/local/tmp/drill.mp4")
     as_app("mkdir -p files", check=True)
     as_app("cp /data/local/tmp/drill.mp4 files/drill.mp4", check=True)
+    give_to_app()
     shell(f"am start -W -n {TEST_JOBS} --es video drill.mp4 --es name test{next(rounds)} {extra}")
     return wait("the job to exist", jobs, 30)[0]["id"]
 
@@ -536,7 +560,7 @@ def freeze_ffmpeg():
         "for i in $(seq 2400); do for steps in files/staging/*/*steps*; do if [ -s $steps ]; "
         f"then kill -STOP $(pidof {ENGINE}); exit; fi; done; sleep 0.05; done; exit 1"
     )
-    return subprocess.Popen(["adb", "shell", f"run-as {APP} sh -c '{loop}'"], stdout=subprocess.DEVNULL)
+    return subprocess.Popen(["adb", "shell", inside(f"sh -c '{loop}'")], stdout=subprocess.DEVNULL)
 
 
 def drill_engine():
@@ -600,6 +624,7 @@ def explain():
 
 def main():
     names = sys.argv[1:] or list(DRILLS)
+    become_root()
     failed = []
     for name in names:
         print(f"Drill: {name}", flush=True)

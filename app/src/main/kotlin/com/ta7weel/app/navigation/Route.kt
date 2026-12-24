@@ -27,6 +27,10 @@ sealed interface Route {
 
     data object Licences : Route
 
+    data object Privacy : Route
+
+    data object CrashReport : Route
+
     /** Written into the saved state when Android closes the app in the background. */
     fun encode(): String = when (this) {
         Convert -> "convert"
@@ -38,6 +42,8 @@ sealed interface Route {
         Settings -> "settings"
         BackgroundHelp -> "background_help"
         Licences -> "licences"
+        Privacy -> "privacy"
+        CrashReport -> "crash_report"
     }
 
     companion object {
@@ -51,6 +57,8 @@ sealed interface Route {
             "settings" -> Settings
             "background_help" -> BackgroundHelp
             "licences" -> Licences
+            "privacy" -> Privacy
+            "crash_report" -> CrashReport
             else -> error("Unknown route: $text")
         }
     }

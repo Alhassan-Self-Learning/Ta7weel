@@ -16,6 +16,12 @@ You need JDK 21 and the Android SDK, with `ANDROID_HOME` pointing to it.
 
 Every push also builds the debug APK. Open the run under **Actions**, then **Check**, and download `app-debug.apk`.
 
+## Release
+
+[docs/release/](docs/release/README.md) says how a version is made, signed and published, and what to do when one is bad. The [privacy policy](docs/privacy/privacy-en.md) is also in the app ([in Arabic](docs/privacy/privacy-ar.md)).
+
+Something does not work? [Report it](https://github.com/Alhassan-Self-Learning/Ta7weel/issues/new/choose), in English or Arabic.
+
 ## Licence
 
 Ta7weel is free software under the [GNU General Public License 3.0](LICENSE). The libraries it uses keep their own licences, which the app lists under **Settings**, **Licenses**. FFmpeg is built from source in [ffmpeg/](ffmpeg/README.md) under the LGPL 3.0.
