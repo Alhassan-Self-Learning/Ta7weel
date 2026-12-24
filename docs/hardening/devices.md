@@ -36,7 +36,18 @@ After a crash, a download may repeat 1 MB at most. The drill fails when it repea
 | Threads | 74 | 77 |
 | Screens in memory | 1 | 1 |
 
-Memory rises slowly the whole time, by 11 MB in the hour, which is about 7 kB for each job. Android counts more than half of it as code that it compiles while the app runs (`Dalvik Other`, 7.6 MB of 13.4 MB since round 4), and 2.9 MB as native memory. `stress.py each` looked for a job that keeps the rest: it repeats every kind 16 times and measures before and after. It ran twice. No conversion added more than 0.3 MB of native memory, and none was among the highest both times. Downloads (0.2 and 0.3 MB) and turning the phone with the share sheet (0.2 and 0.5 MB) were. `stress.py screens` measures these two for longer, next to the settings of Android. The objects of the app itself stay at 18 MB.
+Memory rises slowly the whole time, by 11 MB in the hour, which is about 7 kB for each job. Android counts more than half of it as code that it compiles while the app runs (`Dalvik Other`, 7.6 MB of 13.4 MB since round 4), and 2.9 MB as native memory. `stress.py each` looked for a job that keeps the rest: it repeats every kind 16 times and measures before and after. It ran twice. No conversion added more than 0.3 MB of native memory, and none was among the highest both times. Downloads (0.2 and 0.3 MB) and turning the phone with the share sheet (0.2 and 0.5 MB) were. The objects of the app itself stay at 18 MB.
+
+`stress.py screens` therefore repeats these two for longer, and turns the settings of Android as a comparison. Native memory:
+
+| | After 16 times | After 64 | After 128 |
+| --- | --- | --- | --- |
+| Opening the share sheet | 13.2 MB | 13.1 MB | 13.2 MB |
+| Downloads | 20.8 MB | 21.9 MB | 22.2 MB |
+| Turning Ta7weel there and back | 18.3 MB | 19.4 MB | 19.8 MB |
+| Turning the settings of Android there and back | 17.3 MB | 17.4 MB | 17.1 MB |
+
+The share sheet keeps nothing, and downloads level off. Turning Ta7weel keeps about 4 kB each time, also after a hundred times. Where that comes from is not known. It would take 2,500 turns to reach 10 MB, so it is left as it is.
 
 One thing is not in "open files": the emulator keeps one connection to its graphics (`/dev/goldfish_pipe`) for every encoded video. It does so without Ta7weel's engine too, which `aVideoLeavesNothingOpenThatAndroidWouldNot` shows on each version of Android. Phones do not have this device.
 
