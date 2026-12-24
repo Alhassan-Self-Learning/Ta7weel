@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.PorterDuff
 import android.net.Uri
+import android.util.Log
 import android.util.Size
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.isStorageFull
@@ -75,6 +76,9 @@ class ImageConverter internal constructor(
         } catch (e: RuntimeException) {
             EngineEvent.Failed(ErrorCode.Unknown, e.describe())
         }
+        if (end is EngineEvent.Failed && end.code == ErrorCode.Unknown) {
+            Log.w("Ta7weelImages", "${request.input.format} to ${request.target}: ${end.message}")
+        }
         emit(end)
     }.flowOn(Dispatchers.Default)
 
@@ -90,7 +94,10 @@ class ImageConverter internal constructor(
     }
 
     /** The words of Android's own errors can hold the address of the file. */
-    private fun Throwable.describe() = if (this is FileProblem) message.orEmpty() else javaClass.name
+    private fun Throwable.describe(): String =
+        generateSequence(this) { it.cause }.take(DEEPEST_CAUSE).joinToString(" < ") {
+            if (it is FileProblem) it.message.orEmpty() else it.javaClass.name
+        }
 
     private inner class Conversion(private val request: ConvertRequest, private val source: Uri = request.input.uri) {
         private val options: ConversionOptions = request.options
@@ -175,6 +182,8 @@ class ImageConverter internal constructor(
     }
 
     companion object {
+        private const val DEEPEST_CAUSE = 5
+
         /** [openers] add kinds of pictures that another engine reads. */
         fun create(context: Context, openers: List<PictureOpener> = emptyList()): ImageConverter {
             val reader = PictureReader(context.contentResolver)
