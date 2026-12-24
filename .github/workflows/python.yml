@@ -1,0 +1,80 @@
+name: Python
+
+# Builds the Python of the link downloads from its source. See python/README.md.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'python/**'
+      - '.github/workflows/python.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the build tools
+        run: |
+          . python/versions.env
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null || true
+          test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+      - id: build
+        name: Build
+        run: |
+          . python/versions.env
+          echo "version=$PACKAGE_VERSION" >> "$GITHUB_OUTPUT"
+          python/build.sh "$RUNNER_TEMP/python"
+          cat "$RUNNER_TEMP/python/result/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python
+          path: ${{ runner.temp }}/python/result
+          if-no-files-found: error
+          retention-days: 7
+
+  # A job of its own, because it may write to the repository. It runs nothing that was downloaded.
+  publish:
+    name: Publish when the version is new
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: python-${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python
+          path: result
+      - run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is published already and is never replaced." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          (cd result && sha256sum --check --strict "$TAG.sha256")
+          {
+            echo "The Python inside Ta7weel, with its source. It runs yt-dlp for the link downloads. This is not the app."
+            echo
+            echo "Python is under the Python Software Foundation License 2.0, QuickJS-ng under the MIT License, and"
+            echo "OpenSSL under the Apache License 2.0. The source archive holds the build script (\`ta7weel/build.sh\`)."
+            echo
+            cat result/report.md
+          } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Python library ${TAG#python-}" --notes-file notes.md \
+            "result/$TAG.aar" "result/$TAG.ivy.xml" "result/$TAG-source.tar.xz" "result/$TAG.sha256"
