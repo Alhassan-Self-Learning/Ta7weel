@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: random-inputs-${{ github.ref }}
-  cancel-in-progress: true
+  # Millions of inputs take a while. The next run waits.
+  cancel-in-progress: false
 
 jobs:
   inputs:

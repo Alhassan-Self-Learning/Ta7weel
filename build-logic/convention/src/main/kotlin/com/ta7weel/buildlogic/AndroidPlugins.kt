@@ -205,4 +205,6 @@ class AndroidBenchmarkPlugin :
         }
         // Android test modules have no lint task, so compiling is the check.
         ciCheck.configure { dependsOn("assembleDebug") }
+        // It measures and takes long, so `connectedCheck` leaves it out. speed.yml calls connectedBenchmarkAndroidTest.
+        afterEvaluate { tasks.named("connectedCheck") { setDependsOn(emptyList<Any>()) } }
     })
