@@ -22,8 +22,21 @@
 
 **Picture and sound come apart** for most of YouTube and Instagram. `PartsJoiner` puts them into one MP4 with Media3, without encoding again, so the quality stays and it takes seconds. H.264 is preferred where it exists, because every app can open it. YouTube has it up to 1080p. Above that it is VP9 or AV1, which older phones may not play. Up to 1080p is chosen beforehand.
 
+**TikTok keeps picture and sound together**, and lists the song of the post beside them. Somebody may speak over that song, so it is never taken for the sound of the video. "Only the sound" loads the smallest video with sound and takes the sound out of it. Versions without sound are left out when others have it.
+
+**TikTok names two servers for each file**, and one can close connections while the other answers. The script tries four times, each time with the next server. After that the job waits and tries again, like every download.
+
 **Pausing** ends the process and keeps the parts. yt-dlp continues them where they stopped.
 
 **One failure at a time.** The faults of yt-dlp are sentences in English. `fetch.py` sorts them into kinds, and the app shows its own text. What it does not know counts as "the site has changed", which looks for a newer yt-dlp.
 
 **To switch one off**, write `handoff` as its route in `platforms.json`. `SocialPlatform.kt` knows which addresses are posts.
+
+**Tried with real links** on 2026-12-24, with this script and yt-dlp 2026.12.12 on a PC at home, not in the app. GitHub and the cloud container cannot do that, because these sites turn away their addresses or are not reachable there.
+
+- YouTube: two of three downloaded, picture and sound. The third is gone.
+- X: a video downloaded in the first trial. In the second, two more opened, and the one that was loaded was too large for the time limit of the trial.
+- Instagram: five of seven posts opened. The four that were loaded all downloaded, two with picture and sound apart, and two that Instagram itself marks as silent. It gave nothing for the other two without an account, and the script says so.
+- TikTok: all five of the last run downloaded, four videos with sound and one song. An hour before, most connections to its two servers were closed for some minutes, whatever program asked. In that run three posts were refused for the address of the PC.
+
+Photos on Instagram and TikTok, and the sound out of a TikTok video, were not tried with real posts. QuickJS was not part of these trials, because Windows blocks the unsigned program there.

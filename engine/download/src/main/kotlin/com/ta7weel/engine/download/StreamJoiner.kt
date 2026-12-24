@@ -34,12 +34,18 @@ import kotlinx.coroutines.withContext
 /** Puts the parts of a stream into one MP4 file. Picture and sound are copied as they are. */
 @OptIn(UnstableApi::class)
 internal class StreamJoiner(private val context: Context) {
-    suspend fun join(source: MediaSource.Factory, item: MediaItem, file: File): Downloaded.AFile {
+    suspend fun join(
+        source: MediaSource.Factory,
+        item: MediaItem,
+        file: File,
+        onlySound: Boolean = false
+    ): Downloaded.AFile {
         // Media3 wants one thread with a queue for all its calls.
         val thread = HandlerThread("Ta7weelJoin").apply { start() }
         try {
-            val result = export(source, item, file, thread)
-            val hasPicture = result.videoMimeType != null || result.width > 0
+            val edited = EditedMediaItem.Builder(item).setRemoveVideo(onlySound).build()
+            val result = export(source, edited, file, thread)
+            val hasPicture = !onlySound && (result.videoMimeType != null || result.width > 0)
             return Downloaded.AFile(
                 file,
                 if (hasPicture) FileFormat.Mp4 else FileFormat.M4a,
@@ -52,7 +58,7 @@ internal class StreamJoiner(private val context: Context) {
         }
     }
 
-    private suspend fun export(source: MediaSource.Factory, item: MediaItem, file: File, thread: HandlerThread) =
+    private suspend fun export(source: MediaSource.Factory, item: EditedMediaItem, file: File, thread: HandlerThread) =
         suspendCancellableCoroutine { waiting ->
             val handler = Handler(thread.looper)
             val listener = object : Transformer.Listener {
@@ -77,7 +83,7 @@ internal class StreamJoiner(private val context: Context) {
                     .addListener(listener)
                     .build()
                 waiting.invokeOnCancellation { handler.post(transformer::cancel) }
-                if (waiting.isActive) transformer.start(EditedMediaItem.Builder(item).build(), file.path)
+                if (waiting.isActive) transformer.start(item, file.path)
             }
         }
 

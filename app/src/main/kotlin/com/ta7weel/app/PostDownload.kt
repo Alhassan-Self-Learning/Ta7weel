@@ -59,7 +59,7 @@ internal class PostDownload(
         val needed = files.sumOf { it.file.length() } * copies
         val free = staging.freeBytes()
         if (needed > free) throw NotEnoughSpace(needed, free)
-        return joiner.join(files.map { it.file }, output)
+        return joiner.join(files.map { it.file }, output, onlySound = single?.kind == FetchedFile.Kind.Sound)
     }
 
     private companion object {

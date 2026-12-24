@@ -85,6 +85,19 @@ class Choosing(unittest.TestCase):
         self.assertEqual(['h264_540p_9-1', 'h264_540p_9-0', 'h264_540p_9-1'], asked)
         self.assertEqual('h265_540p_7-1', fetch.from_server(formats[2], formats, 1)['format_id'])
 
+    def test_the_song_of_tiktok_is_not_the_sound_of_the_video(self):
+        song = {**sound('audio', 'mp3'), 'ext': 'mp3'}
+        large = video('h265_1080p_9-0', 1080, 'h265')
+        small = file('h264_540p_5-0', height=576, width=1024, vcodec='h264', acodec='aac', tbr=500)
+        middle = file('h264_720p_7-0', height=720, width=1280, vcodec='h264', acodec='aac', tbr=700)
+        self.assertEqual(['h264_720p_7-0'], names(fetch.choose([large, middle, small, song], '1080')))
+        self.assertEqual(['h264_540p_5-0'], names(fetch.choose([large, middle, small, song], 'sound')))
+        # A post of photos has nothing else.
+        self.assertEqual(['audio'], names(fetch.choose([song], 'sound')))
+
+    def test_a_video_that_may_be_silent_offers_no_sound(self):
+        self.assertEqual([], fetch.choose([file('http-1', height=720, width=1280)], 'sound'))
+
     def test_a_silent_video_is_still_a_video(self):
         self.assertEqual(['silent'], names(fetch.choose([video('silent', 720)], '720')))
 
@@ -180,6 +193,10 @@ class YoutubeDL:
         if "empty" in url:
             self.params["logger"].warning("This account is private")
             return {"title": "t", "formats": []}
+        if "whole" in url:
+            return {"title": "t", "duration": 10, "formats": [
+                {"format_id": "h264", "url": "https://e.org/w", "protocol": "https", "ext": "mp4", "height": 720,
+                 "width": 1280, "vcodec": "h264", "acodec": "aac", "filesize": 4}]}
         return {"title": "\\u062a\\u062d\\u0648\\u064a\\u0644", "uploader": "u", "duration": 10, "formats": [
             {"format_id": "p", "url": "https://e.org/p", "protocol": "https", "ext": "mp4", "height": 720, "width": 1280,
              "vcodec": "avc1", "acodec": "none", "filesize": 4, "container": "mp4_dash"},
@@ -237,6 +254,12 @@ class Running(unittest.TestCase):
         self.assertEqual([['picture', False], ['sound', True]], [[f['kind'], f['plain']] for f in done['files']])
         self.assertTrue(all(os.path.isfile(f['file']) for f in done['files']))
         self.assertEqual({'event': 'progress', 'done': 6, 'total': 6}, progress[-1])
+
+    def test_it_takes_the_sound_out_of_a_video(self):
+        found = self.ask(task='look', url='https://t.co/whole', site='tiktok')[-1]
+        self.assertEqual({'size': None}, found['items'][0]['sound'])
+        *_, done = self.ask(task='fetch', url='https://t.co/whole', wanted='sound', site='tiktok')
+        self.assertEqual([['sound', False]], [[f['kind'], f['plain']] for f in done['files']])
 
     def test_it_follows_a_short_link(self):
         *_, done = self.ask(task='fetch', url='https://t.co/short', wanted='sound', site='x')

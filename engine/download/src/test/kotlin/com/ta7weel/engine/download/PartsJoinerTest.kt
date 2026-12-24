@@ -45,8 +45,8 @@ class PartsJoinerTest {
         file("sound.m4a", "dash/start1.m4s", "dash/part1-1.m4s", "dash/part1-2.m4s", "dash/part1-3.m4s")
     }
 
-    private fun join(vararg parts: File) = runBlocking {
-        PartsJoiner(context).join(parts.toList(), File(temporary.root, "joined.mp4"))
+    private fun join(vararg parts: File, onlySound: Boolean = false) = runBlocking {
+        PartsJoiner(context).join(parts.toList(), File(temporary.root, "joined.mp4"), onlySound)
     }
 
     private fun File.has(text: String) = text in readBytes().decodeToString()
@@ -90,6 +90,14 @@ class PartsJoinerTest {
         val joined = join(file("complete.mp4", "ts/part0.ts", "ts/part1.ts", "ts/part2.ts"))
         assertEquals(FileFormat.Mp4, joined.format)
         assertTrue(joined.file.has("avc1") && joined.file.has("mp4a"))
+    }
+
+    @Test
+    fun theSoundComesOutOfAVideo() {
+        val joined = join(file("whole.mp4", "ts/part0.ts", "ts/part1.ts", "ts/part2.ts"), onlySound = true)
+        assertEquals(FileFormat.M4a, joined.format)
+        assertTrue(joined.file.has("mp4a"))
+        assertFalse(joined.file.has("avc1") || joined.file.has("vide"))
     }
 
     /** Above 1080 lines YouTube has nothing else. */

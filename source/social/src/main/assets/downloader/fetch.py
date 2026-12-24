@@ -101,8 +101,11 @@ def text(value, longest=300):
 
 def usable(formats):
     """What can be saved as it is: no protected files, and no pictures out of a storyboard."""
-    return [described(f) for f in formats or [] if f.get('url') and not f.get('has_drm')
-            and str(f.get('protocol', '')).startswith(('http', 'm3u8')) and f.get('ext') != 'mhtml']
+    known = [described(f) for f in formats or [] if f.get('url') and not f.get('has_drm')
+             and str(f.get('protocol', '')).startswith(('http', 'm3u8')) and f.get('ext') != 'mhtml']
+    # TikTok adds the song that a post uses. In a video somebody may well speak over it, so that is not its sound.
+    song = [f for f in known if f.get('format_id') == 'audio' or 'Music track' in str(f.get('format_note'))]
+    return [f for f in known if f not in song] if any(has(f, 'vcodec') for f in known) else known
 
 
 def described(f):
@@ -163,6 +166,13 @@ def best_sound(formats):
     return max(alone, key=sound_rank, default=None)
 
 
+def with_sound(formats):
+    """The smallest video, to take the sound out of it. For sites that have no file with the sound alone."""
+    # Moving pictures of X are silent, and only the missing name of a codec tells.
+    whole = [f for f in formats if has(f, 'vcodec') and f.get('acodec') not in (None, 'none')]
+    return min(whole, key=lambda f: (-picture_rank(f)[0], not is_plain(f), lines_of(f), rate(f)), default=None)
+
+
 def pictures(formats):
     """For each number of lines the best way to get it, as one file or as two."""
     alone = best_sound(formats)
@@ -201,8 +211,8 @@ def choose(formats, wanted):
     if wanted == PHOTO:
         return [f for f in formats if f.get('format_id') == PHOTO]
     if wanted == SOUND:
-        alone = best_sound(formats)
-        return [alone] if alone else []
+        sound = best_sound(formats) or with_sound(formats)
+        return [sound] if sound else []
     ways = pictures(formats)
     if not ways:
         return []
@@ -337,7 +347,8 @@ def look(yt_dlp, order, logger, _turn=0):
             'thumbnail': text(entry.get('thumbnail'), 8000),
             'seconds': number(seconds),
             'versions': versions,
-            'sound': {'size': size([alone], seconds)} if alone else None,
+            # How much of a video is its sound is not known before.
+            'sound': {'size': size([alone], seconds) if alone else None} if alone or with_sound(formats) else None,
             'photo': still[0]['ext'] if still else None,
         })
     if not items:
@@ -400,14 +411,14 @@ def fetch(yt_dlp, order, logger, turn=0):
         for f in (from_server(part, context.get('formats'), turn) for part in parts):
             if f['format_id'] == PHOTO:
                 kind = PHOTO
-            elif not has(f, 'vcodec'):
+            elif order['wanted'] == SOUND or not has(f, 'vcodec'):
                 kind = SOUND
             else:
                 kind = COMPLETE if len(parts) == 1 else PICTURE
             # Another format must never continue the file of this one, so its name is in the name of the file.
             name = f"{kind}-{re.sub(r'[^0-9A-Za-z]+', '_', str(f['format_id']))[:40]}"
             file = os.path.join(order['folder'], f'{name}.{f.get("ext") or "mp4"}')
-            chosen.append({'kind': kind, 'file': file, 'plain': is_plain(f)})
+            chosen.append({'kind': kind, 'file': file, 'plain': is_plain(f) and not (kind == SOUND and has(f, 'vcodec'))})
             yield {**f, 'ta7weel_name': name}
 
     params = {

@@ -20,10 +20,13 @@ import java.io.File
 /** Makes one file of the picture and the sound of a video, for sites that keep them apart. Nothing is encoded again. */
 @OptIn(UnstableApi::class)
 class PartsJoiner(private val context: Context) {
-    /** [parts] can also be a single file that a site delivers in pieces. It is then packed like any other file. */
-    suspend fun join(parts: List<File>, output: File): Downloaded.AFile {
+    /**
+     * [parts] can also be a single file that a site delivers in pieces. It is then packed like any other file.
+     * [onlySound] leaves out the picture, for sites that do not keep the sound alone.
+     */
+    suspend fun join(parts: List<File>, output: File, onlySound: Boolean = false): Downloaded.AFile {
         val item = MediaItem.fromUri(Uri.fromFile(parts.first()))
-        return StreamJoiner(context).join(Together(parts), item, output)
+        return StreamJoiner(context).join(Together(parts), item, output, onlySound)
     }
 
     private class Together(private val parts: List<File>) : MediaSource.Factory {
