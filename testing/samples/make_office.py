@@ -14,6 +14,7 @@ import pathlib
 import re
 import subprocess
 import tempfile
+import zipfile
 
 import docx
 import openpyxl
@@ -24,9 +25,12 @@ from docx.opc.packuri import PackURI
 from docx.opc.part import Part
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn
+from openpyxl.chart import PieChart, Reference
+from openpyxl.chart.label import DataLabel, DataLabelList
 from openpyxl.comments import Comment
 from msoffcrypto.format.ooxml import OOXMLFile
 from openpyxl.styles import Font
+from openpyxl.utils import get_column_letter
 from PIL import Image
 from pptx.util import Inches
 
@@ -282,6 +286,64 @@ def tables() -> openpyxl.Workbook:
     return book
 
 
+def overflowing() -> openpyxl.Workbook:
+    """A sheet that needs a little more than its paper, one that needs much more, and a chart."""
+    book = openpyxl.Workbook()
+    book.properties.creator = "Ta7weel samples"
+    little = book.active
+    little.title = "A little"
+    wide = book.create_sheet("Wide")
+    chart_sheet = book.create_sheet("Chart")
+    for sheet in book:
+        sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+    for sheet, rows, columns in [(little, 50, 8), (wide, 20, 20)]:
+        for row in range(1, rows + 1):
+            for column in range(1, columns + 1):
+                sheet.cell(row, column).value = row * column
+        for column in range(1, columns + 1):
+            sheet.column_dimensions[get_column_letter(column)].width = 11.5
+    little["H3"].comment = Comment("ALWAYS SHOWN", "Sample", width=400, height=200)
+
+    for row in [("Item", "Boxes"), ("Dates", 8), ("Coffee", 5), ("Salt", 3)]:
+        chart_sheet.append(row)
+    pie = PieChart()
+    pie.add_data(Reference(chart_sheet, min_col=2, min_row=1, max_row=4), titles_from_data=True)
+    pie.set_categories(Reference(chart_sheet, min_col=1, min_row=2, max_row=4))
+    only_value = dict(showVal=True, showLegendKey=False, showCatName=False, showSerName=False, showPercent=False)
+    pie.dataLabels = DataLabelList(**only_value)
+    pie.dataLabels.dLbl = [DataLabel(idx=index, **only_value) for index in range(3)]
+    pie.width, pie.height = 9, 7
+    chart_sheet.add_chart(pie, "A6")
+    return book
+
+
+def as_excel_does(data: bytes) -> bytes:
+    """Adds what openpyxl cannot write: a comment that is always shown, and labels placed from the edge of the chart."""
+    def shown(drawing: str) -> str:
+        assert drawing.count("visibility:hidden") == 1
+        return drawing.replace("visibility:hidden", "visibility:visible").replace(
+            "</x:ClientData>", "<x:Visible/></x:ClientData>")
+
+    def placed(chart: str) -> str:
+        for index, (x, y) in enumerate([(0.7, 0.5), (0.4, 0.8), (0.3, 0.4)]):
+            start = f'<dLbl><idx val="{index}"/>'
+            assert chart.count(start) == 1
+            chart = chart.replace(start, f'{start}<layout><manualLayout><xMode val="edge"/><yMode val="edge"/>'
+                                         f'<x val="{x}"/><y val="{y}"/></manualLayout></layout>')
+        return chart
+
+    result = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as old, zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as new:
+        for entry in old.infolist():
+            content = old.read(entry)
+            if entry.filename.endswith(".vml"):
+                content = shown(content.decode()).encode()
+            elif entry.filename.startswith("xl/charts/chart"):
+                content = placed(content.decode()).encode()
+            new.writestr(entry, content)
+    return result.getvalue()
+
+
 def by_libreoffice(source: pathlib.Path, target: str, folder: pathlib.Path) -> bytes:
     out = folder / "converted"
     subprocess.run(
@@ -306,6 +368,7 @@ def main() -> None:
         ("only-picture.docx", only_picture()),
         ("slides.pptx", slides()),
         ("formulas.xlsx", tables()),
+        ("overflowing.xlsx", overflowing()),
     ]:
         data = io.BytesIO()
         document.save(data)
@@ -323,6 +386,7 @@ def main() -> None:
             source.write_bytes(files[made])
             old = target.split(":")[0]
             files[f"old.{old}"] = by_libreoffice(source, target, folder)
+    files["overflowing.xlsx"] = as_excel_does(files["overflowing.xlsx"])
     files["locked.docx"] = locked(files["report.docx"])
     for name, content in files.items():
         (OUT / name).write_bytes(content)
