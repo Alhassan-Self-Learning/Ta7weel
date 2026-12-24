@@ -18,9 +18,10 @@ import re
 import sys
 import threading
 import time
+import urllib.parse
 
 MAX_ITEMS = 50
-TRIES = 3
+TRIES = 4
 PICTURE = 'picture'
 SOUND = 'sound'
 COMPLETE = 'complete'
@@ -209,6 +210,18 @@ def choose(formats, wanted):
     return ways[max(fitting) if fitting else min(ways)]
 
 
+def from_server(part, formats, turn):
+    """The same file from another server. TikTok names two for each, and one can hang up while the other answers."""
+    def file(f):
+        return re.sub(r'-\d+$', '', str(f['format_id'])), f.get('filesize'), lines_of(f), rate(f)
+
+    servers = {}
+    for f in [part, *usable(formats)]:
+        if file(f) == file(part):
+            servers.setdefault(urllib.parse.urlsplit(f['url']).hostname, f)
+    return list(servers.values())[turn % len(servers)]
+
+
 def size(parts, seconds):
     """Null as soon as one part is unknown."""
     total = 0
@@ -244,7 +257,8 @@ def options(order, logger):
         'playlist_items': f'1:{MAX_ITEMS}',
         'socket_timeout': 25,
         'extractor_retries': 1,
-        'retries': 3,
+        # Few, because the next try of this script asks another server.
+        'retries': 2,
         'fragment_retries': 5,
         'skip_unavailable_fragments': False,
         'hls_prefer_native': True,
@@ -296,7 +310,7 @@ def reason(logger):
     return 'empty'
 
 
-def look(yt_dlp, order, logger):
+def look(yt_dlp, order, logger, _turn=0):
     with yt_dlp.YoutubeDL({**options(order, logger), 'skip_download': True}) as ydl:
         info = ydl.extract_info(order['url'], download=False)
     entries = flat(info)
@@ -376,14 +390,14 @@ def resolved(ydl, info, depth=3):
     return info
 
 
-def fetch(yt_dlp, order, logger):
+def fetch(yt_dlp, order, logger, turn=0):
     meter = Meter()
     chosen = []
 
     def selector(context):
         parts = choose(context.get('formats'), order['wanted'])
         chosen.clear()
-        for f in parts:
+        for f in (from_server(part, context.get('formats'), turn) for part in parts):
             if f['format_id'] == PHOTO:
                 kind = PHOTO
             elif not has(f, 'vcodec'):
@@ -482,7 +496,7 @@ def main():
         task = {'look': look, 'fetch': fetch}.get(order['task'])
         for attempt in range(TRIES if task else 0):
             try:
-                task(yt_dlp, order, logger)
+                task(yt_dlp, order, logger, attempt)
                 break
             except Exception as error:  # noqa: BLE001
                 # TikTok in particular closes the connection now and then, and answers the next time.

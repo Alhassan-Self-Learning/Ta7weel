@@ -76,6 +76,15 @@ class Choosing(unittest.TestCase):
         self.assertEqual(['dash-1v', 'dash-1a'], [f['format_id'] for f in fetch.choose([whole, piece, sound], '1080')])
         self.assertEqual(['dash-1a'], [f['format_id'] for f in fetch.choose([whole, piece, sound], 'sound')])
 
+    def test_the_next_try_asks_the_other_server(self):
+        first = {'format_id': 'h264_540p_9-0', 'url': 'https://v16.example/a', 'height': 960, 'width': 540}
+        second = {**first, 'format_id': 'h264_540p_9-1', 'url': 'https://v19.example/a'}
+        other = {**first, 'format_id': 'h265_540p_7-1', 'url': 'https://v20.example/b'}
+        formats = [{**f, 'protocol': 'https', 'ext': 'mp4'} for f in (first, second, other)]
+        asked = [fetch.from_server(formats[1], formats, turn)['format_id'] for turn in range(3)]
+        self.assertEqual(['h264_540p_9-1', 'h264_540p_9-0', 'h264_540p_9-1'], asked)
+        self.assertEqual('h265_540p_7-1', fetch.from_server(formats[2], formats, 1)['format_id'])
+
     def test_a_silent_video_is_still_a_video(self):
         self.assertEqual(['silent'], names(fetch.choose([video('silent', 720)], '720')))
 
