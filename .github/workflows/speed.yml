@@ -82,7 +82,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           .github/scripts/show_benchmarks.py | tee -a "$GITHUB_STEP_SUMMARY"
-          find benchmark/build/outputs -name '*.txt' -size +0 | xargs -r ls -la
+          # The profile, for `base64 -d | gunzip`. A log can be read in places where an artifact cannot.
+          find benchmark/build/outputs -name '*-prof.txt' -print -quit | while read -r file; do
+            echo "PROFILE BEGIN"
+            gzip -9 -c "$file" | base64 -w 2000
+            echo "PROFILE END"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
