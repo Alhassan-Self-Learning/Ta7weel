@@ -71,9 +71,17 @@ def give_to_app():
 
 
 def become_root():
-    if not IS_DEBUG:
-        adb("root")
-        adb("wait-for-device")
+    if IS_DEBUG:
+        return
+
+    def is_root():
+        # The connection ends when the rights change, and once also by itself right after the start of an emulator.
+        adb("wait-for-device", timeout=60)
+        adb("root", check=False)
+        adb("wait-for-device", timeout=60)
+        return shell("id -u", check=False) == "0"
+
+    wait("the rights of root", is_root, 60)
 
 
 def query(sql, name="history.db"):
