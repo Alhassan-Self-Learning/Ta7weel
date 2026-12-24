@@ -618,11 +618,12 @@ def sdk():
 
 def fresh():
     """An app that was just installed. Files it saved earlier are removed too."""
+    # Android 10 opens an app again whose data is deleted while it is on the screen. It loses track of that process,
+    # because it still clears up the old one, and then ends it with a fault of its own.
+    go_home()
     shell(f"pm clear {APP}")
+    shell(f"am force-stop {APP}")
     wait("the end of the app", lambda: not shell(f"pidof {APP}", check=False), 20)
-    # Android 10 loses track of an app that starts again while it still clears up the old process, and then ends the
-    # new one with a fault of its own. Nobody opens an app that fast.
-    time.sleep(2)
     delete_saved(f"{SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*")
 
 
