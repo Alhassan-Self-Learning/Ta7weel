@@ -23,7 +23,8 @@ The blueprint promises it, and decision 0020 left it open. It came in with this 
 - **`release_check.py` tests the app that people get, from outside.** It may not change it: tools inside would make it another app. It shares files from the second app of the emulator tests, taps what is on the screen, and looks at the saved files. It installs the version before, fills it, updates it, and compares settings, history and files.
 - **A fourth build type, `rehearsal`,** is the release build with the test jobs of the debug build inside, `app/src/tools/`. The failure drills need them, and this way they run on the code as R8 leaves it. It installs beside the others and never leaves the tests.
 - **`connectedCheck` stays with the debug app.** Its tests call the code by its real names, which a release does not have. `release-check.yml` covers the same jobs from outside.
-- **It found a fault.** When the connection is lost, Android can stop a download a moment before the app hears of it. The download then stood in the queue without saying that it waits for a connection. `QueueRunner` now watches for the reason for five seconds after a stop.
+- **It found two faults.** When the connection is lost, Android can stop a download a moment before the app hears of it. The download then stood in the queue without saying that it waits for a connection. `QueueRunner` now watches for the reason for five seconds after a stop.
+- Just after the phone was restarted, Android's shared storage is not there for a moment. A conversion that went on in that moment took its input for deleted, and paused until the user came. The job system now waits for the storage, for at most a minute, before it looks at any job.
 
 ## What would change this
 

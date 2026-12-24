@@ -123,6 +123,16 @@ internal class SharedFolders(private val resolver: ContentResolver, private val 
         }
     }
 
+    /** False for a moment after the phone was restarted. Files are not gone then, only not there yet. */
+    fun areThere(): Boolean = try {
+        val state = Environment.getExternalStorageState()
+        // Android refuses every question about storage that it does not know yet.
+        ownNames(Target.Download)
+        state != Environment.MEDIA_UNMOUNTED && state != Environment.MEDIA_CHECKING
+    } catch (_: RuntimeException) {
+        false
+    }
+
     fun removeUnfinished() = Target.entries.map { it.collection }.toSet().forEach { collection ->
         val unfinished = buildList {
             queryPending(collection)?.use {
