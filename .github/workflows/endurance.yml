@@ -84,4 +84,5 @@ jobs:
             ${{ matrix.script }}
       - name: Show what was tried
         if: ${{ !cancelled() && startsWith(matrix.name, 'Damaged') }}
-        run: grep -rhoE 'Damaged files: .*' engine/office/build/outputs --include='*.txt' | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          grep -rhoE 'Damaged files: .*' engine/office/build/outputs --include='*.txt' | tee -a "$GITHUB_STEP_SUMMARY"
