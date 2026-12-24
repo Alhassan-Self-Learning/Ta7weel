@@ -51,8 +51,11 @@ explain_device() {
 # On a slow start zygote is first, and every app then gets 16 MB instead of 512. See docs/decisions/0005.
 app_memory_mb() {
   local range
+  # An app that is just starting has the name of its parent for a moment. Only init, number 1, started the parent.
   # shellcheck disable=SC2016 # The device expands these.
-  range=$(adb shell 'grep -m 1 "dalvik-main space" "/proc/$(pidof zygote64)/maps"' | cut -d ' ' -f 1)
+  range=$(adb shell 'for id in $(pidof zygote64); do
+    grep -q "^PPid:[[:space:]]*1$" "/proc/$id/status" && grep -m 1 "dalvik-main space" "/proc/$id/maps"
+  done; true' | head -n 1 | cut -d ' ' -f 1)
   # Half of the space is for moving things.
   echo $(((0x${range#*-} - 0x${range%-*}) / 2097152))
 }
