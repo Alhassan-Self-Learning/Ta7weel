@@ -99,7 +99,7 @@ internal fun onNewThread(work: () -> Unit) {
     problem?.let { throw it }
 }
 
-/** Starts graphics and ends them properly. */
+/** Starts graphics and ends them in the way of Media3, which is the one that the EGL standard describes. */
 @OptIn(UnstableApi::class)
 internal fun startAndEndGraphics() {
     val display = GlUtil.getDefaultEglDisplay()
@@ -109,14 +109,15 @@ internal fun startAndEndGraphics() {
     GLES20.glFinish()
     GlUtil.destroyEglSurface(display, surface)
     GlUtil.destroyEglContext(display, graphics)
+    GlUtil.terminate(display)
 }
 
-/** Decodes one picture of [video] into graphics, with the decoder that Android prefers. */
+/** Decodes one picture of [video] into graphics. */
 internal fun decodeIntoGraphics(video: File) {
     val texture = SurfaceTexture(false)
     val surface = Surface(texture)
     try {
-        showFirstPicture(video, surface, preferOwn = false)
+        showFirstPicture(video, surface)
     } finally {
         surface.release()
         texture.release()
@@ -179,13 +180,13 @@ private fun MediaExtractor.openPictures(video: File): MediaFormat {
     return getTrackFormat(track)
 }
 
-private fun showFirstPicture(video: File, surface: Surface, preferOwn: Boolean = true) {
+private fun showFirstPicture(video: File, surface: Surface) {
     val extractor = MediaExtractor()
     val format = extractor.openPictures(video)
     // Android's own decoder, because the emulator's fails on Android 17.
     val type = checkNotNull(format.getString(MediaFormat.KEY_MIME))
     val own = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
-        .firstOrNull { preferOwn && !it.isEncoder && it.isSoftwareOnly && type in it.supportedTypes }
+        .firstOrNull { !it.isEncoder && it.isSoftwareOnly && type in it.supportedTypes }
     val codec = own?.let { MediaCodec.createByCodecName(it.name) } ?: MediaCodec.createDecoderByType(type)
     try {
         codec.configure(format, surface, null, 0)
