@@ -41,4 +41,4 @@
 
 X names only the highest rate of a video, which made one three times as large as it was. So the app shows no size for these before the download.
 
-Photos on Instagram and TikTok were not tried with real posts, and nothing was tried in the app itself. QuickJS was not part of these trials, because Windows blocks the unsigned program there.
+Photos on Instagram and TikTok were not tried with real posts, and nothing was tried in the app itself. QuickJS was not part of these trials, because Windows blocks the unsigned program there. The same version, built for Linux, solved both tasks of YouTube's player of that day in 6 seconds. A phone takes longer, and yt-dlp keeps the result for the next link.
