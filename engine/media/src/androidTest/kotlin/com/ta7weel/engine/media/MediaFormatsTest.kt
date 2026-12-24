@@ -282,6 +282,7 @@ class MediaFormatsTest {
             "the engine" to { assertNull(result("clip.webm", options = ConversionOptions(shortestSide = 180)).note) },
             "graphics alone" to { onNewThread(::startAndEndGraphics) },
             "Android's decoder alone" to { onNewThread { decodeIntoGraphics(sample) } },
+            "graphics with a decoder" to { onNewThread { check(shownColors(sample).size == 4) } },
             "Android's encoder alone" to { onNewThread(::encodeFromGraphics) }
         )
         val left = ways.mapValues { (name, work) ->

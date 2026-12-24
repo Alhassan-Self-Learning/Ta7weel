@@ -42,7 +42,7 @@ private fun parts(color: Int) = listOf(Color.red(color), Color.green(color), Col
 
 /** The colours in the corners of [video] when graphics draw it, as they do for every video that is encoded again. */
 @OptIn(UnstableApi::class)
-private fun shownColors(video: File): List<Int> {
+internal fun shownColors(video: File): List<Int> {
     val display = GlUtil.getDefaultEglDisplay()
     val graphics = GlUtil.createEglContext(display)
     GlUtil.createFocusedPlaceholderEglSurface(graphics, display)
@@ -63,6 +63,7 @@ private fun shownColors(video: File): List<Int> {
         surface.release()
         texture.release()
         GlUtil.destroyEglContext(display, graphics)
+        GlUtil.terminate(display)
     }
 }
 
@@ -158,6 +159,7 @@ internal fun encodeFromGraphics() {
     } finally {
         codec.release()
         GlUtil.destroyEglContext(display, graphics)
+        GlUtil.terminate(display)
     }
 }
 
