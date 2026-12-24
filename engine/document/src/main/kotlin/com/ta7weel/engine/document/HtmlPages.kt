@@ -181,7 +181,8 @@ internal object HtmlGuard {
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; " +
             "img-src data:; font-src data:; form-action 'none'; base-uri 'none'\">"
 
-    private val head = Regex("<head(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
+    /** Looked for in one place only. In a long page without an end of a tag, a search would never finish. */
+    private val head = Regex("\\s*<head(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
     private val start =
         Regex(
             "^\\s*(<!--.*?-->\\s*)*(<!doctype[^>]*>)?\\s*(<!--.*?-->\\s*)*(<html(\\s[^>]*)?>)?",
@@ -191,20 +192,53 @@ internal object HtmlGuard {
     fun guarded(html: String, css: String): String {
         val first = start.find(html)?.range?.last?.plus(1) ?: 0
         // Only a head that comes first. The word can stand anywhere in the text.
-        val own = head.find(html, first)?.takeIf { html.substring(first, it.range.first).isBlank() }
+        val own = head.matchAt(html, first)
         val at = own?.range?.last?.plus(1) ?: first
         val extra = "$RULES<style>$css</style>"
         return html.substring(0, at) + (if (own == null) "<head>$extra</head>" else extra) + html.substring(at)
     }
 
-    private val hidden = Regex(
-        "<!--.*?-->|<(script|style|head|title)(\\s[^>]*)?>.*?</\\1\\s*>",
-        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
-    )
+    /** Elements whose text is not part of the page. */
+    private val hidden = listOf("script", "style", "head", "title")
+
+    /**
+     * Leaves out comments and what is in [hidden]. Goes through the page once, and what has no end stays as it is.
+     */
+    internal fun withoutHidden(html: String): String {
+        val result = StringBuilder(html.length)
+        val endless = mutableSetOf<String>()
+        var index = 0
+        while (true) {
+            val start = html.indexOf('<', index).takeIf { it >= 0 } ?: break
+            result.append(html, index, start)
+            val end = endOfHidden(html, start, endless)
+            if (end == null) result.append('<') else result.append(' ')
+            index = end ?: (start + 1)
+        }
+        return result.append(html, index, html.length).toString()
+    }
+
+    /** [endless] remembers what has no end further down, so that nobody looks for it again. */
+    private fun endOfHidden(html: String, start: Int, endless: MutableSet<String>): Int? {
+        if (html.startsWith("<!--", start)) return endOf("-->", html, start + 4, endless)
+        val name = hidden.find { name ->
+            val after = html.getOrNull(start + 1 + name.length)
+            html.startsWith(name, start + 1, ignoreCase = true) && (after == '>' || after?.isWhitespace() == true)
+        } ?: return null
+        val end = endOf("</$name", html, start, endless) ?: return null
+        return endOf(">", html, end, endless)
+    }
+
+    private fun endOf(mark: String, html: String, from: Int, endless: MutableSet<String>): Int? {
+        if (mark in endless) return null
+        val at = html.indexOf(mark, from, ignoreCase = true)
+        if (at < 0) endless += mark
+        return if (at < 0) null else at + mark.length
+    }
 
     /** Only the text and its sizes. Android asks nobody for the pictures and leaves a small box instead. */
     fun textOf(html: String): CharSequence {
-        val text = Html.fromHtml(hidden.replace(html, " "), Html.FROM_HTML_MODE_LEGACY, { null }, null)
+        val text = Html.fromHtml(withoutHidden(html), Html.FROM_HTML_MODE_LEGACY, { null }, null)
         return text.trimEnd()
     }
 }

@@ -17,6 +17,8 @@ class LinkTest {
         assertEquals("xn--mgbh0fb.example", host("https://مثال.example/ملف.mp4"))
         // Full-width letters and dots end up at the same site as the plain ones.
         assertEquals("youtube.com", host("https://ｙｏｕｔｕｂｅ。com/watch"))
+        // The old rules for names made another site out of this one: strasse.de.
+        assertEquals("xn--strae-oqa.de", host("https://straße.de/"))
         assertEquals("93.184.216.34", host("http://93.184.216.34/a.mp4"))
     }
 
@@ -50,5 +52,12 @@ class LinkTest {
             "https://0x7f.0.0.1/", "https://127.1/", "https://0177.0.0.1/", "https://1.2.3.256/", "https://1.2.3.4.5/",
             "https://example.org／youtube.com"
         ).forEach { assertNull(it, Link.parse(it)) }
+    }
+
+    /** Each of these once was a link that OkHttp then refused with an error, which closed the app. */
+    @Test
+    fun refusesWhatOkHttpCannotRead() {
+        listOf("https://xn--fb.com/", "https://xn--_-jv3s.la/", "http\u017F://example.org/")
+            .forEach { assertNull(it, Link.parse(it)) }
     }
 }

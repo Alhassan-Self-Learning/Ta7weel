@@ -98,4 +98,19 @@ class SafeNameTest {
         val long = SafeName.clean("a".repeat(300) + ".heic")
         assertTrue(long.length == SafeName.MAX_CHARACTERS && long.endsWith(".heic"))
     }
+
+    @Test
+    fun aLongEndingIsPartOfTheName() {
+        val name = "a." + "b".repeat(SafeName.MAX_CHARACTERS - 2)
+        val numbered = SafeName.firstFree(name) { it == name }
+        assertTrue("$numbered is too long", numbered.length <= SafeName.MAX_CHARACTERS)
+        assertTrue(numbered, numbered.endsWith(" (1)"))
+    }
+
+    @Test
+    fun cleaningTwiceChangesNothing() {
+        listOf("e\u0301.jpg", "a\u200F.b", " . a . ", "x".repeat(500)).forEach {
+            assertEquals(SafeName.clean(it), SafeName.clean(SafeName.clean(it)))
+        }
+    }
 }

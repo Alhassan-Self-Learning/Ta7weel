@@ -9,5 +9,6 @@ dependencies {
     api(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(project(":testing")) { isTransitive = false }
     testImplementation(libs.okhttp.mockwebserver)
 }

@@ -2,6 +2,7 @@ package com.ta7weel.engine.api
 
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -97,14 +98,27 @@ class ConversionPlanner(converters: Collection<Converter>, private val cache: Ca
 
     /** Null when nobody can tell before it is done. */
     suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate? =
-        convertersFor(input.format, target).firstNotNullOfOrNull { it.estimate(input, target, options) }
+        convertersFor(input.format, target).firstNotNullOfOrNull { asking { it.estimate(input, target, options) } }
+
+    /** This runs beside a screen and not in a job, so a file that an engine stumbles over must not close the app. */
+    private suspend fun <T> asking(block: suspend () -> T?): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: RuntimeException) {
+        null
+    } catch (_: StackOverflowError) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
 
     /** Null when no engine can look into the file. A video without a picture is worth a look by another engine. */
     suspend fun probe(input: InputRef): MediaInfo? {
         val engines = capabilities().filter { input.format in it.sources }.sortedBy { it.route }.map { it.engine }
         var first: MediaInfo? = null
         for (engine in engines.distinct()) {
-            val info = converters[engine]?.probe(input) ?: continue
+            val info = asking { converters[engine]?.probe(input) } ?: continue
             if (input.format.kind != MediaKind.Video || info.hasPicture) return info
             if (first == null) first = info
         }

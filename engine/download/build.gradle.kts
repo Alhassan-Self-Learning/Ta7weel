@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.androidx.media3.transformer)
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation(project(":testing")) { isTransitive = false }
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

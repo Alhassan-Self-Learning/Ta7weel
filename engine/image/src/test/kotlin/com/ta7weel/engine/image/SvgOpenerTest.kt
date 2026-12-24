@@ -20,6 +20,7 @@ import com.ta7weel.testing.assertLooksLike
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -133,5 +134,22 @@ class SvgOpenerTest {
         val picture = BitmapFactory.decodeFile(output.path)
         assertTrue("What is empty is white", Color.green(picture.getPixel(280, 150)) > 250)
         assertEquals("Nothing is left behind", listOf("result"), output.parentFile?.list()?.toList())
+    }
+
+    @Test
+    fun `a drawing that repeats itself without an end is refused`() {
+        val groups = (1..40).joinToString("") { number ->
+            """<g id="g$number"><use href="#g${number - 1}"/><use href="#g${number - 1}"/></g>"""
+        }
+        val endless = svg(
+            """viewBox="0 0 9 9"""",
+            """<defs><rect id="g0" width="1" height="1"/>$groups</defs><use href="#g40"/>"""
+        )
+        val quick = SvgOpener(context.contentResolver, patience = 300.milliseconds)
+        val file = File(folder.root, "endless.svg").apply { writeText(endless) }
+        val problem = assertThrows(FileProblem::class.java) {
+            runBlocking { quick.open(Uri.fromFile(file), null, folder.newFile()) }
+        }
+        assertEquals(ErrorCode.TooLarge, problem.code)
     }
 }

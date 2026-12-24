@@ -227,6 +227,7 @@ internal class WordReader(private val archive: OfficeArchive, private val add: (
     private fun writeNotes() {
         // Notes inside of notes do not exist.
         val asked = notes.toList()
+        val wanted = asked.toSet()
         val texts = mutableMapOf<Pair<String, String>, List<Block>>()
         for (kind in asked.map { it.first }.distinct()) {
             val part = partOf(kind) ?: continue
@@ -234,7 +235,7 @@ internal class WordReader(private val archive: OfficeArchive, private val add: (
             archive.read(part) { xml ->
                 xml.read {
                     val key = kind to xml.attribute("id").orEmpty()
-                    if (key in asked) texts[key] = mutableListOf<Block>().also { all -> blocks(xml, all::add) }
+                    if (key in wanted) texts[key] = mutableListOf<Block>().also { all -> blocks(xml, all::add) }
                 }
             }
         }

@@ -7,6 +7,7 @@ import com.ta7weel.source.api.OpenSource
 import com.ta7weel.source.api.PostProblem
 import com.ta7weel.source.api.RemoteItem
 import com.ta7weel.source.api.Resolution
+import java.util.concurrent.CancellationException
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONException
@@ -22,9 +23,21 @@ internal abstract class OpenResolver(final override val id: String) : OpenSource
         }
     } catch (e: Refusal) {
         Resolution.Refused(e.problem, e.wait)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: JSONException) {
-        throw WebProblem(ErrorCode.ServerProblem, "Not the documented answer", cause = e)
+        throw nonsense(e)
+    } catch (e: RuntimeException) {
+        // Anyone can run such a server, and no answer may close the app.
+        throw nonsense(e)
+    } catch (e: StackOverflowError) {
+        throw nonsense(e)
+    } catch (e: OutOfMemoryError) {
+        throw nonsense(e)
     }
+
+    private fun nonsense(cause: Throwable) =
+        WebProblem(ErrorCode.ServerProblem, "Not the documented answer", cause = cause)
 }
 
 internal val Link.url: HttpUrl? get() = address.toHttpUrlOrNull()

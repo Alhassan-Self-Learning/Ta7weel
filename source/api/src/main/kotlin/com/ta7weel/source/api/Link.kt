@@ -1,7 +1,7 @@
 package com.ta7weel.source.api
 
 import com.ta7weel.core.network.PublicAddress
-import java.net.IDN
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * A complete web address. Reading one never contacts anything.
@@ -33,6 +33,9 @@ class Link private constructor(
         fun parse(text: String): Link? {
             val scheme = start.matchAt(text, 0)
             if (scheme == null || text.length > MAX_LENGTH || text.any(::isForbidden)) return null
+            val name = scheme.groupValues[1].lowercase()
+            // There is an old form of the letter s that counts as one here, and nowhere else.
+            if (name != "http" && name != "https") return null
             val rest = text.substring(scheme.range.last + 1)
             val authority = rest.takeWhile { it != '/' && it != '?' && it != '#' }
             // A name in front of the host is a password or a trick. Both are refused.
@@ -40,7 +43,6 @@ class Link private constructor(
             val port = authority.substringAfter(':', "")
             if (':' in authority && !isPort(port)) return null
             val host = readHost(authority.substringBefore(':')) ?: return null
-            val name = scheme.groupValues[1].lowercase()
             val end = (if (port.isEmpty()) "" else ":$port") + rest.substring(authority.length)
             return Link("$name://$host$end", host, isSecure = name == "https")
         }
@@ -50,13 +52,18 @@ class Link private constructor(
         private fun isPort(text: String) =
             text.length in 1..5 && text.all { it in '0'..'9' } && text.toInt() in 1..HIGHEST_PORT
 
-        /** Addresses in brackets (IPv6) are refused as well. Nobody shares a file that way. */
+        /**
+         * Read by the same code that would contact it. Two readers can disagree about letters outside of ASCII, and
+         * then the route would be chosen for one host and the request sent to another.
+         *
+         * Addresses in brackets (IPv6) are refused as well. Nobody shares a file that way.
+         */
         private fun readHost(raw: String): String? {
-            val ascii = try {
-                IDN.toASCII(raw, IDN.ALLOW_UNASSIGNED).lowercase().removeSuffix(".")
-            } catch (_: IllegalArgumentException) {
-                return null
-            }
+            // A letter can also be written with a percent sign, and only some programs know that.
+            if ('%' in raw) return null
+            val ascii = hostAsContacted(raw) ?: return null
+            // Some letters have a form in ASCII that nobody reads back.
+            if (hostAsContacted(ascii) != ascii) return null
             val labels = ascii.split('.')
             val isName = ascii.length <= 253 && labels.all { it.length <= 63 && label.matches(it) }
             return when {
@@ -70,6 +77,8 @@ class Link private constructor(
                 else -> null
             }
         }
+
+        private fun hostAsContacted(raw: String) = "http://$raw/".toHttpUrlOrNull()?.host?.removeSuffix(".")
 
         internal const val LOCALHOST = "localhost"
     }

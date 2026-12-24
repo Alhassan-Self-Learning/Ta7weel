@@ -1,6 +1,7 @@
 package com.ta7weel.engine.download
 
 import android.net.Uri
+import android.util.Xml
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -15,6 +16,9 @@ import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.model.ErrorCode
+import java.util.concurrent.CancellationException
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
 
 /** One quality of a stream. [keys] names its parts for Media3. No keys means that there is only one quality. */
 @OptIn(UnstableApi::class)
@@ -32,10 +36,22 @@ internal class StreamList(val address: Uri, val text: String) {
  */
 @OptIn(UnstableApi::class)
 internal class StreamPlanner(private val read: (Uri) -> StreamList) {
-    fun plan(kind: StreamKind, address: Uri): StreamPlan = when (kind) {
-        StreamKind.Hls -> planHls(readChecked(address))
-        StreamKind.Dash -> planDash(readChecked(address))
+    fun plan(kind: StreamKind, address: Uri): StreamPlan = try {
+        when (kind) {
+            StreamKind.Hls -> planHls(readChecked(address))
+            StreamKind.Dash -> planDash(readChecked(address))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: RuntimeException) {
+        // Media3 trusts that a number is where a number should be.
+        throw damaged(e)
+    } catch (e: StackOverflowError) {
+        throw damaged(e)
     }
+
+    private fun damaged(cause: Throwable?) =
+        FileProblem(ErrorCode.DamagedFile, "The list of the stream cannot be understood", cause)
 
     private fun readChecked(address: Uri): StreamList = read(address).also {
         if (isProtected(it.text)) throw FileProblem(ErrorCode.ProtectedStream, "The stream is encrypted")
@@ -70,6 +86,7 @@ internal class StreamPlanner(private val read: (Uri) -> StreamList) {
     }
 
     private fun planDash(list: StreamList): StreamPlan {
+        requireEnd(list)
         val manifest: DashManifest = DashManifestParser().parse(list.address, list.stream())
         if (manifest.dynamic) throw FileProblem(ErrorCode.LiveStream, "The stream has no end yet")
         if (manifest.periodCount != 1) throw unsupported("${manifest.periodCount} periods")
@@ -85,6 +102,20 @@ internal class StreamPlanner(private val read: (Uri) -> StreamList) {
         }
         if (keys.isEmpty()) throw unsupported("No quality to choose")
         return StreamPlan(keys, manifest.getPeriodDurationMs(0))
+    }
+
+    /** Media3 looks for the end of each element, and never stops looking when the list was cut off before it. */
+    private fun requireEnd(list: StreamList) {
+        val xml = Xml.newPullParser()
+        try {
+            xml.setInput(list.stream(), null)
+            do {
+                val event = xml.next()
+            } while (event != XmlPullParser.END_DOCUMENT)
+        } catch (e: XmlPullParserException) {
+            throw damaged(e)
+        }
+        if (xml.depth > 0) throw damaged(null)
     }
 
     private fun isForFastForward(set: AdaptationSet) =
@@ -120,11 +151,20 @@ internal class StreamPlanner(private val read: (Uri) -> StreamList) {
 
     companion object {
         private const val MAX_SIDE = 1080
-        private val key = Regex("^\\s*#EXT-X-(?:SESSION-)?KEY:(.*)$", RegexOption.MULTILINE)
-        private val noKey = Regex("(^|,)\\s*METHOD=NONE\\s*(,|$)")
+
+        /** What Media3 takes for a key. It skips every sign in front that shows nothing, and cares for no colon. */
+        private val key =
+            Regex("^[\\x00-\\x09\\x0B\\x0C\\x0E-\\x20]*+#EXT-X-(?:SESSION-)?KEY(.*)$", RegexOption.MULTILINE)
+        private val method = Regex("METHOD=([^,]*)")
         private val dashProtection = Regex("<(?:[\\w.-]+:)?(?:ContentProtection|SegmentEncryption|CryptoPeriod)\\b")
 
         fun isProtected(text: String): Boolean =
-            key.findAll(text).any { !noKey.containsMatchIn(it.groupValues[1]) } || dashProtection.containsMatchIn(text)
+            key.findAll(text).any { !isOpen(it.groupValues[1]) } || dashProtection.containsMatchIn(text)
+
+        /** Only when nothing in the line speaks of another method, also not inside of an address. */
+        private fun isOpen(values: String): Boolean {
+            val methods = method.findAll(values).map { it.groupValues[1].trim() }.toList()
+            return methods.isNotEmpty() && methods.all { it == "NONE" }
+        }
     }
 }

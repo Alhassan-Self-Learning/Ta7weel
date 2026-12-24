@@ -174,4 +174,17 @@ class ConversionPlannerTest {
             planner.probe(InputRef(Uri.EMPTY, FileFormat.Mp4))
         )
     }
+
+    @Test
+    fun `a file that breaks the look into it does not close the app`() = runTest {
+        val broken = object : Converter by converter {
+            override suspend fun probe(input: InputRef): MediaInfo = error("Broken")
+            override suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate =
+                throw StackOverflowError()
+        }
+        val planner = ConversionPlanner(listOf(broken), cache)
+        val input = InputRef(Uri.EMPTY, FileFormat.Heic)
+        assertNull(planner.probe(input))
+        assertNull(planner.estimate(input, FileFormat.Jpeg, ConversionOptions()))
+    }
 }

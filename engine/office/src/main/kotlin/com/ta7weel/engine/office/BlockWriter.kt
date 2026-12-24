@@ -1,17 +1,25 @@
 package com.ta7weel.engine.office
 
+import com.ta7weel.core.files.FileProblem
+import com.ta7weel.core.model.ErrorCode
 import java.io.Closeable
 import java.io.File
+import java.io.FilterOutputStream
+import java.io.OutputStream
 
 /** Writes the blocks of a document one after the other. */
-internal abstract class BlockWriter(output: File) : Closeable {
-    protected val out = output.bufferedWriter()
+internal abstract class BlockWriter(output: File, checkStop: () -> Unit) : Closeable {
+    protected val out = StoppableStream(output.outputStream(), checkStop).bufferedWriter()
+    private var size = 0L
 
     /** Numbers of lists and slides alone are no text. */
     var hasText = false
         private set
 
     fun add(block: Block) {
+        // Asked before anything goes through the block, because that alone could take years.
+        size += block.size
+        if (size > MOST_CHARACTERS) throw FileProblem(ErrorCode.TooLarge, "The document has too much text")
         if (!hasText) hasText = hasText(block)
         write(block)
     }
@@ -25,10 +33,22 @@ internal abstract class BlockWriter(output: File) : Closeable {
     protected abstract fun write(block: Block)
 
     override fun close() = out.close()
+
+    private companion object {
+        const val MOST_CHARACTERS = 300_000_000L
+    }
+}
+
+/** One block can be long, so a cancelled job has to end in the middle of it. */
+private class StoppableStream(output: OutputStream, private val checkStop: () -> Unit) : FilterOutputStream(output) {
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        checkStop()
+        out.write(bytes, offset, length)
+    }
 }
 
 /** One line for each paragraph and for each row of a table, whose cells are divided by tabs. */
-internal class PlainWriter(output: File) : BlockWriter(output) {
+internal class PlainWriter(output: File, checkStop: () -> Unit) : BlockWriter(output, checkStop) {
     private var isFirst = true
     private var gap = false
 
@@ -83,7 +103,7 @@ internal class PlainWriter(output: File) : BlockWriter(output) {
 }
 
 /** One page that needs nothing else. It has no scripts and loads nothing. */
-internal class HtmlWriter(output: File) : BlockWriter(output) {
+internal class HtmlWriter(output: File, checkStop: () -> Unit) : BlockWriter(output, checkStop) {
     /** The title stands at the top of the file, and is only known after the first heading. */
     private var waiting: MutableList<Block>? = mutableListOf()
 

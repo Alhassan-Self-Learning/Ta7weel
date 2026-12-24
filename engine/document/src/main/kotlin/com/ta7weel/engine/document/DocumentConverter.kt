@@ -103,6 +103,9 @@ class DocumentConverter internal constructor(
             EngineEvent.Failed(code, (problem ?: e).describe())
         } catch (e: OutOfMemoryError) {
             EngineEvent.Failed(ErrorCode.TooLarge, e.describe())
+        } catch (e: StackOverflowError) {
+            // Lists inside of lists, a thousand deep. No program writes that.
+            EngineEvent.Failed(ErrorCode.DamagedFile, e.describe())
         } catch (e: OperationCanceledException) {
             throw CancellationException("Android stopped").apply { initCause(e) }
         } catch (e: RuntimeException) {

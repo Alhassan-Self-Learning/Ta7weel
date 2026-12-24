@@ -142,6 +142,10 @@ class AndroidRobolectricPlugin :
             jvmArgumentProviders.add(RobolectricOffline(androidJar))
             // Some machines have no language set, and then Java cannot create files with Arabic names.
             environment("LC_ALL", "C.UTF-8")
+            // How many random inputs to try, and from which number on. See RandomInputs in :testing.
+            for (name in listOf("randomInputs", "randomStart")) {
+                providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+            }
         }
     })
 

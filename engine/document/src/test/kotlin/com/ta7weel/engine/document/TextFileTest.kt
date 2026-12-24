@@ -74,4 +74,14 @@ class TextFileTest {
             assertFalse(html, guarded.indexOf("Security") != guarded.lastIndexOf("Security"))
         }
     }
+
+    @Test
+    fun whatAPageHidesIsNoText() {
+        assertEquals(listOf("a", "b"), HtmlGuard.withoutHidden("a <style>p { x: y }</style > b").split(Regex("\\s+")))
+        // Looking for every end from every start would take hours here.
+        for (start in listOf("<style>", "<!--", "<script>")) {
+            val many = start.repeat(200_000)
+            assertEquals(many, HtmlGuard.withoutHidden(many))
+        }
+    }
 }

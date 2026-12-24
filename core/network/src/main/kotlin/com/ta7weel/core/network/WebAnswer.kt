@@ -22,7 +22,7 @@ object WebAnswer {
     private val longestWait = 1.days
     private val range = Regex("bytes\\s+(?:(\\d+)-\\d+|\\*)/(\\d+|\\*)", RegexOption.IGNORE_CASE)
     private val extendedName = Regex("filename\\*\\s*=\\s*([^';]+)'[^']*'([^;]+)", RegexOption.IGNORE_CASE)
-    private val quotedName = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE)
+    private val quotedName = Regex("filename\\s*=\\s*\"", RegexOption.IGNORE_CASE)
     private val plainName = Regex("filename\\s*=\\s*([^\";]+)", RegexOption.IGNORE_CASE)
 
     /** Null when the answer is a success. */
@@ -73,9 +73,27 @@ object WebAnswer {
         val header = response.header("Content-Disposition") ?: return null
         val name =
             extendedName.find(header)?.let { decode(it.groupValues[2].trim().trim('"'), it.groupValues[1].trim()) }
-                ?: quotedName.find(header)?.let { readable(it.groupValues[1].replace(Regex("\\\\(.)"), "$1")) }
+                ?: quotedName.find(header)?.let { quoted(header, it.range.last + 1) }?.let(::readable)
                 ?: plainName.find(header)?.let { readable(it.groupValues[1].trim()) }
         return name?.takeIf(String::isNotBlank)
+    }
+
+    /**
+     * The text up to the next quote. A backslash in front of a sign keeps it as it is. Null without an end.
+     *
+     * Not a [Regex], because that calls itself for each sign, and a server can send enough of them to close the app.
+     */
+    private fun quoted(header: String, from: Int): String? {
+        val text = StringBuilder()
+        var index = from
+        while (index < header.length) {
+            when (header[index]) {
+                '"' -> return text.toString()
+                '\\' -> index++
+            }
+            header.getOrNull(index++)?.let(text::append)
+        }
+        return null
     }
 
     /**

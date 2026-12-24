@@ -41,7 +41,7 @@ class Platforms : ExternalResource() {
 
     private lateinit var sources: OpenSources
 
-    override fun before() {
+    public override fun before() {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val place = request.url.host + request.url.encodedPath
@@ -55,7 +55,7 @@ class Platforms : ExternalResource() {
         sources = OpenSources({ classifier }, OpenPlatforms.resolvers(open) { classifier })
     }
 
-    override fun after() = server.close()
+    public override fun after() = server.close()
 
     fun origin(host: String) = "http://$host:${server.port}"
 

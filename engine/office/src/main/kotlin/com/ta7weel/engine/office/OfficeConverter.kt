@@ -120,9 +120,9 @@ class OfficeConverter(private val resolver: ContentResolver) : Converter {
             val writer = if (request.target ==
                 FileFormat.Html
             ) {
-                HtmlWriter(request.output)
+                HtmlWriter(request.output, ::checkStop)
             } else {
-                PlainWriter(request.output)
+                PlainWriter(request.output, ::checkStop)
             }
             writer.use {
                 when (request.input.format) {

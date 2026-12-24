@@ -12,6 +12,7 @@ dependencies {
     api(project(":core:model"))
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation(project(":testing")) { isTransitive = false }
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.test.core)
