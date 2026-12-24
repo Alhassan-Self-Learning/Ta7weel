@@ -3,9 +3,11 @@ package com.ta7weel.engine.media
 import android.graphics.Color
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.opengl.EGL14
 import android.opengl.GLES20
 import android.os.Build
 import android.system.ErrnoException
@@ -13,6 +15,7 @@ import android.system.Os
 import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
@@ -64,8 +67,14 @@ private fun shownColors(video: File): List<Int> {
 }
 
 /** What this process has open, by kind: files, connections, memory that it shares with Android. */
-internal fun openHandles(): Map<String, Int> = File("/proc/self/fd").listFiles().orEmpty()
-    .mapNotNull { handle ->
+internal fun openHandles(): Map<String, Int> {
+    // Android closes some of them only together with the objects they belong to.
+    repeat(3) {
+        Runtime.getRuntime().gc()
+        System.runFinalization()
+        Thread.sleep(300)
+    }
+    return File("/proc/self/fd").listFiles().orEmpty().mapNotNull { handle ->
         try {
             Os.readlink(handle.path)
         } catch (_: ErrnoException) {
@@ -73,29 +82,82 @@ internal fun openHandles(): Map<String, Int> = File("/proc/self/fd").listFiles()
             null
         }
     }
-    .groupingBy { it.replace(Regex("\\d+"), "#") }.eachCount()
+        .groupingBy { it.replace(Regex("\\d+"), "#") }.eachCount()
+}
 
 /** Which kinds of handles there are at least [least] more of, since [before]. */
 internal fun Map<String, Int>.grownSince(before: Map<String, Int>, least: Int): Map<String, Int> =
     mapValues { (kind, count) -> count - (before[kind] ?: 0) }.filterValues { it >= least }
 
-/** Starts graphics on a thread of their own and ends them properly, as is done for each video. */
-@OptIn(UnstableApi::class)
-internal fun startAndEndGraphics() {
+/** Does [work] on a thread of its own, as each video has some. */
+internal fun onNewThread(work: () -> Unit) {
     var problem: Throwable? = null
-    val thread = Thread {
-        val display = GlUtil.getDefaultEglDisplay()
-        val graphics = GlUtil.createEglContext(display)
-        val surface = GlUtil.createFocusedPlaceholderEglSurface(graphics, display)
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        GLES20.glFinish()
-        GlUtil.destroyEglSurface(display, surface)
-        GlUtil.destroyEglContext(display, graphics)
-    }
+    val thread = Thread(work)
     thread.setUncaughtExceptionHandler { _, e -> problem = e }
     thread.start()
     thread.join()
     problem?.let { throw it }
+}
+
+/** Starts graphics and ends them properly. */
+@OptIn(UnstableApi::class)
+internal fun startAndEndGraphics() {
+    val display = GlUtil.getDefaultEglDisplay()
+    val graphics = GlUtil.createEglContext(display)
+    val surface = GlUtil.createFocusedPlaceholderEglSurface(graphics, display)
+    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+    GLES20.glFinish()
+    GlUtil.destroyEglSurface(display, surface)
+    GlUtil.destroyEglContext(display, graphics)
+}
+
+/** Decodes one picture of [video] into graphics, with the decoder that Android prefers. */
+internal fun decodeIntoGraphics(video: File) {
+    val texture = SurfaceTexture(false)
+    val surface = Surface(texture)
+    try {
+        showFirstPicture(video, surface, preferOwn = false)
+    } finally {
+        surface.release()
+        texture.release()
+    }
+}
+
+/** Encodes a few pictures that graphics have drawn, and throws them away. */
+@OptIn(UnstableApi::class)
+internal fun encodeFromGraphics() {
+    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 320, 240).apply {
+        setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+        setInteger(MediaFormat.KEY_BIT_RATE, 300_000)
+        setInteger(MediaFormat.KEY_FRAME_RATE, 30)
+        setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+    }
+    val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    val display = GlUtil.getDefaultEglDisplay()
+    val graphics = GlUtil.createEglContext(display)
+    try {
+        codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        val input = codec.createInputSurface()
+        codec.start()
+        val surface = GlUtil.createEglSurface(display, input, C.COLOR_TRANSFER_SDR, true)
+        GlUtil.focusEglSurface(display, graphics, surface, 320, 240)
+        repeat(3) {
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            EGL14.eglSwapBuffers(display, surface)
+        }
+        codec.signalEndOfInputStream()
+        val info = MediaCodec.BufferInfo()
+        while (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) {
+            val output = codec.dequeueOutputBuffer(info, 5_000_000)
+            check(output != MediaCodec.INFO_TRY_AGAIN_LATER) { "The encoder does not come to an end" }
+            if (output >= 0) codec.releaseOutputBuffer(output, false)
+        }
+        GlUtil.destroyEglSurface(display, surface)
+        input.release()
+    } finally {
+        codec.release()
+        GlUtil.destroyEglContext(display, graphics)
+    }
 }
 
 /** What Android itself says about the pictures of [video]. */
@@ -117,13 +179,13 @@ private fun MediaExtractor.openPictures(video: File): MediaFormat {
     return getTrackFormat(track)
 }
 
-private fun showFirstPicture(video: File, surface: Surface) {
+private fun showFirstPicture(video: File, surface: Surface, preferOwn: Boolean = true) {
     val extractor = MediaExtractor()
     val format = extractor.openPictures(video)
     // Android's own decoder, because the emulator's fails on Android 17.
     val type = checkNotNull(format.getString(MediaFormat.KEY_MIME))
     val own = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
-        .firstOrNull { !it.isEncoder && it.isSoftwareOnly && type in it.supportedTypes }
+        .firstOrNull { preferOwn && !it.isEncoder && it.isSoftwareOnly && type in it.supportedTypes }
     val codec = own?.let { MediaCodec.createByCodecName(it.name) } ?: MediaCodec.createDecoderByType(type)
     try {
         codec.configure(format, surface, null, 0)

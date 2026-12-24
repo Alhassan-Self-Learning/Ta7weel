@@ -274,23 +274,25 @@ class MediaFormatsTest {
         assertPlays("HEVC")
     }
 
-    /** The graphics of an emulator keep a connection to its host for each thread that has used them. */
+    /** The graphics of an emulator keep connections to its host. Those also stay without the engine. */
     @Test
     fun aVideoLeavesNothingOpenThatAndroidWouldNot() {
-        val smaller = ConversionOptions(shortestSide = 180)
-        val times = 5
-        result("clip.webm", options = smaller)
-        startAndEndGraphics()
-
-        val first = openHandles()
-        repeat(times) { result("clip.webm", options = smaller) }
-        val byVideos = openHandles().grownSince(first, times)
-        val second = openHandles()
-        repeat(times) { startAndEndGraphics() }
-        val byAndroid = openHandles().grownSince(second, times)
-
-        Log.i(TIMING, "Open after $times videos: $byVideos, after using graphics $times times: $byAndroid")
-        assertEquals("Only videos leave these open", emptySet<String>(), byVideos.keys - byAndroid.keys)
+        val sample = samples.copyTo(folder, "clip.webm")
+        val ways = mapOf<String, () -> Unit>(
+            "the engine" to { assertNull(result("clip.webm", options = ConversionOptions(shortestSide = 180)).note) },
+            "graphics alone" to { onNewThread(::startAndEndGraphics) },
+            "Android's decoder alone" to { onNewThread { decodeIntoGraphics(sample) } },
+            "Android's encoder alone" to { onNewThread(::encodeFromGraphics) }
+        )
+        val left = ways.mapValues { (name, work) ->
+            work()
+            val before = openHandles()
+            repeat(TIMES) { work() }
+            openHandles().grownSince(before, TIMES).also { Log.i(TIMING, "Open after $TIMES times $name: $it") }
+        }
+        val byEngine = left.getValue("the engine").keys
+        val byAndroid = (left - "the engine").values.flatMap { it.keys }.toSet()
+        assertEquals("Only the engine leaves these open: $left", emptySet<String>(), byEngine - byAndroid)
     }
 
     @Test
@@ -431,6 +433,7 @@ class MediaFormatsTest {
     }
 
     private companion object {
+        const val TIMES = 5
         const val TIMING = "Ta7weelTiming"
 
         /** For videos in standard colours it is 20, because emulators draw HD video with the rules of older video. */
