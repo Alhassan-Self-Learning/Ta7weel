@@ -11,6 +11,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.PushbackInputStream
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -161,7 +162,7 @@ internal class YtDlp(
         internal fun unpack(zip: InputStream, folder: File) {
             var left = MOST_UNPACKED
             ZipInputStream(withoutFirstLine(zip.buffered())).use { entries ->
-                generateSequence { entries.nextEntry }.forEach { entry ->
+                generateSequence { next(entries) }.forEach { entry ->
                     if (entry.isDirectory || !wanted.matches(entry.name)) return@forEach
                     val file = File(folder, entry.name)
                     file.parentFile?.mkdirs()
@@ -181,6 +182,12 @@ internal class YtDlp(
         }
 
         private const val BUFFER = 64 * 1024
+
+        private fun next(entries: ZipInputStream): ZipEntry? = try {
+            entries.nextEntry
+        } catch (e: IllegalArgumentException) {
+            throw IOException("A name in yt-dlp is damaged", e)
+        }
 
         private fun withoutFirstLine(input: InputStream): InputStream {
             val start = PushbackInputStream(input, 1)

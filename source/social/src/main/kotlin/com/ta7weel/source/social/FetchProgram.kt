@@ -100,7 +100,7 @@ internal class PythonProgram(
                 while (true) {
                     val line = hearing { output.readLine() } ?: break
                     last?.let(onEvent)
-                    last = read(line) ?: last
+                    last = eventIn(line) ?: last
                 }
                 currentCoroutineContext().ensureActive()
                 // The input stays open until here, because the program ends when it is closed.
@@ -122,13 +122,6 @@ internal class PythonProgram(
 
     private fun exitCode(process: Process): String =
         if (process.waitFor(EXIT_SECONDS, TimeUnit.SECONDS)) "${process.exitValue()}" else "no end"
-
-    private fun read(line: String): JSONObject? = try {
-        JSONObject(line)
-    } catch (_: JSONException) {
-        Log.w("Ta7weelFetch", "A line that is no event")
-        null
-    }
 
     /** Two runs can want the same file at the same time, and none may see half of it. */
     private fun File.replaceWith(bytes: ByteArray) {
@@ -158,4 +151,32 @@ private fun systemCertificates(): ByteArray {
             "-----BEGIN CERTIFICATE-----\n${lines.encodeToString(it.encoded)}\n-----END CERTIFICATE-----\n"
         }
         .toByteArray()
+}
+
+/** The deepest list or object in an event is the fourth. Android's reader needs more memory for each one. */
+private const val MOST_LEVELS = 20
+
+/** Null for a line that is no event. */
+internal fun eventIn(line: String): JSONObject? = try {
+    if (levels(line) > MOST_LEVELS) null else JSONObject(line)
+} catch (_: JSONException) {
+    null
+}.also { if (it == null) Log.w("Ta7weelFetch", "A line that is no event") }
+
+private fun levels(json: String): Int {
+    var now = 0
+    var most = 0
+    var isText = false
+    var isEscaped = false
+    for (sign in json) {
+        when {
+            isEscaped -> isEscaped = false
+            sign == '\\' -> isEscaped = isText
+            sign == '"' -> isText = !isText
+            isText -> Unit
+            sign == '{' || sign == '[' -> most = maxOf(most, ++now)
+            sign == '}' || sign == ']' -> now--
+        }
+    }
+    return most
 }

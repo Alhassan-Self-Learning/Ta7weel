@@ -17,7 +17,6 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.json.JSONException
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,10 +53,11 @@ class RandomPostsTest {
                 RandomTexts.changed(honest, random, 4)
             }
             try {
-                answer = JSONObject(if (random.oneIn(5)) changed.replace("0", random.pick(numbers)) else changed)
-                runBlocking { source.resolve(link) }
-            } catch (_: JSONException) {
-                // The program that starts Python drops a line like this.
+                val line = if (random.oneIn(5)) changed.replace("0", random.pick(numbers)) else changed
+                eventIn(line)?.let {
+                    answer = it
+                    runBlocking { source.resolve(link) }
+                }
             } catch (e: WebProblem) {
                 assertTrue(e.message.orEmpty().isNotEmpty())
             }
