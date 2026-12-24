@@ -226,6 +226,9 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         private val workers = ConcurrentHashMap<String, Job>()
         private val wake = Channel<Unit>(Channel.CONFLATED)
 
+        /** Held from the moment a job is running until its worker can be found, so that a cancel never misses it. */
+        private val starting = Mutex()
+
         val result: Deferred<NextRun?> = scope.async(start = CoroutineStart.LAZY) { run() }
 
         fun start() {
@@ -316,10 +319,12 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             for (job in ready) {
                 val needed = slotsFor(job, slots)
                 if (needed > free || workers.containsKey(job.id)) return
-                val started = store.move(job.id, JobEvent.Start) ?: continue
-                free -= needed
-                workers[job.id] = scope.launch { execute(started) }.also { worker ->
-                    worker.invokeOnCompletion { wake.trySend(Unit) }
+                starting.withLock {
+                    val started = store.move(job.id, JobEvent.Start) ?: return@withLock
+                    free -= needed
+                    workers[job.id] = scope.launch { execute(started) }.also { worker ->
+                        worker.invokeOnCompletion { wake.trySend(Unit) }
+                    }
                 }
             }
         }
@@ -331,7 +336,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             ?: IDLE_CHECK
 
         suspend fun stopWorker(jobId: String) {
-            val worker = workers[jobId] ?: return
+            val worker = starting.withLock { workers[jobId] } ?: return
             // One that does not stop in time cleans up after itself when it does.
             withTimeoutOrNull(parts.timing.stopWithin) { worker.cancelAndJoin() }
         }
