@@ -13,14 +13,14 @@ How a version gets from `main` to a phone. A person does every step that can't b
 ## Before the first release
 
 1. Do the phone check of Stage 13, and look at what it found.
-2. Choose a route in [routes.md](routes.md).
+2. The route is chosen: a free APK from GitHub, without an account. See [routes.md](routes.md).
 3. Make the key and set up GitHub, see [key.md](key.md).
 4. Answer the open questions below.
 5. Let a lawyer look at the points in [declarations.md](declarations.md), or accept the risk in writing.
 
 ### Open questions
 
-- **A public name and address.** Accounts for developers and Google Play show a name and a contact address to everyone. Use an address made for the app, not a private one. The privacy policy names only the page for problems on GitHub until then.
+- **A public name and address.** The chosen route needs none. Accounts for developers and Google Play show a name and a contact address to everyone. Use an address made for the app, not a private one. The privacy policy names only the page for problems on GitHub until then.
 - **An address in the requests.** Wikimedia [asks apps](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) to name a contact in every request. Ta7weel sends only its name and version. With an address or the page of this repository there, every server that a user downloads from sees it too. The place is `userAgent` in `WebClient.kt`.
 - **Private reports about security.** GitHub can take them hidden from others: **Settings**, **Advanced Security**, **Private vulnerability reporting**. It is off.
 

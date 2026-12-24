@@ -20,7 +20,7 @@ It asks for a password. Take a new long one from a password manager. The name in
 
 - One copy on a USB stick or disk that is not at the computer, and one in another place.
 - The password in a password manager, not beside the file.
-- The fingerprint, which is no secret: `keytool -list -v -keystore ta7weel-release.p12 -alias ta7weel`, the line `SHA256`. The account for developers asks for it.
+- The fingerprint, which is no secret: `keytool -list -v -keystore ta7weel-release.p12 -alias ta7weel`, the line `SHA256`. Whoever wants to check an APK compares it, and an account for developers would ask for it.
 
 ## 3. Give it to GitHub
 
