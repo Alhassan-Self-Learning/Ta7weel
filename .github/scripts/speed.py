@@ -44,6 +44,7 @@ def compare_scrolling():
     shell("am start -W -a android.settings.SETTINGS")
     time.sleep(3)
     scroll_and_count("the settings of Android", "com.android.settings")
+    shell("logcat -c")
     shell(f"am start -W -n {TEST} --es do fill")
     end = time.monotonic() + 300
     while "The library is full" not in shell("logcat -d -s Ta7weelSpeed") and time.monotonic() < end:

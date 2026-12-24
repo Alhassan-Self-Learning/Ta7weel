@@ -3,6 +3,7 @@
 
 import json
 import pathlib
+import re
 
 for file in sorted(pathlib.Path("benchmark/build/outputs").rglob("*benchmarkData.json")):
     for benchmark in json.loads(file.read_text())["benchmarks"]:
@@ -15,3 +16,7 @@ for file in sorted(pathlib.Path("benchmark/build/outputs").rglob("*benchmarkData
             late = sum(value > 0 for run in values["runs"] for value in run)
             share = f", late {late} of {count}" if name == "frameOverrunMs" else f", {count} frames"
             print(f"  {name}: {points}{share}")
+
+for file in pathlib.Path("benchmark/build/outputs").rglob("TEST-*.xml"):
+    for failure in re.findall(r"<testcase[^>]*>\s*<failure>(.{0,1500})", file.read_text(), re.S):
+        print(f"\nFailed: {failure}")

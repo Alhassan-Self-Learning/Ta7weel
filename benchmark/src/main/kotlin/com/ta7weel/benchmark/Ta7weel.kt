@@ -11,7 +11,8 @@ private const val PATIENCE = 20_000L
 
 /** The words are English, because the emulators are. */
 internal fun MacrobenchmarkScope.tap(text: String) {
-    val found = device.wait(Until.findObject(By.text(text)), PATIENCE)
+    // A button that is only a picture has its name as a description.
+    val found = device.wait(Until.findObject(By.text(text)), PATIENCE / 5) ?: device.findObject(By.desc(text))
     checkNotNull(found) { "$text is not on the screen" }.click()
     device.waitForIdle()
 }
