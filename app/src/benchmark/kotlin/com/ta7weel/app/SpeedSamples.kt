@@ -107,11 +107,12 @@ internal class SpeedSamples(private val context: Context) {
 
     /** H.264 has a piece that means nothing, for exactly this. Returns the new size. */
     private fun ByteBuffer.fillUp(size: Int, wanted: Int): Int {
+        // The extractor ends the buffer where the picture ends.
+        limit(wanted)
         val head = byteArrayOf(0, 0, 0, 1, 12)
         for (index in size until wanted) put(index, FILLER)
         head.forEachIndexed { index, byte -> put(size + index, byte) }
         put(wanted - 1, 0x80.toByte())
-        limit(wanted)
         return wanted
     }
 
