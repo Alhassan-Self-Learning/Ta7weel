@@ -116,7 +116,9 @@ class TestJobsActivity : ComponentActivity() {
      * app refuses to read from there, as it must, so the video goes to the downloads first.
      */
     private fun convert(video: String) {
-        val input = createInput("drill-input-$video", File(filesDir, video).readBytes())
+        // A new name each time. Android 10 remembers a file that the drills have deleted, and refuses the same name.
+        val name = "drill-input-${System.currentTimeMillis()}-$video"
+        val input = checkNotNull(createInput(name, File(filesDir, video).readBytes())) { "Android did not take $name" }
         val target = FileFormat.valueOf(intent.getStringExtra(TARGET) ?: FileFormat.Mp4.name)
         val options = when (target) {
             FileFormat.Mp4 -> ConversionOptions(shortestSide = 480)
