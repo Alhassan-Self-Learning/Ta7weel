@@ -242,7 +242,7 @@ private fun Files(
                         picture = thumbnail(item.file),
                         ticked = ticked?.contains(id),
                         onLongClick = toggle,
-                        onLongClickLabel = chooseLabel
+                        onLongClickLabel = chooseLabel.takeIf { ticked == null }
                     )
                 }
             }

@@ -52,7 +52,7 @@
     <string name="library_source_link">رابط</string>
     <string name="library_rename_title">إعادة تسمية الملف</string>
     <string name="library_rename_label">الاسم الجديد</string>
-    <string name="library_delete_body">يُحذف نهائيًا من هاتفك، ولا يمكن التراجع عن ذلك.</string>
+    <string name="library_delete_body">الحذف من هاتفك نهائي، ولا يمكن التراجع عنه.</string>
     <string name="library_refused_body">لا يسمح أندرويد لتحويل بذلك. استخدم مدير الملفات للحذف. ويمكنك الإزالة من هذه القائمة.</string>
     <string name="library_moving">جارٍ نقل الملف %1$s من %2$s</string>
     <string name="library_not_moved">تعذّر نقل بعض الملفات، وما زالت في مكانها.</string>

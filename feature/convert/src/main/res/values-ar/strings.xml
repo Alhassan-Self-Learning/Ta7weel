@@ -129,6 +129,8 @@
     <string name="convert_trim_open">قص</string>
     <string name="convert_trim">الجزء المراد إبقاؤه</string>
     <string name="convert_trim_part">من %1$s إلى %2$s، والمدة %3$s</string>
+    <string name="convert_trim_from">بداية الجزء</string>
+    <string name="convert_trim_to">نهاية الجزء</string>
     <string name="convert_trim_start">ابدأ من هنا</string>
     <string name="convert_trim_end">انتهِ هنا</string>
     <string name="convert_trim_all">إبقاء الكل</string>

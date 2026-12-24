@@ -15,6 +15,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 fun SemanticsNodeInteractionsProvider.assertLooksLike(name: String) {
     val content = onRoot()
     content.fetchSemanticsNode().drawAgain()
+    keepSpoken(name)
     content.captureRoboImage(fileOf(name))
 }
 
@@ -22,6 +23,7 @@ fun SemanticsNodeInteractionsProvider.assertLooksLike(name: String) {
 @OptIn(ExperimentalRoborazziApi::class)
 fun SemanticsNodeInteractionsProvider.assertScreenLooksLike(name: String) {
     onAllNodes(isRoot()).fetchSemanticsNodes().forEach(SemanticsNode::drawAgain)
+    keepSpoken(name)
     captureScreenRoboImage(fileOf(name))
 }
 

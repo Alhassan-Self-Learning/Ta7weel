@@ -1,20 +1,20 @@
 package com.ta7weel.feature.convert
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +26,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -70,6 +75,17 @@ internal fun TrimPanel(
         Trim(newStart, newEnd.takeIf { it < length }).takeIf { newStart > 0 || newEnd < length }
     )
 
+    /** The handles keep a distance, so that there is always something left. */
+    fun move(newStart: Float, newEnd: Float): Boolean {
+        if (newEnd - newStart < SHORTEST_MS) return false
+        val moved = if (newStart != handles.startValue) newStart else newEnd
+        handles.startValue = newStart
+        handles.endValue = newEnd
+        playback.pause()
+        playback.seek(moved.toLong())
+        return true
+    }
+
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Spacing.l),
@@ -100,23 +116,23 @@ internal fun TrimPanel(
                 )
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                RangeSlider(
-                    state = handles,
-                    onValueChange = { new ->
-                        // The handles keep a distance, so that there is always something left.
-                        if (new.endInclusive - new.start >= SHORTEST_MS) {
-                            val moved = if (new.start != handles.startValue) new.start else new.endInclusive
-                            handles.startValue = new.start
-                            handles.endValue = new.endInclusive
-                            playback.pause()
-                            playback.seek(moved.toLong())
+                Box {
+                    RangeSlider(
+                        state = handles,
+                        onValueChange = { move(it.start, it.endInclusive) },
+                        onValueChangeFinished = { choose(handles.startValue.toLong(), handles.endValue.toLong()) },
+                        // It would read its handles as numbers of milliseconds.
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                    )
+                    Row(Modifier.matchParentSize()) {
+                        SpokenHandle(stringResource(R.string.convert_trim_from), start, length) {
+                            if (move(it, handles.endValue)) choose(handles.startValue.toLong(), end)
                         }
-                    },
-                    onValueChangeFinished = { choose(handles.startValue.toLong(), handles.endValue.toLong()) },
-                    modifier = Modifier.fillMaxWidth(),
-                    startThumb = { Handle(format.exactDuration(it.startValue.toLong())) },
-                    endThumb = { Handle(format.exactDuration(it.endValue.toLong())) }
-                )
+                        SpokenHandle(stringResource(R.string.convert_trim_to), end, length) {
+                            if (move(handles.startValue, it)) choose(start, handles.endValue.toLong())
+                        }
+                    }
+                }
             }
             Text(
                 stringResource(
@@ -145,12 +161,22 @@ internal fun TrimPanel(
     }
 }
 
-/** TalkBack reads the time instead of a percentage. */
+/** What TalkBack finds in place of a handle: its name, its time, and the volume keys move it. Fingers go through it. */
 @Composable
-private fun Handle(time: String) = SliderDefaults.Thumb(
-    interactionSource = remember { MutableInteractionSource() },
-    modifier = Modifier.semantics { stateDescription = time }
-)
+private fun RowScope.SpokenHandle(name: String, time: Long, length: Long, onMove: (Float) -> Unit) {
+    val spoken = rememberValueFormatter().exactDuration(time)
+    Box(
+        Modifier.weight(1f).fillMaxHeight().semantics {
+            contentDescription = name
+            stateDescription = spoken
+            progressBarRangeInfo = ProgressBarRangeInfo(time.toFloat(), 0f..length.toFloat())
+            setProgress {
+                onMove(it.coerceIn(0f, length.toFloat()))
+                true
+            }
+        }
+    )
+}
 
 @Composable
 private fun VideoPicture(info: MediaInfo, playback: Playback) = Box(

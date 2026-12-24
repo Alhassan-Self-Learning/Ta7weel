@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -142,6 +143,7 @@ internal fun DocumentNotices(
 @Composable
 private fun PasswordPrompt(question: PasswordQuestion, onUnlock: (PasswordQuestion, String) -> Unit) {
     val password = remember(question.file) { TextFieldState() }
+    val wrong = stringResource(R.string.convert_password_wrong)
     val open = { if (password.text.isNotEmpty()) onUnlock(question, password.text.toString()) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Notice(
@@ -153,13 +155,12 @@ private fun PasswordPrompt(question: PasswordQuestion, onUnlock: (PasswordQuesti
         )
         OutlinedSecureTextField(
             state = password,
-            modifier = Modifier.fillMaxWidth(),
+            // Without this, TalkBack only says that something is invalid.
+            modifier = Modifier.fillMaxWidth().semantics { if (question.wrong) error(wrong) },
             label = { Text(stringResource(R.string.convert_password)) },
             supportingText = {
                 Text(
-                    stringResource(
-                        if (question.wrong) R.string.convert_password_wrong else R.string.convert_password_kept
-                    ),
+                    if (question.wrong) wrong else stringResource(R.string.convert_password_kept),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             },

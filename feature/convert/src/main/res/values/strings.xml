@@ -130,6 +130,8 @@
     <!-- Times such as 0:12.3: from, to, and how long that is. -->
     <string name="convert_trim_part">%1$s to %2$s, %3$s long</string>
     <!-- Uses the moment that is shown as the start of the part. -->
+    <string name="convert_trim_from">Start of the part</string>
+    <string name="convert_trim_to">End of the part</string>
     <string name="convert_trim_start">Start here</string>
     <string name="convert_trim_end">End here</string>
     <string name="convert_trim_all">Keep everything</string>

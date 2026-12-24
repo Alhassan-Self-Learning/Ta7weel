@@ -54,7 +54,7 @@
     <string name="library_source_link">Link</string>
     <string name="library_rename_title">Rename file</string>
     <string name="library_rename_label">New name</string>
-    <string name="library_delete_body">Deleting removes it from your phone for good.</string>
+    <string name="library_delete_body">Deleting from your phone cannot be undone.</string>
     <string name="library_refused_body">Android does not let Ta7weel do this. Use your file manager to delete it. You can still remove it from this list.</string>
     <!-- Both are numbers, such as "Moving file 2 of 5". -->
     <string name="library_moving">Moving file %1$s of %2$s</string>
