@@ -432,15 +432,29 @@ def drill_video():
 # 8. Crash FFmpeg in the middle of a conversion, with another one behind it.
 
 
+def freeze_ffmpeg():
+    """
+    Stops FFmpeg as soon as it has noted its first picture. The emulator does it by itself, because a fast one is
+    done with the whole video before adb has asked twice.
+    """
+    loop = (
+        "for i in $(seq 2400); do for steps in files/staging/*/*steps*; do if [ -s $steps ]; "
+        f"then kill -STOP $(pidof {ENGINE}); exit; fi; done; sleep 0.05; done; exit 1"
+    )
+    return subprocess.Popen(["adb", "shell", f"run-as {APP} sh -c '{loop}'"], stdout=subprocess.DEVNULL)
+
+
 def drill_engine():
-    job = start_video("--es target WebP --ei count 2")
-    wait_for_video(job, 5)
+    freezing = freeze_ffmpeg()
+    start_video("--es target WebP --ei count 2")
+    expect(freezing.wait(timeout=240) == 0, "FFmpeg was never seen at work")
     app = shell(f"pidof {APP}", check=False)
     engine = shell(f"pidof {ENGINE}", check=False)
     expect(app and engine and app != engine, f"One process each was expected, not {app} and {engine}")
-    # What a fault in the code of FFmpeg looks like to Android.
+    expect(jobs()[0]["state"] == "Running", "The drill came too late")
+    # What a fault in the code of FFmpeg looks like to Android. It takes effect when the process goes on.
     as_app(f"kill -SEGV {engine}", check=True)
-    expect(jobs()[0]["state"] in ("Running", "Failed"), "The drill came too late. It needs a longer video")
+    as_app(f"kill -CONT {engine}")
     wait_for_states(["Failed", "Done"], 300)
     expect(jobs()[0]["error_code"] == "Unknown", "The wrong reason")
     expect(shell(f"pidof {APP}", check=False) == app, "The app ended together with FFmpeg")
