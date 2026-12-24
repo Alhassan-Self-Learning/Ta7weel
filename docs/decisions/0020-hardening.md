@@ -13,4 +13,4 @@ Reports: [security](../hardening/security.md), [speed](../hardening/speed.md), [
 
 **Left open: the crash report.** The Privacy section of the blueprint promises that a crash report is saved on the phone, and that the user can choose to share it. No stage built it, and this stage may not add features. Until it exists, the privacy text of Stage 14 must not mention it.
 
-**What to measure again when LibreOffice joins** (Stage 12, part B): the size of the APK, the hour of mixed jobs with its memory, all drills, the licences, the random Office files through the new engine, and the recording of the network.
+**LibreOffice** (Stage 12, part B) joined before this stage ended, so everything was measured with it inside. The goal of 40 MB for the APK leaves it out, as the blueprint says. `RandomPagesTest` gives it damaged files. It may crash on them, which ends its own process and one job, and the test counts how often.

@@ -25,11 +25,14 @@ def scroll_and_count(name, package):
     for start, end in [(0.8, 0.25)] * 8 + [(0.3, 0.8)] * 8:
         shell(f"input swipe {width // 2} {int(height * start)} {width // 2} {int(height * end)} 150")
         time.sleep(0.6)
-    report = shell(f"dumpsys gfxinfo {package}")
-    total = re.search(r"Total frames rendered: (\d+)", report)
-    late = re.search(r"Janky frames: (.*)", report)
-    half = re.search(r"50th percentile: (.*)", report)
-    print(f"Scrolling {name}: {late and late.group(1)} of {total and total.group(1)} late, half need {half and half.group(1)}")
+    # An app can have several processes, and only one of them draws.
+    counts = re.findall(
+        r"Total frames rendered: (\d+).*?Janky frames: ([^\n]*).*?50th percentile: (\S+).*?99th percentile: (\S+)",
+        shell(f"dumpsys gfxinfo {package}"),
+        re.S,
+    )
+    total, late, half, most = max(counts, key=lambda count: int(count[0]))
+    print(f"Scrolling {name}: {late} of {total} late, half need {half}, 99% need {most}")
 
 
 def compare_scrolling():

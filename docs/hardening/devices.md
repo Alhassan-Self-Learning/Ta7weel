@@ -7,6 +7,7 @@ What has run where on 2026-12-24. "Yes" means that it ran and passed, on the emu
 | | Android 10 (API 29) | Android 13 (33) | Android 14 (34) | Android 15 (35) | Android 17 (37) |
 | --- | --- | --- | --- | --- | --- |
 | Emulator tests: saving, sharing, pictures, video, sound, PDF, Office, downloads | Yes | Yes | Yes | Yes | Yes |
+| Office to PDF with LibreOffice: every sample, a crash, cancelling, and 40 damaged files | Yes | Yes | Yes | Yes | Yes |
 | `kill`: closed at 10%, 50% and 99% | Yes | Yes | Yes | Yes | Yes |
 | `video`: closed while a real video is encoded | Yes | Yes | Yes | Yes | Yes |
 | `video-storage`: storage full during a video | Yes | Yes | Yes | Yes | Yes |
@@ -48,6 +49,6 @@ A stop without a name fails the build from now on. How the voice pronounces it, 
 | Samsung | Nobody has one. Nothing has ever run on a Samsung phone |
 | A third make | Open |
 
-Only a phone can show: the encoders and decoders of its maker, the arm64 build of FFmpeg, what its battery manager stops, the share menus of the real apps, and whether the speed targets are met.
+Only a phone can show: the encoders and decoders of its maker, the arm64 builds of FFmpeg and LibreOffice, what its battery manager stops, the share menus of the real apps, and whether the speed targets are met.
 
 On Samsung, these are written from its documentation and unproven: the steps against "sleeping apps" in the help screen, sharing from its Gallery and My Files, and its trash, whose files should show as "Moved or deleted".

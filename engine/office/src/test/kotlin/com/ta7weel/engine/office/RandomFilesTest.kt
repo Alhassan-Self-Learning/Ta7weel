@@ -9,6 +9,7 @@ import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.ConvertRequest
 import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.InputRef
+import com.ta7weel.engine.office.pages.PageMaker
 import com.ta7weel.testing.OfficeSamples
 import com.ta7weel.testing.RandomInputs
 import com.ta7weel.testing.RandomTexts
@@ -60,12 +61,12 @@ class RandomFilesTest {
 
     private val samples by lazy {
         listOf(
-            sample("report.docx", FileFormat.Docx, FileFormat.Html, FileFormat.Txt),
-            sample("report.odt", FileFormat.Odt, FileFormat.Html, FileFormat.Txt),
-            sample("slides.pptx", FileFormat.Pptx, FileFormat.Html, FileFormat.Txt),
-            sample("table.xlsx", FileFormat.Xlsx, FileFormat.Csv),
-            sample("formulas.xlsx", FileFormat.Xlsx, FileFormat.Csv),
-            sample("table.ods", FileFormat.Ods, FileFormat.Csv)
+            sample("report.docx", FileFormat.Docx, FileFormat.Html, FileFormat.Txt, FileFormat.Pdf),
+            sample("report.odt", FileFormat.Odt, FileFormat.Html, FileFormat.Txt, FileFormat.Pdf),
+            sample("slides.pptx", FileFormat.Pptx, FileFormat.Html, FileFormat.Txt, FileFormat.Pdf),
+            sample("table.xlsx", FileFormat.Xlsx, FileFormat.Csv, FileFormat.Pdf),
+            sample("formulas.xlsx", FileFormat.Xlsx, FileFormat.Csv, FileFormat.Pdf),
+            sample("table.ods", FileFormat.Ods, FileFormat.Csv, FileFormat.Pdf)
         )
     }
 
@@ -84,10 +85,19 @@ class RandomFilesTest {
         return bytes.toByteArray().let { if (random.oneIn(10)) RandomTexts.changed(it, random, 6) else it }
     }
 
+    /** LibreOffice stands behind the checks for a PDF. RandomPagesTest tries it on a device. */
+    private object Copy : PageMaker {
+        override val isAvailable = true
+
+        override suspend fun makePdf(input: File, output: File) {
+            input.copyTo(output)
+        }
+    }
+
     private val ends = ConcurrentHashMap<String, Int>()
 
     private inner class Worker(private val place: File) {
-        private val converter = OfficeConverter(context)
+        private val converter = OfficeConverter(context.contentResolver, Copy)
         private val input = File(place, "input")
         private var sheets = 0
 

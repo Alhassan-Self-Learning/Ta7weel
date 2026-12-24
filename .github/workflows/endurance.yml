@@ -1,13 +1,14 @@
 name: Endurance
 
-# Two long looks at the whole app: an hour of mixed jobs that watches the memory, and a recording of what the app sends
-# while nobody asked it to use the internet.
+# Long looks at the whole app: an hour of mixed jobs that watches the memory, a recording of what the app sends while
+# nobody asked it to use the internet, and damaged files for LibreOffice.
 on:
   pull_request:
     paths:
       - '.github/scripts/stress.py'
       - '.github/scripts/offline_capture.py'
       - '.github/workflows/endurance.yml'
+      - 'engine/office/src/androidTest/**/RandomPagesTest.kt'
   schedule:
     - cron: '17 3 * * 5'
   workflow_dispatch:
@@ -25,14 +26,24 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    env:
+      # Gradle reads this as the property libreOfficeProcessor. The app is built for arm64-v8a otherwise.
+      ORG_GRADLE_PROJECT_libreOfficeProcessor: x86_64
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: One hour of mixed jobs
             script: .github/scripts/stress.py 60
+          - name: Which job keeps something open
+            script: .github/scripts/stress.py each
           - name: Nothing is sent during offline use
             script: .github/scripts/offline_capture.py
+          - name: Damaged Office files in LibreOffice
+            script: >-
+              ./gradlew :engine:office:connectedDebugAndroidTest
+              -Pandroid.testInstrumentationRunnerArguments.class=com.ta7weel.engine.office.RandomPagesTest
+              -Pandroid.testInstrumentationRunnerArguments.randomInputs=1500
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -71,3 +82,6 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             ${{ matrix.script }}
+      - name: Show what was tried
+        if: ${{ !cancelled() && startsWith(matrix.name, 'Damaged') }}
+        run: grep -rhoE 'Damaged files: .*' engine/office/build/outputs --include='*.txt' | tee -a "$GITHUB_STEP_SUMMARY"

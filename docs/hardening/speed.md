@@ -9,6 +9,7 @@ Measured on 2026-12-24 with the `benchmark` build, which is the release build wi
 | Cold start to usable screen | Under 800 ms | COLD | Phone: waiting |
 | Share menu to visible sheet | Under 500 ms | SHARE | Phone: waiting |
 | APK for one processor type, without LibreOffice | Under 40 MB | APK | Met |
+| LibreOffice in it | None | OFFICEAPK | |
 | 48-megapixel photo to JPEG | Under 3 s, no memory failure | PHOTO | Phone: waiting |
 | One minute of 1080p video to 720p | Under 60 s | VIDEO | Phone: waiting |
 | New container for a 1 GB video | Under 20 s | CONTAINER | Phone: waiting |

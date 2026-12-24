@@ -70,15 +70,21 @@ class PictureFormatsTest {
     private fun formatOf(name: String) = checkNotNull(FileFormat.fromName(name))
 
     /**
-     * Until Android 13, Android takes the full range of brightness in a HEIC file for the smaller range of video, so
-     * every app gets a little too much contrast from it. For the sample that makes 8.6. Android 14 does not do it.
+     * Until Android 13, Android takes the full range of brightness in a HEIC or AVIF file for the smaller range of
+     * video, so every app gets a little too much contrast from it. For the samples that makes 7 to 8.6. Android 14 does
+     * not do it. So this allows what Android does alone, and a little for the new file.
      */
-    private fun mostColor(source: FileFormat) =
-        if (source == FileFormat.Heic && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            9
-        } else {
-            PictureDifference.MOST_COLOR
-        }
+    private fun mostColor(source: FileFormat) = if (source in listOf(FileFormat.Heic, FileFormat.Avif) &&
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    ) {
+        val alone = PictureDifference.between(
+            reference,
+            result(samples.copyTo(folder, "photo.${source.extension}"))
+        )
+        (alone.color.toInt() + 2).coerceIn(PictureDifference.MOST_COLOR, 9)
+    } else {
+        PictureDifference.MOST_COLOR
+    }
 
     private fun result(file: File = output): Bitmap =
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->

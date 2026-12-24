@@ -5,11 +5,14 @@ Each round converts videos, pictures, sounds and documents, loads a file, turns 
 Afterwards the app has to give back what it can, and is measured. The first rounds fill caches, so the rounds after
 them are compared with the last ones. Needs the debug app and an emulator that allows `adb root`.
 
-`stress.py 60` runs for 60 minutes.
+`stress.py 60` runs for 60 minutes. `stress.py each` repeats every kind of job alone, and shows which one keeps files
+or connections open.
 """
 
+import collections
 import pathlib
 import re
+import shutil
 import statistics
 import sys
 import time
@@ -37,6 +40,9 @@ CONVERSIONS = [
     ("office/report.docx", "Txt"),
     ("office/slides.pptx", "Html"),
     ("office/table.xlsx", "Csv"),
+    ("office/report.docx", "Pdf"),
+    ("office/table.ods", "Pdf"),
+    ("office/old.ppt", "Pdf"),
 ]
 # A damaged file and a document without any text belong to a normal day too.
 EXPECTED_FAILURES = 2
@@ -44,6 +50,7 @@ WARM_UP = 4
 # How much more the last rounds may hold than the first ones.
 MOST_MB = 25
 MOST_HANDLES = 25
+AGAIN = 8
 SAVED = "/sdcard/Movies/Ta7weel /sdcard/Pictures/Ta7weel /sdcard/Music/Ta7weel /sdcard/Download/Ta7weel " \
     "/sdcard/Documents/Ta7weel"
 
@@ -72,6 +79,17 @@ def measure():
         "threads": int(shell(f"ls /proc/{process}/task | wc -l")),
         "engine": number(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {ENGINE}", check=False)) / 1000,
     }
+
+
+def open_handles():
+    """What the app has open, by kind: files, connections, memory that it shares with Android."""
+    lines = shell(f"ls -l /proc/$(pidof {APP})/fd").splitlines()
+    return collections.Counter(re.sub(r"\d+", "#", line.split(" -> ", 1)[1]) for line in lines if " -> " in line)
+
+
+def show_growth(name, before):
+    grown = open_handles() - before
+    print(f"{name}: {dict(grown.most_common(12)) or 'nothing more is open'}", flush=True)
 
 
 def turn(times):
@@ -110,6 +128,7 @@ def play_round(index, port):
     if len(failed) > EXPECTED_FAILURES or "Paused" in states or "Cancelled" in states:
         raise DrillFailed(f"Round {index} had other failures than usual: {failed}")
     phone.expect_empty_staging()
+    expect(not shell(f"pidof {APP}:office", check=False), "LibreOffice is still there")
 
 
 def tidy_up():
@@ -118,6 +137,38 @@ def tidy_up():
     as_app("rm -f files/*.*")
     shell(f"am start -W -n {phone.TEST_JOBS} --ez clear true")
     wait("an empty list", lambda: not phone.jobs(), 30)
+
+
+def try_each(port):
+    """Which kind of job leaves something open. One that does so shows it about [AGAIN] times."""
+    play_round(0, port)
+    folder = pathlib.Path("/tmp/again")
+    ways = [(f"{file} to {target}", SAMPLES / file, target) for file, target in CONVERSIONS]
+    for name, file, target in [*ways, ("Downloads", None, None), ("Turning and sharing", None, None)]:
+        tidy_up()
+        phone.open_app()
+        measure()
+        before = open_handles()
+        if file:
+            shutil.rmtree(folder, ignore_errors=True)
+            folder.mkdir()
+            copies = [shutil.copy(file, folder / f"again{index}{file.suffix}") for index in range(AGAIN)]
+            phone.start_files(copies, [target] * AGAIN)
+        elif name == "Downloads":
+            for _ in range(AGAIN):
+                downloads.submit(port)
+        else:
+            for _ in range(AGAIN):
+                turn(1)
+                share()
+            phone.open_app()
+        if file or name == "Downloads":
+            wait("the jobs to exist", lambda: len(phone.jobs()) == AGAIN, 30)
+            wait(f"the end of {name}", ended, 600)
+        tidy_up()
+        phone.open_app()
+        measure()
+        show_growth(name, before)
 
 
 def compare(rounds):
@@ -134,15 +185,20 @@ def compare(rounds):
 
 
 def main():
-    minutes = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    each = sys.argv[1:] == ["each"]
+    minutes = int(sys.argv[1]) if len(sys.argv) > 1 and not each else 60
     adb("root")
     adb("wait-for-device")
     adb("logcat", "-G", "8M")
     phone.fresh()
     port = downloads.serve()
     phone.open_app()
+    if each:
+        try_each(port)
+        return
     first = shell(f"pidof {APP}")
     rounds = []
+    handles = None
     end = time.monotonic() + minutes * 60
     while time.monotonic() < end:
         play_round(len(rounds) + 1, port)
@@ -152,10 +208,14 @@ def main():
         rounds.append(now)
         print(f"Round {len(rounds)}:", ", ".join(f"{name} {value:.0f}" for name, value in now.items()), flush=True)
         expect(now["process"] == int(first), "Android ended the app, or it crashed")
+        if len(rounds) == WARM_UP:
+            handles = open_handles()
     expect(len(rounds) >= WARM_UP + 10, f"Only {len(rounds)} rounds in {minutes} minutes say nothing")
     problems = compare(rounds)
+    show_growth("More than at first is open", handles)
     expect(not problems, f"Memory is not given back: {problems}")
-    print(f"{len(rounds)} rounds with {len(rounds) * (len(CONVERSIONS) + 1)} jobs in {minutes} minutes, in one process.")
+    done = len(rounds) * (len(CONVERSIONS) + 1)
+    print(f"{len(rounds)} rounds with {done} jobs in {minutes} minutes, in one process.")
 
 
 if __name__ == "__main__":

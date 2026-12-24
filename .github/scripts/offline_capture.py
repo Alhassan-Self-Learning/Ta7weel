@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import time
+import zipfile
 
 import download_drills as downloads
 import job_drills as phone
@@ -26,6 +27,9 @@ CONVERSIONS = [
     ("samples/photo.tiff", "Png"),
     ("documents/five-pages.pdf", "Txt"),
     ("documents/mixed.txt", "Pdf"),
+    ("office/report.docx", "Txt"),
+    ("office/slides.pptx", "Pdf"),
+    ("office/old.xls", "Pdf"),
 ]
 # Each of them wants something from a server.
 CURIOUS = {
@@ -39,6 +43,26 @@ CURIOUS = {
     "curious.md": "# Title\n\n![picture](https://example.com/a.png) [link](https://example.com/)\n",
 }
 CURIOUS_TARGETS = ["Pdf", "Png", "Pdf"]
+# A Word file with a picture and a template that are somewhere else.
+WORD = "http://schemas.openxmlformats.org"
+WORD_LINKS = "".join(
+    f'<Relationship Id="r{index}" Type="{WORD}/officeDocument/2006/relationships/{kind}" TargetMode="External" '
+    f'Target="https://example.com/{kind}"/>'
+    for index, kind in enumerate(("image", "attachedTemplate", "hyperlink"))
+)
+CURIOUS_WORD = {
+    "[Content_Types].xml": f'<Types xmlns="{WORD}/package/2006/content-types"><Default Extension="rels" ContentType='
+    '"application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType='
+    '"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    "_rels/.rels": f'<Relationships xmlns="{WORD}/package/2006/relationships"><Relationship Id="r1" '
+    f'Type="{WORD}/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    "word/_rels/document.xml.rels": f'<Relationships xmlns="{WORD}/package/2006/relationships">{WORD_LINKS}'
+    "</Relationships>",
+    "word/document.xml": f'<w:document xmlns:w="{WORD}/wordprocessingml/2006/main" '
+    f'xmlns:r="{WORD}/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>'
+    '<w:p><w:r><w:pict><v:shape style="width:99pt;height:99pt"><v:imagedata r:id="r0"/></v:shape></w:pict></w:r></w:p>'
+    '<w:p><w:hyperlink r:id="r2"><w:r><w:t>Text</w:t></w:r></w:hyperlink></w:p></w:body></w:document>',
+}
 CHAIN = "ta7weel_check"
 
 
@@ -106,7 +130,8 @@ def main():
         ["adb", "shell", "tcpdump -l -n -i any 'port 53' > /data/local/tmp/names.txt 2>/dev/null"]
     )
     try:
-        expect("Active default network: none" not in shell("dumpsys connectivity"), "The emulator is offline")
+        # A phone that has just started takes a moment to find its network.
+        wait("the network", lambda: re.search(r"Active default network: \d+", shell("dumpsys connectivity")), 120)
         tap_through()
         states = convert([SAMPLES / file for file, _ in CONVERSIONS], [target for _, target in CONVERSIONS])
         expect(states == ["Done"] * len(CONVERSIONS), f"A conversion failed: {states}")
@@ -114,8 +139,12 @@ def main():
         folder.mkdir(exist_ok=True)
         for name, content in CURIOUS.items():
             (folder / name).write_text(content)
-        states = convert([folder / name for name in CURIOUS], CURIOUS_TARGETS)
-        expect(states == ["Done"] * len(CURIOUS), f"A conversion failed: {states}")
+        with zipfile.ZipFile(folder / "curious.docx", "w") as word:
+            for name, content in CURIOUS_WORD.items():
+                word.writestr(name, content)
+        files = [folder / name for name in (*CURIOUS, "curious.docx")]
+        states = convert(files, [*CURIOUS_TARGETS, "Pdf"])
+        expect(states == ["Done"] * len(files), f"A conversion failed: {states}")
         shell(
             f"am start -W -a android.intent.action.SEND -t text/plain -n {APP}/com.ta7weel.app.ShareActivity "
             "--es android.intent.extra.TEXT https://www.instagram.com/p/abcdefghijk/"

@@ -29,7 +29,8 @@ The emulators of Android 13 found one more thing, which is not about security: t
 
 | Threat | What stands against it | Evidence |
 | --- | --- | --- |
-| A crafted file attacks a parser | FFmpeg runs in the process `:engine`. All other readers are Java or Android's own | Drill "engine" on five versions of Android. Random files, see below |
+| A crafted file attacks a parser | FFmpeg runs in the process `:engine`. All other readers, except for LibreOffice, are Java or Android's own | Drill "engine" on five versions of Android. Random files, see below |
+| A crafted document attacks LibreOffice | It runs in the process `:office`, which ends after each document. It has no code for the internet, no macros, and opens no links | `OfficePagesOnDeviceTest`, `RandomPagesTest`, and the recording of the network |
 | A small file becomes a huge one | Limits for the size, the number and the nesting of parts | `HostileFilesTest`, faults 2 and 3 |
 | XML loads files from outside | No DTD in Office files, entities are not resolved in drawings, feeds and lists | `HostileFilesTest`, `SvgOpenerTest`, and the recording of the network |
 | A shared name such as `../../file` | It is text to show. `SafeName` makes the name on the storage | 500,000 random names never leave the folder and never get too long |
@@ -57,9 +58,11 @@ The emulators of Android 13 found one more thing, which is not about security: t
 | Drawings (SVG) | 20,000 | 0 |
 | PDF files | 10,000 | 0 |
 
+| Damaged Word, Excel, PowerPoint and OpenDocument files, in LibreOffice | OFFICECOUNT | 0 |
+
 The last column counts what is left after the repairs above.
 
-A run counts as failed when an input closes the reader, takes longer than 30 seconds, or ends in anything but a result or a named problem.
+A run counts as failed when an input closes the reader, takes longer than 30 seconds, or ends in anything but a result or a named problem. LibreOffice may crash, because that ends its own process and one job. OFFICEENDS
 
 ## Libraries
 
@@ -71,5 +74,6 @@ All libraries are at their newest stable version. One licence was wrong on the l
 
 ## What is still open
 
+- FFmpeg and LibreOffice have processes of their own, and that keeps a crash away from the app. It is no wall: Android gives these processes the same rights as the app, so a fault that lets a file run its own code would reach the private files. Android has a stricter kind of process without rights. Neither library can work in it as it is, because both open their files by name. Keeping both up to date is what counts.
 - The privacy page of the blueprint promises that a crash report is saved on the phone and can be shared. Nothing does that yet. It is a feature, so it is not part of this stage. See decision 0020.
 - Phone makers write their own decoders for pictures and video. A crafted file can attack those from any app, and Ta7weel hands them the file as every gallery does. Android runs them in a process of their own.
