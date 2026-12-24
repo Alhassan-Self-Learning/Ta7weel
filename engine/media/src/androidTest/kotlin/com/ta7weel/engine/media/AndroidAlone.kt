@@ -21,15 +21,16 @@ import kotlin.math.abs
 // What this device does without the engine. An emulator has faults of its own, and these tell them from ours.
 
 /**
- * Whether the graphics of this device show a decoded video with 10 bits as they should. On newer emulators every such
- * picture is the same grey, and on that of Android 13 the blue is wrong. [sameWithEightBits] holds the same numbers in
- * the form that every device can show.
+ * How the graphics of this device show a decoded video with 10 bits, in the four corners. Null when it has little to
+ * do with the video: on newer emulators every such picture is the same grey. [sameWithEightBits] holds the same
+ * numbers in the form that every device can show.
  */
-internal fun graphicsShowTenBits(video: File, sameWithEightBits: File): Boolean {
-    val seen = shownColors(video).map(::parts)
+internal fun colorsOfTenBits(video: File, sameWithEightBits: File): List<Int>? {
+    val colors = shownColors(video)
+    val seen = colors.map(::parts)
     val expected = shownColors(sameWithEightBits).map(::parts)
     Log.i("Ta7weelTiming", "Android ${Build.VERSION.SDK_INT} alone draws ${video.name} as $seen, 8 bits as $expected")
-    return seen.flatten().zip(expected.flatten()).all { (one, other) -> abs(one - other) <= 16 }
+    return colors.takeIf { seen.flatten().zip(expected.flatten()).all { (one, other) -> abs(one - other) <= 16 } }
 }
 
 private fun parts(color: Int) = listOf(Color.red(color), Color.green(color), Color.blue(color))

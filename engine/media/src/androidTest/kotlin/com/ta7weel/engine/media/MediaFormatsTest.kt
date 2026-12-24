@@ -102,7 +102,13 @@ class MediaFormatsTest {
     }
 
     /** Lets Android itself play the result at several moments, and looks at the pictures. */
-    private fun assertPlays(what: String, startMs: Long = 0, lengthMs: Long = 3000, tolerance: Int = 20) {
+    private fun assertPlays(
+        what: String,
+        startMs: Long = 0,
+        lengthMs: Long = 3000,
+        tolerance: Int = 20,
+        colors: List<Int> = MediaSamples.colors
+    ) {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(output.path)
@@ -112,7 +118,7 @@ class MediaFormatsTest {
                     retriever.getFrameAtTime(time * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
                 ) { "$what shows nothing at $time ms" }
                 val seen = MediaSamples.corners(frame.copy(Bitmap.Config.ARGB_8888, false))
-                MediaSamples.assertRightColors(seen, what, tolerance)
+                MediaSamples.assertRightColors(seen, what, tolerance, colors)
                 val shown = MediaSamples.timeOf(frame)
                 assertTrue("$what shows $shown ms at $time ms", abs(shown - startMs - time) <= 150)
             }
@@ -122,14 +128,20 @@ class MediaFormatsTest {
     }
 
     /**
-     * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits only have to be where the
-     * device itself shows 10 bits as it should, which emulators do not.
+     * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits have to be what the formula
+     * makes of the colours that the device itself shows. Newer emulators show nothing but grey, so there is nothing to
+     * compare. That of Android 13 is off by up to 15, which HDR turns into up to 50.
      */
     private fun assertHdrPlays(sample: String, how: String = "in standard colours") {
-        val shown = "8bit" in sample ||
-            graphicsShowTenBits(File(folder, sample), samples.copyTo(folder, sample.replace("av1", "8bit")))
-        Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: $shown")
-        if (shown) assertPlays("$sample $how", tolerance = HDR_TOLERANCE)
+        val colors = if ("8bit" in sample) {
+            MediaSamples.colors
+        } else {
+            val curve = if ("pq" in sample) Curve.Pq else Curve.Hlg
+            colorsOfTenBits(File(folder, sample), samples.copyTo(folder, sample.replace("av1", "8bit")))
+                ?.map { standardColorByHand(it, curve) }
+        }
+        Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: ${colors != null}")
+        if (colors != null) assertPlays("$sample $how", tolerance = HDR_TOLERANCE, colors = colors)
     }
 
     /**

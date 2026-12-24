@@ -14,6 +14,7 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.PhonePictures
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -79,7 +80,7 @@ internal class PictureFrames(private val context: Context, private val options: 
 
     companion object {
         fun readable(): Set<FileFormat> = FileFormat.entries
-            .filter { it.kind == MediaKind.Image && ImageDecoder.isMimeTypeSupported(it.mimeType) }
+            .filter { it.kind == MediaKind.Image && PhonePictures.canOpen(it) }
             .toSet()
     }
 }

@@ -3,11 +3,11 @@ package com.ta7weel.engine.image
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.net.Uri
 import android.util.Log
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.engine.api.PhonePictures
 import com.ta7weel.engine.api.Quality
 import java.io.File
 import java.io.IOException
@@ -31,7 +31,7 @@ internal class PhoneCheck(private val reader: PictureReader, private val folder:
         FileFormat.Avif,
         FileFormat.Gif,
         FileFormat.Bmp
-    ).filter { ImageDecoder.isMimeTypeSupported(it.mimeType) }.toSet()
+    ).filter(PhonePictures::canOpen).toSet()
 
     suspend fun writable(writers: Map<FileFormat, PictureWriter>): Set<FileFormat> =
         writers.filter { (format, writer) ->

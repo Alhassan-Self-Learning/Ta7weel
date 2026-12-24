@@ -2,7 +2,6 @@ package com.ta7weel.engine.document
 
 import android.content.ContentResolver
 import android.content.Context
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.OperationCanceledException
 import com.ta7weel.core.files.FileProblem
@@ -21,6 +20,7 @@ import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.PageMargin
 import com.ta7weel.engine.api.PagePick
 import com.ta7weel.engine.api.Passwords
+import com.ta7weel.engine.api.PhonePictures
 import com.ta7weel.engine.document.PdfFiles.Companion.mayCopy
 import com.ta7weel.engine.document.text.DocumentFonts
 import com.ta7weel.engine.document.text.PdfSheets
@@ -336,7 +336,7 @@ internal fun ContentResolver.copy(uri: Uri, file: File, checkStop: () -> Unit) {
 }
 
 private class PhoneTools(private val context: Context, private val fonts: DocumentFonts) : DocumentConverter.Tools {
-    override fun canRead(picture: FileFormat) = ImageDecoder.isMimeTypeSupported(picture.mimeType)
+    override fun canRead(picture: FileFormat) = PhonePictures.canOpen(picture)
 
     override fun countPages(pdf: File) = PageRenderer(pdf).use { it.pages }
 
