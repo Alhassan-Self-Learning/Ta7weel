@@ -54,5 +54,6 @@ internal class SettingsActions(
     val onSharedFolders: () -> Unit = {},
     val onKeepLocation: (Boolean) -> Unit = {},
     val onDownloads: (DownloadSettings) -> Unit = {},
-    val onBackgroundHelp: () -> Unit = {}
+    val onBackgroundHelp: () -> Unit = {},
+    val onLicences: () -> Unit = {}
 )

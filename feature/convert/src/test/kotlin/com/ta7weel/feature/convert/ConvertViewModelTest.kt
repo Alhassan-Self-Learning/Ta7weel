@@ -29,12 +29,14 @@ import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.EngineId
 import com.ta7weel.engine.api.Estimate
 import com.ta7weel.engine.api.InputRef
+import com.ta7weel.engine.api.Kept
 import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.PageFile
 import com.ta7weel.engine.api.PageViewer
 import com.ta7weel.engine.api.PagesResult
 import com.ta7weel.engine.api.Passwords
 import com.ta7weel.engine.api.Quality
+import com.ta7weel.engine.api.Route
 import com.ta7weel.engine.api.Trim
 import com.ta7weel.engine.api.Turn
 import com.ta7weel.engine.api.VideoCodec
@@ -148,6 +150,34 @@ class ConvertViewModelTest {
         override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
     }
 
+    /** Ta7weel's own codecs, which not every phone can run. */
+    private var ownCodecs = false
+    private val own = object : Converter {
+        override val id = EngineId.Ffmpeg
+        override fun joins(target: FileFormat) = target == FileFormat.Gif || target == FileFormat.WebP
+
+        override suspend fun capabilities(): Set<Capability> {
+            if (!ownCodecs) return emptySet()
+            val videos = setOf(FileFormat.Mp4, FileFormat.Mkv, FileFormat.Avi)
+            val photos = setOf(FileFormat.Jpeg, FileFormat.Heic)
+            return setOf(
+                Capability(id, FileFormat.Mp3, videos + FileFormat.Opus, Route.OwnCodec, kept = Kept.TitleAndCover),
+                Capability(id, FileFormat.Gif, videos + photos + FileFormat.Gif, Route.OwnCodec),
+                Capability(id, FileFormat.WebP, videos + photos, Route.OwnCodec),
+                Capability(
+                    id,
+                    FileFormat.Mp4,
+                    videos + FileFormat.Gif,
+                    Route.OwnCodec,
+                    videoCodecs = setOf(VideoCodec.H264)
+                )
+            )
+        }
+
+        override suspend fun probe(input: InputRef) = media[input.uri]
+        override fun convert(request: ConvertRequest): Flow<EngineEvent> = emptyFlow()
+    }
+
     /** The name of a file says what is wrong with it. Every PDF has three pages. */
     private val viewer = object : PageViewer {
         var open = 0
@@ -183,7 +213,7 @@ class ConvertViewModelTest {
     private val passwords = Passwords()
 
     private val planner = ConversionPlanner(
-        listOf(converter, mediaConverter, documents, office),
+        listOf(converter, mediaConverter, documents, office, own),
         object : CapabilityCache {
             override suspend fun load(): Set<Capability>? = null
             override suspend fun save(capabilities: Set<Capability>) = Unit
@@ -402,6 +432,61 @@ class ConvertViewModelTest {
                 model.choices.first { (it as Choices.Ready).preset == null } as Choices.Ready
             }.preset
         )
+    }
+
+    @Test
+    fun `a voice note starts with MP3 and says that its title stays`() = runBlocking {
+        ownCodecs = true
+        checked.complete(Unit)
+        model.look(listOf(mediaFile(FileFormat.Opus, MediaInfo(0, 0, durationMs = 3_000, hasSound = true))), null)
+        val ready = ready { true }
+        assertEquals(FileFormat.Mp3, ready.selection.target)
+        assertEquals(Kept.TitleAndCover, ready.kept[FileFormat.Mp3])
+        assertEquals("The phone's own way", Kept.Nothing, ready.kept[FileFormat.M4a])
+    }
+
+    @Test
+    fun `an old video becomes an MP4, a GIF or its sound`() = runBlocking {
+        ownCodecs = true
+        val old = mediaFile(FileFormat.Avi, video)
+        checked.complete(Unit)
+        model.look(listOf(old), null)
+        val ready = ready { true }
+        assertEquals(listOf(FileFormat.Mp4, FileFormat.Mp3, FileFormat.Gif, FileFormat.WebP), ready.targets)
+        assertFalse(ready.isMoving)
+        val options =
+            ConversionOptions(maxBytes = 90_000, mute = true, trim = Trim(5), framesPerSecond = 10, moving = true)
+        model.choose(Selection(FileFormat.Gif, options))
+        val gif = ready { it.selection.target == FileFormat.Gif }
+        assertTrue(gif.isMoving)
+        val told = ConversionOptions.fromJson(started(old).single().options)
+        assertEquals("Only what can be seen", ConversionOptions(trim = Trim(5), framesPerSecond = 10), told)
+    }
+
+    @Test
+    fun `a GIF that moves becomes a video, and one that does not is a picture`() = runBlocking {
+        ownCodecs = true
+        val ready = lookReady(FileFormat.Gif)
+        assertEquals(FileFormat.Mp4, ready.selection.target)
+        assertTrue(ready.moving)
+        assertFalse("It is one already", FileFormat.Gif in ready.targets)
+        val photo = lookReady(FileFormat.Heic)
+        assertTrue(photo.targets.none { it == FileFormat.Gif || it == FileFormat.Mp4 })
+    }
+
+    @Test
+    fun `several photos become one that moves, or each its own`() = runBlocking {
+        ownCodecs = true
+        val files = arrayOf(file("a.jpg", FileFormat.Jpeg), file("b.heic", FileFormat.Heic))
+        val ready = lookAt(*files)
+        assertTrue(ready.canMove)
+        model.choose(Selection(FileFormat.WebP, ConversionOptions(quality = Quality.Small)))
+        assertEquals(2, started(*files).size)
+        model.choose(Selection(FileFormat.WebP, ConversionOptions(moving = true, pictureMs = 1_000)))
+        val job = started(*files).single()
+        assertEquals("a.jpg" to 1, job.inputName to job.joined.size)
+        model.choose(Selection(FileFormat.Gif, ConversionOptions(turn = Turn.Left)))
+        assertEquals(ConversionOptions(moving = true), ConversionOptions.fromJson(started(*files).single().options))
     }
 
     private fun file(name: String, format: FileFormat = FileFormat.Pdf) =

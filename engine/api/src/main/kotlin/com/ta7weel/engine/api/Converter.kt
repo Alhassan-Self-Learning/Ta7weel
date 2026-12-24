@@ -8,7 +8,7 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 
 /** The database stores these names with what each engine can do on this phone. */
-enum class EngineId { Image, Media, Document, Office }
+enum class EngineId { Image, Media, Document, Office, Ffmpeg }
 
 /**
  * Turns a file into another format. Some targets take several files at once, and some become several: see [joins].
@@ -18,6 +18,9 @@ enum class EngineId { Image, Media, Document, Office }
  */
 interface Converter {
     val id: EngineId
+
+    /** True when several files can go into one [target] together. */
+    fun joins(target: FileFormat): Boolean = false
 
     /** Finds out what works on this phone. That can take seconds, so [ConversionPlanner] remembers the answer. */
     suspend fun capabilities(): Set<Capability>
@@ -30,6 +33,20 @@ interface Converter {
 
     /** Ends with [EngineEvent.Output] or [EngineEvent.Failed], and with nothing after it. */
     fun convert(request: ConvertRequest): Flow<EngineEvent>
+}
+
+/** Reads a kind of picture that Android does not know, for the engine that writes pictures. */
+interface PictureOpener {
+    val format: FileFormat
+
+    /** False when this phone cannot run it. */
+    suspend fun isPossible(): Boolean
+
+    /**
+     * Writes the picture to [result] as a PNG, the way up it is meant to be seen. Without pixels of its own it is
+     * drawn so that its longer side has [longestSide], and nobody else needs that number.
+     */
+    suspend fun open(uri: Uri, longestSide: Int?, result: File)
 }
 
 /** A file to read. A content resolver opens [uri]. */
@@ -66,8 +83,13 @@ data class Capability(
     val sources: Set<FileFormat>,
     val route: Route = Route.PhoneCodec,
     /** What a video can be stored as. Empty for everything else. */
-    val videoCodecs: Set<VideoCodec> = emptySet()
+    val videoCodecs: Set<VideoCodec> = emptySet(),
+    /** What a sound that is made from another sound still knows about itself. */
+    val kept: Kept = Kept.Nothing
 )
+
+/** In the order of how much it is. */
+enum class Kept { Nothing, Title, TitleAndCover }
 
 /** How a result is made, the cheapest first. */
 enum class Route {

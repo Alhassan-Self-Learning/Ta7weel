@@ -1,0 +1,119 @@
+Leaves out com.arthenica:smart-exception-java, which only shortens the text of an exception. One dependency less.
+
+diff --git a/android/ffmpeg-kit-next-android-lib/build.gradle b/android/ffmpeg-kit-next-android-lib/build.gradle
+index 4759efb..9944c78 100644
+--- a/android/ffmpeg-kit-next-android-lib/build.gradle
++++ b/android/ffmpeg-kit-next-android-lib/build.gradle
+@@ -63,7 +63,6 @@ tasks.register('dokkaJavadocJar', Jar) {
+ }
+ 
+ dependencies {
+-    api 'com.arthenica:smart-exception-java:0.2.1'
+     compileOnly 'androidx.annotation:annotation:1.9.1'
+     testImplementation "androidx.test.ext:junit:1.3.0"
+     testImplementation 'org.json:json:20260522'
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AbstractSession.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AbstractSession.kt
+index 3c52d3e..f94ba81 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AbstractSession.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AbstractSession.kt
+@@ -20,7 +20,6 @@
+ package com.arthenica.ffmpegkit
+ 
+ import com.arthenica.ffmpegkit.AbstractSession.Companion.DEFAULT_TIMEOUT_FOR_ASYNCHRONOUS_MESSAGES_IN_TRANSMIT
+-import com.arthenica.smartexception.java.Exceptions
+ import java.util.Date
+ import java.util.concurrent.Future
+ import java.util.concurrent.atomic.AtomicLong
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFmpegExecuteTask.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFmpegExecuteTask.kt
+index 0e61d73..cc98033 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFmpegExecuteTask.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFmpegExecuteTask.kt
+@@ -19,7 +19,6 @@
+ 
+ package com.arthenica.ffmpegkit
+ 
+-import com.arthenica.smartexception.java.Exceptions
+ 
+ /**
+  * <p>Executes an FFmpeg session asynchronously.
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFprobeExecuteTask.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFprobeExecuteTask.kt
+index 501a197..ffc031d 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFprobeExecuteTask.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncFFprobeExecuteTask.kt
+@@ -19,7 +19,6 @@
+ 
+ package com.arthenica.ffmpegkit
+ 
+-import com.arthenica.smartexception.java.Exceptions
+ 
+ /**
+  * <p>Executes an FFprobe session asynchronously.
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncGetMediaInformationTask.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncGetMediaInformationTask.kt
+index 3260132..d402545 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncGetMediaInformationTask.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/AsyncGetMediaInformationTask.kt
+@@ -19,7 +19,6 @@
+ 
+ package com.arthenica.ffmpegkit
+ 
+-import com.arthenica.smartexception.java.Exceptions
+ 
+ /**
+  * <p>Executes a MediaInformation session asynchronously.
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/Exceptions.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/Exceptions.kt
+new file mode 100644
+index 0000000..980f13a
+--- /dev/null
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/Exceptions.kt
+@@ -0,0 +1,6 @@
++package com.arthenica.ffmpegkit
++
++/** Stands in for the library com.arthenica:smart-exception-java, which only makes these texts shorter. */
++internal object Exceptions {
++    fun getStackTraceString(throwable: Throwable?): String = android.util.Log.getStackTraceString(throwable)
++}
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/FFmpegKitConfig.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/FFmpegKitConfig.kt
+index 1bea6e2..e7a3fa3 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/FFmpegKitConfig.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/FFmpegKitConfig.kt
+@@ -29,7 +29,6 @@ import android.provider.DocumentsContract
+ import android.util.SparseArray
+ import androidx.annotation.NonNull
+ import androidx.annotation.Nullable
+-import com.arthenica.smartexception.java.Exceptions
+ import java.io.File
+ import java.io.FileOutputStream
+ import java.io.IOException
+@@ -120,8 +119,6 @@ open class FFmpegKitConfig private constructor() {
+ 
+         init {
+ 
+-            Exceptions.registerRootPackage("com.arthenica")
+-
+             val nativeFFmpegTriedAndFailed = NativeLoader.loadFFmpeg()
+ 
+             /* ALL FFMPEG-KIT LIBRARIES LOADED AT STARTUP */
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/MediaInformationJsonParser.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/MediaInformationJsonParser.kt
+index ed581e1..90fc373 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/MediaInformationJsonParser.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/MediaInformationJsonParser.kt
+@@ -22,7 +22,6 @@ package com.arthenica.ffmpegkit
+ import android.util.Log
+ import androidx.annotation.NonNull
+ import androidx.annotation.Nullable
+-import com.arthenica.smartexception.java.Exceptions
+ import org.json.JSONArray
+ import org.json.JSONException
+ import org.json.JSONObject
+diff --git a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/NativeLoader.kt b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/NativeLoader.kt
+index f7c84dc..b478e36 100644
+--- a/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/NativeLoader.kt
++++ b/android/ffmpeg-kit-next-android-lib/src/main/kotlin/com/arthenica/ffmpegkit/NativeLoader.kt
+@@ -20,7 +20,6 @@
+ package com.arthenica.ffmpegkit
+ 
+ import android.os.Build
+-import com.arthenica.smartexception.java.Exceptions
+ import java.text.SimpleDateFormat
+ import java.util.Date
+ import java.util.Locale

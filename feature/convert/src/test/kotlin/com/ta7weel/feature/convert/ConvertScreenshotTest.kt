@@ -20,8 +20,10 @@ import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.Estimate
+import com.ta7weel.engine.api.Kept
 import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.PagePick
+import com.ta7weel.engine.api.Quality
 import com.ta7weel.engine.api.Trim
 import com.ta7weel.engine.api.Turn
 import com.ta7weel.engine.api.VideoCodec
@@ -87,6 +89,22 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
         }),
         SoundOfVideo("convert_sound_of_video", content = {
             Sheet(listOf(video), aVideo(target = FileFormat.M4a).copy(estimate = Estimate(1_400_000, false)))
+        }),
+        VideoToGif("convert_video_gif", content = {
+            Sheet(listOf(video), aVideo(target = FileFormat.Gif).copy(estimate = null))
+        }),
+        PhotosToMoving("convert_photos_moving", content = {
+            Sheet(photos, photosToMoving(FileFormat.WebP))
+        }),
+        PhotosToGif("convert_photos_gif", content = { Sheet(photos, photosToMoving(FileFormat.Gif)) }),
+        Song("convert_song", WindowSize.Component, {
+            Sheet(listOf(song), aSound(ConversionOptions(quality = Quality.Small)).copy(kept = songsKeep))
+        }),
+        SongToOgg("convert_song_ogg", WindowSize.Component, {
+            Sheet(
+                listOf(song),
+                aSound(ConversionOptions(quality = Quality.Small), FileFormat.Ogg).copy(kept = songsKeep)
+            )
         }),
         Sound("convert_sound", content = { Sheet(listOf(sound), aSound()) }),
         UnsupportedVideo("convert_unsupported_video", content = {
@@ -186,7 +204,17 @@ private val allForVideo = ConversionOptions(
 
 private fun aVideo(options: ConversionOptions = ConversionOptions(), target: FileFormat = FileFormat.Mp4) =
     Choices.Ready(
-        targets = listOf(FileFormat.Mp4, FileFormat.M4a, FileFormat.Wav),
+        targets = listOf(
+            FileFormat.Mp4,
+            FileFormat.Mp3,
+            FileFormat.M4a,
+            FileFormat.Gif,
+            FileFormat.WebP,
+            FileFormat.Wav,
+            FileFormat.Flac,
+            FileFormat.Opus,
+            FileFormat.Ogg
+        ),
         selection = Selection(target, options),
         sources = listOf(FileFormat.Mov),
         media = MediaInfo(1920, 1080, durationMs = 95_400, canTrim = true, hasSound = true),
@@ -194,13 +222,31 @@ private fun aVideo(options: ConversionOptions = ConversionOptions(), target: Fil
         estimate = Estimate(4_730_000, losesQuality = false)
     )
 
-private fun aSound(options: ConversionOptions = ConversionOptions()) = Choices.Ready(
-    targets = listOf(FileFormat.M4a, FileFormat.Wav),
-    selection = Selection(FileFormat.M4a, options),
-    sources = listOf(FileFormat.Opus),
-    media = MediaInfo(0, 0, durationMs = 48_200, canTrim = true, hasSound = true),
-    estimate = Estimate(1_160_000, losesQuality = true)
-)
+private val song = file("أغنية.flac", FileFormat.Flac)
+private val songsKeep = mapOf(FileFormat.Mp3 to Kept.TitleAndCover, FileFormat.Ogg to Kept.Title)
+
+private fun photosToMoving(target: FileFormat) =
+    ready(target = target, options = ConversionOptions(moving = true)).copy(
+        targets = listOf(FileFormat.Jpeg, FileFormat.WebP, FileFormat.Png, FileFormat.Gif, FileFormat.Pdf),
+        files = photos.size,
+        canMove = true
+    )
+
+private fun aSound(options: ConversionOptions = ConversionOptions(), target: FileFormat = FileFormat.Mp3) =
+    Choices.Ready(
+        targets = listOf(
+            FileFormat.Mp3,
+            FileFormat.M4a,
+            FileFormat.Wav,
+            FileFormat.Flac,
+            FileFormat.Opus,
+            FileFormat.Ogg
+        ),
+        selection = Selection(target, options),
+        sources = listOf(FileFormat.Opus),
+        media = MediaInfo(0, 0, durationMs = 48_200, canTrim = true, hasSound = true),
+        estimate = Estimate(1_160_000, losesQuality = true)
+    )
 
 @Composable
 private fun own() = Preset(

@@ -20,7 +20,9 @@ open class Ta7weelApplication :
     Application(),
     JobSystemOwner {
     @Inject
-    override lateinit var jobSystem: JobSystem
+    lateinit var jobs: Lazy<JobSystem>
+
+    override val jobSystem: JobSystem get() = jobs.get()
 
     @Inject
     lateinit var planner: Lazy<ConversionPlanner>
@@ -28,7 +30,8 @@ open class Ta7weelApplication :
 
     override fun onCreate() {
         super.onCreate()
-        // LibreOffice has a process of its own, which must not touch the jobs.
+        // FFmpeg and LibreOffice have processes of their own, which only do what this one tells them. They must not
+        // run any jobs.
         if (getProcessName() != packageName) return
         // Whatever started the process, jobs that were cut off go back into the queue.
         jobSystem.start()

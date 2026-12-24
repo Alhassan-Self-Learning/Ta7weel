@@ -84,7 +84,7 @@ internal fun Preset.toUi() = PresetUi(
     name = title(),
     source = stringResource(
         when {
-            id == PresetStore.SOUND_OF_VIDEOS -> R.string.convert_preset_videos
+            id == PresetStore.SOUND_OF_VIDEOS || id == PresetStore.VIDEOS_AS_GIF -> R.string.convert_preset_videos
             selection.target.kind == MediaKind.Video -> R.string.convert_preset_videos
             selection.target.kind == MediaKind.Audio -> R.string.convert_preset_sounds
             else -> R.string.convert_preset_photos

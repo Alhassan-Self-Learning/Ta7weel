@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+]>
+<svg xmlns="&ns_svg;" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="48" viewBox="0 0 64 48">
+  <style>.house { fill: #aa3232 }</style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3cc8be"/><stop offset="1" stop-color="#3c5abe"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" fill="url(#sky)"/>
+  <circle cx="13" cy="12" r="7" fill="#f0c846"/>
+  <rect class="house" x="9" y="30" width="16" height="12"/>
+  <image x="50" y="2" width="12" height="12" xlink:href="https://example.org/tracker.png"/>
+</svg>

@@ -14,7 +14,8 @@ folder changes. One run on GitHub may take six hours at most, so it works in up 
 hands the finished files on in between.
 
 The source is the unchanged release from LibreOffice, plus the files in `patches/`. LibreOffice is under the
-Mozilla Public License 2.0. Its `LICENSE` and `NOTICE` files travel with every build. LibreOffice checks the
+Mozilla Public License 2.0. Its `LICENSE` and `NOTICE` files travel with every build and are in the app as
+`libreoffice-parts.txt`, see `feature/settings/src/main/assets/licenses/`. LibreOffice checks the
 libraries it downloads against its own list of checksums.
 
 ## How it gets into the app

@@ -1,4 +1,4 @@
-# 0018: Choices made while building Office to PDF with LibreOffice
+# 0019: Choices made while building Office to PDF with LibreOffice
 
 The yes to LibreOffice and its conditions are in [0017](0017-office-documents.md).
 
@@ -6,11 +6,13 @@ The yes to LibreOffice and its conditions are in [0017](0017-office-documents.md
 
 **What is switched off:** the code for the internet (curl), macros and scripts, Java, extensions, databases, the import of PDF, and the readers of rare formats. A document cannot open links to other files or addresses. A test on the emulators gives LibreOffice a document that tries both.
 
-**A process of its own, `:office`,** and not the shared `:engine` of the blueprint. LibreOffice cannot be stopped in the middle of a document, so cancelling ends its process, and a video that FFmpeg converts at that moment must not end with it. The process takes one document and ends. Nothing a document did to it reaches the next one. One document runs at a time, for ten minutes at most.
+**Speed on the emulators of GitHub:** the samples take 0.3 to 0.8 seconds each, 2.5 for the first one after an installation, and up to 340 MB of memory. A phone is not measured yet. LibreOffice stays only if at least 18 of 20 documents look right there and each takes less than 30 seconds.
+
+**A process of its own, `:office`,** and not the `:engine` that FFmpeg has. LibreOffice cannot be stopped in the middle of a document, so cancelling ends its process, and a video that FFmpeg converts at that moment must not end with it. The process takes one document and ends. Nothing a document did to it reaches the next one. One document runs at a time, for ten minutes at most.
 
 **The user's settings stay out.** Every document gets a fresh LibreOffice. Where a document leaves it open, dates have the day first and the paper is A4.
 
-**Arabic letters.** Many Arabic documents ask for Traditional Arabic or fonts like it, which no phone has. The free font Scheherazade 2.100 stands in for them, because it is as wide, and the pages break where they should. It adds 0.4 MB.
+**Arabic letters.** Many Arabic documents ask for Traditional Arabic or fonts like it, which no phone has. The free font Scheherazade 2.100 stands in for them, because it is as wide, and the pages break where they should. It adds 0.4 MB. Arabic in all other fonts, such as Arial, takes Noto Naskh Arabic, which Android has.
 
 **DOC, XLS and PPT** can be converted now, to PDF only. Text and tables still come from our own readers, and those read the new formats only.
 

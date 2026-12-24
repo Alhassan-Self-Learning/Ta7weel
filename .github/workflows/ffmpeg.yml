@@ -1,0 +1,86 @@
+name: FFmpeg
+
+# Builds FFmpeg for the app from its source. See ffmpeg/README.md.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'ffmpeg/**'
+      - '.github/workflows/ffmpeg.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Get the build tools
+        run: |
+          . ffmpeg/versions.env
+          sudo apt-get update -q
+          sudo apt-get install -qy autoconf automake cmake gperf libtool nasm pkg-config rsync yasm
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null || true
+          test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+      - id: build
+        name: Build
+        run: |
+          . ffmpeg/versions.env
+          echo "version=$PACKAGE_VERSION" >> "$GITHUB_OUTPUT"
+          ffmpeg/build.sh "$RUNNER_TEMP/ffmpeg"
+          cat "$RUNNER_TEMP/ffmpeg/result/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg
+          path: ${{ runner.temp }}/ffmpeg/result
+          if-no-files-found: error
+          retention-days: 7
+
+  # A job of its own, because it may write to the repository. It runs nothing that was downloaded.
+  publish:
+    name: Publish when the version is new
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ffmpeg-${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ffmpeg
+          path: result
+      - run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is published already and is never replaced." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          (cd result && sha256sum --check --strict "$TAG.sha256")
+          {
+            echo "The FFmpeg library inside Ta7weel, with its complete source. This is not the app."
+            echo
+            echo "FFmpeg is under the GNU Lesser General Public License 3.0 here. The source archive holds everything"
+            echo "that was built and the build script (\`ta7weel/build.sh\`)."
+            echo
+            cat result/report.md
+          } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "FFmpeg library ${TAG#ffmpeg-}" --notes-file notes.md \
+            "result/$TAG.aar" "result/$TAG.ivy.xml" "result/$TAG-source.tar.xz" "result/$TAG.sha256"

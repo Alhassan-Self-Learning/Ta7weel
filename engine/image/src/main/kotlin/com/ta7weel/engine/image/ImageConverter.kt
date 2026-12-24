@@ -20,6 +20,7 @@ import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.EngineId
 import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.MediaInfo
+import com.ta7weel.engine.api.PictureOpener
 import com.ta7weel.engine.api.Turn
 import java.io.File
 import java.io.IOException
@@ -37,16 +38,19 @@ class ImageConverter internal constructor(
     private val reader: PictureReader,
     private val writers: Map<FileFormat, PictureWriter>,
     private val memory: PictureMemory,
-    private val check: PhoneCheck
+    private val check: PhoneCheck,
+    /** For the kinds of pictures that Android does not read itself. */
+    private val openers: List<PictureOpener> = emptyList()
 ) : Converter {
     override val id = EngineId.Image
 
     override suspend fun capabilities(): Set<Capability> = withContext(Dispatchers.Default) {
-        val sources = check.readable()
+        val sources = check.readable() + openers.filter { it.isPossible() }.map { it.format }
         check.writable(writers).map { Capability(id, it, sources) }.toSet()
     }
 
     override suspend fun probe(input: InputRef): MediaInfo? = withContext(Dispatchers.IO) {
+        if (openers.any { it.format == input.format }) return@withContext null
         try {
             reader.header(input.uri).run { MediaInfo(size.width, size.height, moving) }
         } catch (_: IOException) {
@@ -56,7 +60,7 @@ class ImageConverter internal constructor(
 
     override fun convert(request: ConvertRequest): Flow<EngineEvent> = flow {
         val end = try {
-            Conversion(request).run()
+            converted(request)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -74,12 +78,22 @@ class ImageConverter internal constructor(
         emit(end)
     }.flowOn(Dispatchers.Default)
 
+    private suspend fun converted(request: ConvertRequest): EngineEvent.Output {
+        val opener = openers.find { it.format == request.input.format } ?: return Conversion(request).run()
+        val opened = File(request.output.parentFile, "${request.output.name}.opened")
+        try {
+            opener.open(request.input.uri, request.options.longestSide, opened)
+            return Conversion(request, Uri.fromFile(opened)).run()
+        } finally {
+            opened.delete()
+        }
+    }
+
     /** The words of Android's own errors can hold the address of the file. */
     private fun Throwable.describe() = if (this is FileProblem) message.orEmpty() else javaClass.name
 
-    private inner class Conversion(private val request: ConvertRequest) {
+    private inner class Conversion(private val request: ConvertRequest, private val source: Uri = request.input.uri) {
         private val options: ConversionOptions = request.options
-        private val source: Uri = request.input.uri
         private val writer = writers[request.target]
             ?: throw FileProblem(ErrorCode.UnsupportedFormat, "${request.target} cannot be written")
 
@@ -161,13 +175,15 @@ class ImageConverter internal constructor(
     }
 
     companion object {
-        fun create(context: Context): ImageConverter {
+        /** [openers] add kinds of pictures that another engine reads. */
+        fun create(context: Context, openers: List<PictureOpener> = emptyList()): ImageConverter {
             val reader = PictureReader(context.contentResolver)
             return ImageConverter(
                 reader = reader,
                 writers = pictureWriters(),
                 memory = PictureMemory(PictureMemory.limitOf(context)),
-                check = PhoneCheck(reader, context.cacheDir)
+                check = PhoneCheck(reader, context.cacheDir),
+                openers = openers + SvgOpener(context.contentResolver)
             )
         }
     }

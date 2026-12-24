@@ -21,4 +21,5 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0015](0015-open-platforms-and-hand-off.md) | Choices made while building the open platforms and the hand-off | 2026-12-23 |
 | [0016](0016-library-history-and-batch.md) | Choices made while building the library, history and batch | 2026-12-23 |
 | [0017](0017-office-documents.md) | Choices made while building text and tables from Office documents | 2026-12-23 |
-| [0018](0018-libreoffice.md) | Choices made while building Office to PDF with LibreOffice | 2026-12-23 |
+| [0018](0018-ffmpeg.md) | FFmpeg built from source, and the licence of Ta7weel | 2026-12-23 |
+| [0019](0019-libreoffice.md) | Choices made while building Office to PDF with LibreOffice | 2026-12-23 |

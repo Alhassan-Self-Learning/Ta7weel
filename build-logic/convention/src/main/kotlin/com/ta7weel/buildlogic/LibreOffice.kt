@@ -68,11 +68,6 @@ constructor(
         }
         files.sync {
             from(content) { inside("assets") }
-            // Its licence asks for these in every copy.
-            from(content) {
-                include("LICENSE", "NOTICE", "SOURCE.txt")
-                into("licences/libreoffice")
-            }
             into(assets)
         }
     }

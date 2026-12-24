@@ -84,7 +84,7 @@
     <!-- %1$s is a format such as MP4. -->
     <string name="convert_unsupported_title">%1$s cannot be converted yet</string>
     <string name="convert_unsupported_body">This version of Ta7weel cannot read this kind of file.</string>
-    <string name="convert_unsupported_media">Ta7weel does not open this kind of video or sound yet. More of them follow in a later version.</string>
+    <string name="convert_unsupported_media">This phone cannot read this kind of video or sound.</string>
     <string name="convert_unsupported_picture">Ta7weel or this phone cannot read this kind of picture.</string>
     <string name="convert_save_preset">Save as preset</string>
     <!-- %1$s is a name the user typed. -->
@@ -118,8 +118,6 @@
     <string name="convert_video_details_location">The location stays in the file. The date of recording will be removed.</string>
     <string name="convert_video_details_all">The location and the date of recording stay in the file</string>
     <string name="convert_no_tags">The title, artist and cover will be left out</string>
-    <!-- Android has no way to write MP3. Stage 7 brings one and removes this. -->
-    <string name="convert_no_mp3">There is no MP3 here yet, because Android itself cannot make it. M4A plays on nearly every device, and MP3 follows in a later version.</string>
     <!-- %1$s is a file size. -->
     <string name="convert_estimate_copied">About %1$s. Nothing is encoded again, so the quality stays the same.</string>
     <!-- %1$s is a file size. -->
@@ -198,4 +196,15 @@
     <string name="convert_damaged_body">A part of it is missing or cannot be read. Try to get the file again from where it came.</string>
     <string name="convert_unreadable_title">The file cannot be opened</string>
     <string name="convert_unreadable_body">It may have been moved or deleted. Try to choose it again.</string>
+    <string name="convert_tags_kept">The title, artist and cover stay in the file</string>
+    <string name="convert_tags_without_cover">The title and artist stay in the file. The cover will be left out.</string>
+    <!-- Pictures in a second, for a GIF. -->
+    <string name="convert_frame_rate">Pictures per second</string>
+    <string name="convert_picture_time">Each picture stays</string>
+    <!-- %1$s is a number such as 0.5. -->
+    <string name="convert_seconds">%1$s s</string>
+    <string name="convert_one_moving">One that moves</string>
+    <string name="convert_moving_large">Moving pictures get large quickly. Cut a short part, or choose a smaller size.</string>
+    <string name="convert_preset_mp3">Sound as MP3</string>
+    <string name="convert_preset_gif">Short videos as GIF</string>
 </resources>
