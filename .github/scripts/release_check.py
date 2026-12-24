@@ -120,6 +120,8 @@ def version():
 
 def remove():
     adb("uninstall", APP, check=False)
+    # Android does not notice when root deletes a file, and would keep its name for the app of before.
+    shell("content delete --uri content://media/external/file --where \"_data LIKE '%/Ta7weel/%'\"", check=False)
     shell(f"rm -rf {' '.join(FOLDERS)}", check=False)
 
 
@@ -222,10 +224,10 @@ def expect_shown():
     """The same again, as the user sees it."""
     shell(f"am force-stop {APP}")
     phone.open_app()
-    see(PRESET)
+    scroll_to(PRESET)
     tap("Library")
-    see("holiday.webp")
-    see("three-pages.txt")
+    scroll_to("three-pages.txt")
+    scroll_to("holiday.webp")
     tap("Activity")
     see("holiday.jpg")
 
@@ -306,7 +308,8 @@ def check_crash(new, _):
     phone.open_app()
     see("Choose files")
     expect(not as_app("ls files | grep crash"), "There is a report before any crash")
-    shell(f"am crash {APP}")
+    # By its number, because the engine has a process of the same app.
+    shell(f"am crash $(pidof {APP})")
     wait("the end of the app", lambda: not shell(f"pidof {APP}", check=False), 20)
     report = as_app("cat files/crash-report.txt")
     expect(re.search(r"^android\.app\.RemoteServiceException\S*\n\tat ", report, re.M), f"The report says: {report}")

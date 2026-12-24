@@ -65,7 +65,9 @@ def as_app(command, check=False):
 def give_to_app():
     """What root has written belongs to root. The app may only open what has its own name and its own label."""
     if not IS_DEBUG:
-        as_app("chown -R $(stat -c %u:%g .) files && chcon -R $(stat -c %C .) files", check=True)
+        # `stat -c %C` would be shorter, but Android 10 gives a label with it that does not exist.
+        label = "$(ls -Zd . | grep -o 'u:object_r:[^ ]*')"
+        as_app(f"chown -R $(stat -c %u:%g .) files && chcon -R {label} files", check=True)
 
 
 def become_root():

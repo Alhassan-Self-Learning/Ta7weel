@@ -430,7 +430,8 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 else -> ErrorCode.Unknown
             }
             // The names of the user's files can be in a message, so the log gets only the kind of problem.
-            Log.w(TAG, "Job ended with $code after ${cause.javaClass.name}")
+            val kinds = generateSequence(cause) { it.cause }.take(MOST_CAUSES).joinToString { it.javaClass.name }
+            Log.w(TAG, "Job ended with $code after $kinds")
             return when {
                 cause is RetryLater -> tryAgain(job, code, cause)
 
@@ -480,6 +481,9 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
 
     internal companion object {
         const val MAX_RETRIES = 5
+
+        /** Exceptions can name each other as their cause. */
+        private const val MOST_CAUSES = 5
         private const val PARALLEL_CONVERSIONS = 2
         private const val TAG = "Ta7weelJobs"
 
