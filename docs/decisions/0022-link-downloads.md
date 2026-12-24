@@ -39,4 +39,6 @@
 - Instagram: five of seven posts opened. The four that were loaded all downloaded, two with picture and sound apart, and two that Instagram itself marks as silent. It gave nothing for the other two without an account, and the script says so.
 - TikTok: all five of the last run downloaded, four videos with sound and one song. An hour before, most connections to its two servers were closed for some minutes, whatever program asked. In that run three posts were refused for the address of the PC.
 
-Photos on Instagram and TikTok, and the sound out of a TikTok video, were not tried with real posts. QuickJS was not part of these trials, because Windows blocks the unsigned program there.
+X names only the highest rate of a video, which made one three times as large as it was. So the app shows no size for these before the download.
+
+Photos on Instagram and TikTok were not tried with real posts, and nothing was tried in the app itself. QuickJS was not part of these trials, because Windows blocks the unsigned program there.

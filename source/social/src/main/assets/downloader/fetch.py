@@ -238,7 +238,9 @@ def size(parts, seconds):
     for f in parts:
         known = number(f.get('filesize')) or number(f.get('filesize_approx'))
         kilobits = rate(f) or (0 if has(f, 'vcodec') else USUAL_SOUND)
-        if not known and seconds and kilobits:
+        # X only names the most that a second can have, often three times what it has.
+        is_most = '.twimg.com/' in f['url']
+        if not known and seconds and kilobits and not is_most:
             known = int(kilobits * 125 * seconds)
         if not known:
             return None

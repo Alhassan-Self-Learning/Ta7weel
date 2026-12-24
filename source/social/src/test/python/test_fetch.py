@@ -124,6 +124,8 @@ class Choosing(unittest.TestCase):
         self.assertIsNone(fetch.size([file('a', filesize=10), video('b', 10)], 5))
         self.assertEqual(125_000, fetch.size([video('b', 10, tbr=100)], 10))
         self.assertEqual(16_000, fetch.size([sound('s')], 1))
+        # X names a rate that its files never reach.
+        self.assertIsNone(fetch.size([video('b', 10, tbr=100, url='https://video.twimg.com/b.mp4')], 10))
 
     def test_only_one_ordinary_file_is_plain(self):
         self.assertTrue(fetch.is_plain(file('a')))
