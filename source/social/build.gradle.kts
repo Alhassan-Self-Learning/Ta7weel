@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.ta7weel.android.ytdlp)
 }
 
+// Android only starts a program that it has unpacked. The app does the same, this is for the tests of this module.
+android.packaging.jniLibs.useLegacyPackaging = true
+
 dependencies {
     api(project(":source:api"))
     api(project(":core:network"))
