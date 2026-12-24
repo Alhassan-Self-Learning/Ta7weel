@@ -193,6 +193,15 @@ class AndroidBenchmarkPlugin :
         extensions.configure<TestExtension> {
             configureAndroid(this)
             targetProjectPath = ":app"
+            // It stops and starts the app, so it cannot live in the app's own process.
+            experimentalProperties["android.experimental.self-instrumenting"] = true
+            // An emulator says little about a phone, but it shows what got slower.
+            defaultConfig.testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+            buildTypes.create("benchmark") {
+                isDebuggable = true
+                signingConfig = signingConfigs.getByName("debug")
+                matchingFallbacks += "release"
+            }
         }
         // Android test modules have no lint task, so compiling is the check.
         ciCheck.configure { dependsOn("assembleDebug") }

@@ -405,6 +405,21 @@ def percent_of(job):
     return (found[0]["percent"] or 0) if found else 0
 
 
+def start_files(files, targets):
+    """One conversion for each of [files], a list of paths on this machine, all in one batch."""
+    names = [pathlib.Path(file).name for file in files]
+    shell("rm -rf /data/local/tmp/files && mkdir /data/local/tmp/files")
+    adb("push", *map(str, files), "/data/local/tmp/files/")
+    shell("chmod -R a+rX /data/local/tmp/files")
+    as_app("mkdir -p files", check=True)
+    for name in names:
+        as_app(f"cp /data/local/tmp/files/{name} files/{name}", check=True)
+    before = len(jobs())
+    lists = f"--es video {','.join(names)} --es target {','.join(targets)}"
+    shell(f"am start -W -n {TEST_JOBS} {lists} --es name test{next(rounds)}")
+    wait("the jobs to exist", lambda: len(jobs()) == before + len(names), 30)
+
+
 def start_video(extra=""):
     adb("push", str(LONG_VIDEO), "/data/local/tmp/drill.mp4")
     as_app("mkdir -p files", check=True)

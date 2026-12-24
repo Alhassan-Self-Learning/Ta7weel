@@ -22,6 +22,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -45,6 +46,11 @@ internal class SvgOpener(private val resolver: ContentResolver, private val pati
             throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be understood", e)
         } catch (e: IllegalArgumentException) {
             throw FileProblem(ErrorCode.DamagedFile, "There is no drawing in the file", e)
+        } catch (e: RuntimeException) {
+            // Android's reader of XML does this for a name that begins with an unknown prefix.
+            throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be read", e)
+        } catch (e: StackOverflowError) {
+            throw FileProblem(ErrorCode.DamagedFile, "The drawing is nested too deeply", e)
         }
         val box: RectF? = drawing.documentViewBox
         val natural = when {
@@ -63,10 +69,16 @@ internal class SvgOpener(private val resolver: ContentResolver, private val pati
         drawing.setDocumentWidth("100%")
         drawing.setDocumentHeight("100%")
         Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).use { picture ->
-            drawing.renderToCanvas(
-                StoppableCanvas(picture, currentCoroutineContext(), patience),
-                RectF(0f, 0f, size.width.toFloat(), size.height.toFloat())
-            )
+            val canvas = StoppableCanvas(picture, currentCoroutineContext(), patience)
+            try {
+                drawing.renderToCanvas(canvas, RectF(0f, 0f, size.width.toFloat(), size.height.toFloat()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be drawn", e)
+            } catch (e: StackOverflowError) {
+                throw FileProblem(ErrorCode.DamagedFile, "The drawing is nested too deeply", e)
+            }
             result.outputStream().use {
                 if (!picture.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("No picture was written")
             }

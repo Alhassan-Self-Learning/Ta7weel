@@ -7,6 +7,8 @@ import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.opengl.GLES20
+import android.os.Build
+import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlProgram
@@ -19,13 +21,18 @@ import kotlin.math.abs
 // What this device does without the engine. An emulator has faults of its own, and these tell them from ours.
 
 /**
- * Whether the graphics of this device can show a decoded video with 10 bits at all. On newer emulators every such
- * picture is the same grey. [video] must show different colours in its corners.
+ * Whether the graphics of this device show a decoded video with 10 bits as they should. On newer emulators every such
+ * picture is the same grey, and on that of Android 13 the blue is wrong. [sameWithEightBits] holds the same numbers in
+ * the form that every device can show.
  */
-internal fun graphicsShowTenBits(video: File): Boolean {
-    val seen = shownColors(video).map { listOf(Color.red(it), Color.green(it), Color.blue(it)) }
-    return seen.any { color -> color.indices.any { abs(color[it] - seen[0][it]) > 16 } }
+internal fun graphicsShowTenBits(video: File, sameWithEightBits: File): Boolean {
+    val seen = shownColors(video).map(::parts)
+    val expected = shownColors(sameWithEightBits).map(::parts)
+    Log.i("Ta7weelTiming", "Android ${Build.VERSION.SDK_INT} alone draws ${video.name} as $seen, 8 bits as $expected")
+    return seen.flatten().zip(expected.flatten()).all { (one, other) -> abs(one - other) <= 16 }
 }
+
+private fun parts(color: Int) = listOf(Color.red(color), Color.green(color), Color.blue(color))
 
 /** The colours in the corners of [video] when graphics draw it, as they do for every video that is encoded again. */
 @OptIn(UnstableApi::class)

@@ -25,6 +25,7 @@ import com.ta7weel.testing.PictureDifference
 import com.ta7weel.testing.PictureSamples
 import com.ta7weel.testing.assertLooksLike
 import java.io.File
+import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.runBlocking
@@ -69,11 +70,11 @@ class PictureFormatsTest {
     private fun formatOf(name: String) = checkNotNull(FileFormat.fromName(name))
 
     /**
-     * Android 10 takes the full range of brightness in a HEIC file for the smaller range of video, so every app gets
-     * a little too much contrast from it. For the sample that makes 8.6. Android 14 does not do it.
+     * Until Android 13, Android takes the full range of brightness in a HEIC file for the smaller range of video, so
+     * every app gets a little too much contrast from it. For the sample that makes 8.6. Android 14 does not do it.
      */
     private fun mostColor(source: FileFormat) =
-        if (source == FileFormat.Heic && Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+        if (source == FileFormat.Heic && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             9
         } else {
             PictureDifference.MOST_COLOR
@@ -92,6 +93,13 @@ class PictureFormatsTest {
     private fun hasEncoder(type: String) = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
         .any { it.isEncoder && type in it.supportedTypes }
 
+    /** What Android says about itself is one thing. Android 13 can say that it opens AVIF only with some decoders. */
+    private fun androidOpens(sample: String) = try {
+        result(samples.copyTo(folder, sample)).width > 0
+    } catch (_: IOException) {
+        false
+    }
+
     @Test
     fun onlyWhatThePhoneCanDoIsOffered() {
         val started = System.nanoTime()
@@ -103,7 +111,7 @@ class PictureFormatsTest {
         val canPack = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         assertEquals("AVIF", hasEncoder("video/av01") && canPack, FileFormat.Avif in targets)
         assertTrue("$sources", FileFormat.Heic in sources)
-        assertEquals("$sources", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, FileFormat.Avif in sources)
+        assertEquals("$sources", androidOpens("photo.avif"), FileFormat.Avif in sources)
     }
 
     @Test

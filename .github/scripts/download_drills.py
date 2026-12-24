@@ -92,12 +92,18 @@ def connect(port):
     return "127.0.0.1"
 
 
-def start(port):
+def submit(port):
+    """Asks the app for the file, and returns its name."""
     put(seed=1)
     Server.requests.clear()
     name = f"drill{next(phone.rounds)}.mp4"
     link = f"http://files.ta7weel.test:{port}/{name}"
     shell(f"am start -W -n {phone.TEST_JOBS} --es link {shlex.quote(link)} --es server {connect(port)}")
+    return name
+
+
+def start(port):
+    submit(port)
     wait("the job to exist", lambda: len(phone.jobs()) == 1, 30)
     return phone.jobs()[0]["id"]
 
@@ -219,11 +225,16 @@ DRILLS = {
 }
 
 
-def main():
+def serve():
+    """Starts the server on this machine, and returns its port."""
     server = ThreadingHTTPServer(("0.0.0.0", 0), Server)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    port = server.server_address[1]
+    return server.server_address[1]
+
+
+def main():
+    port = serve()
 
     def with_port(drill):
         def run():

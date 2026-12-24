@@ -50,7 +50,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+      # From the last check of main. Without it Maven Central answers "too many requests" now and then.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
+          restore-keys: gradle-check-
       - name: Try them
         env:
           TASKS: ${{ matrix.tasks }}

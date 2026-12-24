@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Keeps the app busy for an hour with every kind of job, and looks for memory that it never gives back.
+
+Each round converts videos, pictures, sounds and documents, loads a file, turns the phone and opens the share sheet.
+Afterwards the app has to give back what it can, and is measured. The first rounds fill caches, so the rounds after
+them are compared with the last ones. Needs the debug app and an emulator that allows `adb root`.
+
+`stress.py 60` runs for 60 minutes.
+"""
+
+import pathlib
+import re
+import statistics
+import sys
+import time
+
+import download_drills as downloads
+import job_drills as phone
+from job_drills import APP, ENGINE, DrillFailed, adb, as_app, expect, shell, wait
+
+SAMPLES = pathlib.Path(__file__).parents[2] / "testing/src/main/assets"
+CONVERSIONS = [
+    ("samples/clip-long.mp4", "Mp4"),
+    ("samples/clip-uneven.mp4", "WebP"),
+    ("samples/old.wmv", "Mp4"),
+    ("samples/sound.flac", "Mp3"),
+    ("samples/sound.wma", "M4a"),
+    ("samples/turned-6.jpg", "WebP"),
+    ("samples/photo.heic", "Jpeg"),
+    ("samples/photo.tiff", "Png"),
+    ("samples/drawing.svg", "Png"),
+    ("samples/cut-off.mp4", "Mp4"),
+    ("documents/five-pages.pdf", "Jpeg"),
+    ("documents/scanned.pdf", "Txt"),
+    ("documents/page.html", "Pdf"),
+    ("documents/mixed.txt", "Pdf"),
+    ("office/report.docx", "Txt"),
+    ("office/slides.pptx", "Html"),
+    ("office/table.xlsx", "Csv"),
+]
+# A damaged file and a document without any text belong to a normal day too.
+EXPECTED_FAILURES = 2
+WARM_UP = 4
+# How much more the last rounds may hold than the first ones.
+MOST_MB = 25
+MOST_HANDLES = 25
+SAVED = "/sdcard/Movies/Ta7weel /sdcard/Pictures/Ta7weel /sdcard/Music/Ta7weel /sdcard/Download/Ta7weel " \
+    "/sdcard/Documents/Ta7weel"
+
+
+def number(pattern, text):
+    found = re.search(pattern, text, re.M)
+    return int(found.group(1)) if found else 0
+
+
+def measure():
+    """After the garbage is collected. Everything in MB, except for what is counted."""
+    process = shell(f"pidof {APP}")
+    for _ in range(3):
+        # Android's runtime collects its garbage when it gets this signal.
+        shell(f"kill -10 {process}")
+        time.sleep(2)
+    memory = shell(f"dumpsys meminfo {process}")
+    return {
+        "process": int(process),
+        "java": number(r"^\s*Java Heap:\s+(\d+)", memory) / 1000,
+        "native": number(r"^\s*Native Heap:\s+(\d+)", memory) / 1000,
+        "total": number(r"TOTAL PSS:\s+(\d+)", memory) / 1000 or number(r"^\s*TOTAL:?\s+(\d+)", memory) / 1000,
+        "activities": number(r"Activities:\s+(\d+)", memory),
+        "views": number(r"Views:\s+(\d+)", memory),
+        "handles": int(shell(f"ls /proc/{process}/fd | wc -l")),
+        "threads": int(shell(f"ls /proc/{process}/task | wc -l")),
+        "engine": number(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {ENGINE}", check=False)) / 1000,
+    }
+
+
+def turn(times):
+    shell("settings put system accelerometer_rotation 0")
+    for index in range(times * 2):
+        shell(f"settings put system user_rotation {1 - index % 2}")
+        time.sleep(1)
+
+
+def share():
+    shell(
+        f"am start -W -a android.intent.action.SEND -t text/plain -n {APP}/com.ta7weel.app.ShareActivity "
+        "--es android.intent.extra.TEXT https://www.tiktok.com/@a/video/1234567890123456789"
+    )
+    time.sleep(1)
+    shell("input keyevent KEYCODE_BACK")
+
+
+def ended():
+    states = [job["state"] for job in phone.jobs()]
+    return states if all(state in ("Done", "Failed", "Cancelled", "Paused") for state in states) else None
+
+
+def play_round(index, port):
+    files = [SAMPLES / file for file, _ in CONVERSIONS]
+    phone.start_files(files, [target for _, target in CONVERSIONS])
+    downloads.submit(port)
+    count = len(CONVERSIONS) + 1
+    wait("the download to exist", lambda: len(phone.jobs()) == count, 30)
+    turn(2)
+    share()
+    phone.go_home()
+    phone.open_app()
+    states = wait(f"the end of round {index}", ended, 600)
+    failed = [job for job in phone.jobs() if job["state"] != "Done"]
+    if len(failed) > EXPECTED_FAILURES or "Paused" in states or "Cancelled" in states:
+        raise DrillFailed(f"Round {index} had other failures than usual: {failed}")
+    phone.expect_empty_staging()
+
+
+def tidy_up():
+    """The next round begins without the jobs of this one, as when the user clears the list."""
+    shell(f"rm -rf {SAVED} /sdcard/Download/drill-input*", check=False)
+    as_app("rm -f files/*.*")
+    shell(f"am start -W -n {phone.TEST_JOBS} --ez clear true")
+    wait("an empty list", lambda: not phone.jobs(), 30)
+
+
+def compare(rounds):
+    begin, end = rounds[WARM_UP:WARM_UP + 5], rounds[-5:]
+    problems = []
+    for name, most in (("java", MOST_MB), ("native", MOST_MB), ("total", 2 * MOST_MB), ("handles", MOST_HANDLES),
+                       ("threads", MOST_HANDLES), ("activities", 0)):
+        before = statistics.median(one[name] for one in begin)
+        after = statistics.median(one[name] for one in end)
+        print(f"{name}: {before:.1f} at first, {after:.1f} in the end")
+        if after - before > most:
+            problems.append(f"{name} grew from {before:.1f} to {after:.1f}")
+    return problems
+
+
+def main():
+    minutes = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    adb("root")
+    adb("wait-for-device")
+    adb("logcat", "-G", "8M")
+    phone.fresh()
+    port = downloads.serve()
+    phone.open_app()
+    first = shell(f"pidof {APP}")
+    rounds = []
+    end = time.monotonic() + minutes * 60
+    while time.monotonic() < end:
+        play_round(len(rounds) + 1, port)
+        tidy_up()
+        phone.open_app()
+        now = measure()
+        rounds.append(now)
+        print(f"Round {len(rounds)}:", ", ".join(f"{name} {value:.0f}" for name, value in now.items()), flush=True)
+        expect(now["process"] == int(first), "Android ended the app, or it crashed")
+    expect(len(rounds) >= WARM_UP + 10, f"Only {len(rounds)} rounds in {minutes} minutes say nothing")
+    problems = compare(rounds)
+    expect(not problems, f"Memory is not given back: {problems}")
+    print(f"{len(rounds)} rounds with {len(rounds) * (len(CONVERSIONS) + 1)} jobs in {minutes} minutes, in one process.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except DrillFailed as problem:
+        print(f"::error::{problem}")
+        phone.explain()
+        sys.exit(1)

@@ -40,6 +40,8 @@ jobs:
           git diff --exit-code -- '*/schemas/*'
       - name: Build the debug and release apps
         run: ./gradlew :app:assembleDebug :app:assembleRelease
+      - name: Check that the app stays below 40 MB for each type of processor
+        run: .github/scripts/apk_size.py app/build/outputs/apk/release/*.apk
       - name: Check that every native library fits memory pages of 16 KB
         run: .github/scripts/native-libraries.sh app/build/outputs/apk/*/*.apk
       - name: Attach the debug APK

@@ -32,7 +32,7 @@ class RandomDrawingsTest {
             "\"-1\"", "\"0\"", "\"1e39\"", "\"NaN\"", "\"100%\"", "\"0 0 0 0\"", "\"url(#a)\"", "\"#a\"", "\"M0 0z\"",
             "\"rotate(1e30)\"", "\"matrix(0 0 0 0 0 0)\"", "\"\"", "\"none\"", "\"file:///data\"", "\"#fffffffff\""
         )
-        RandomInputs.tryAll("Drawings", usual = 200, share = 1_000) {
+        RandomInputs.tryAll("Drawings", usual = 200, share = 100) {
             val opener = SvgOpener(context.contentResolver)
             val input = folder.newFile()
             val output = folder.newFile()

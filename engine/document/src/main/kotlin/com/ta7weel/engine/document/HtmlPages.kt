@@ -238,7 +238,8 @@ internal object HtmlGuard {
 
     /** Only the text and its sizes. Android asks nobody for the pictures and leaves a small box instead. */
     fun textOf(html: String): CharSequence {
-        val text = Html.fromHtml(withoutHidden(html), Html.FROM_HTML_MODE_LEGACY, { null }, null)
-        return text.trimEnd()
+        val shown = withoutHidden(html)
+        // Android adds each unknown tag to one table that all threads share, and stumbles when two of them do it.
+        return synchronized(this) { Html.fromHtml(shown, Html.FROM_HTML_MODE_LEGACY, { null }, null) }.trimEnd()
     }
 }

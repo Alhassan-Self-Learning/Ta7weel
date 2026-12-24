@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ta7weel speed test</string>
+    <string name="speed_title">Speed test</string>
+    <string name="speed_conversions">Conversions</string>
+    <string name="speed_conversions_body">Makes a photo with 48 megapixels, a video of one minute and a video of one gigabyte, converts each of them and deletes them again. Needs 4 GB of free storage. Keep this screen open.</string>
+    <string name="speed_start">Measure the conversions</string>
+    <string name="speed_photo">Photo with 48 megapixels to JPEG</string>
+    <string name="speed_video">One minute of 1080p video to 720p</string>
+    <string name="speed_container">New container for a 1 GB video</string>
+    <string name="speed_running">%1$s: running</string>
+    <string name="speed_failed">%1$s: failed, %2$s</string>
+    <string name="speed_time">%1$s: %2$s. Goal: less than %3$s</string>
+    <string name="speed_milliseconds">%1$s ms</string>
+    <string name="speed_starts">Opening</string>
+    <string name="speed_starts_body">Close the app from the list of open apps and start it again to measure the start. Share a photo from the gallery to measure the sheet.</string>
+    <string name="speed_cold">Start of the app</string>
+    <string name="speed_share">Share sheet while the app is open</string>
+    <string name="speed_share_cold">Share sheet while the app is closed: %1$s</string>
+    <string name="speed_library">Library with 5,000 files</string>
+    <string name="speed_library_body">Fill the library, open it and scroll quickly up and down for ten seconds. Then come back here. The goal is less than 1 late frame in 100.</string>
+    <string name="speed_fill">Add 5,000 entries</string>
+    <string name="speed_empty">Remove the extra entries</string>
+    <string name="speed_busy">Working</string>
+    <string name="speed_frames">%1$s of %2$s frames were late. The slowest took %3$s</string>
+</resources>

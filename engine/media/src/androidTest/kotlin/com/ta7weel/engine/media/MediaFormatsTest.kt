@@ -123,10 +123,11 @@ class MediaFormatsTest {
 
     /**
      * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits only have to be where the
-     * device can show 10 bits, which newer emulators cannot.
+     * device itself shows 10 bits as it should, which emulators do not.
      */
     private fun assertHdrPlays(sample: String, how: String = "in standard colours") {
-        val shown = "8bit" in sample || graphicsShowTenBits(File(folder, sample))
+        val shown = "8bit" in sample ||
+            graphicsShowTenBits(File(folder, sample), samples.copyTo(folder, sample.replace("av1", "8bit")))
         Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: $shown")
         if (shown) assertPlays("$sample $how", tolerance = HDR_TOLERANCE)
     }
