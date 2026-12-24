@@ -18,7 +18,13 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Draws an SVG. It has lines and no pixels, so it can have any size without getting blurred.
@@ -26,7 +32,8 @@ import kotlin.math.roundToInt
  * Nothing outside the file is loaded, neither pictures nor fonts, because AndroidSVG only does that with a helper that
  * it is not given here.
  */
-internal class SvgOpener(private val resolver: ContentResolver) : PictureOpener {
+internal class SvgOpener(private val resolver: ContentResolver, private val patience: Duration = 1.minutes) :
+    PictureOpener {
     override val format = FileFormat.Svg
 
     override suspend fun isPossible() = true
@@ -39,6 +46,11 @@ internal class SvgOpener(private val resolver: ContentResolver) : PictureOpener 
             throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be understood", e)
         } catch (e: IllegalArgumentException) {
             throw FileProblem(ErrorCode.DamagedFile, "There is no drawing in the file", e)
+        } catch (e: RuntimeException) {
+            // Android's reader of XML does this for a name that begins with an unknown prefix.
+            throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be read", e)
+        } catch (e: StackOverflowError) {
+            throw FileProblem(ErrorCode.DamagedFile, "The drawing is nested too deeply", e)
         }
         val box: RectF? = drawing.documentViewBox
         val natural = when {
@@ -57,7 +69,16 @@ internal class SvgOpener(private val resolver: ContentResolver) : PictureOpener 
         drawing.setDocumentWidth("100%")
         drawing.setDocumentHeight("100%")
         Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).use { picture ->
-            drawing.renderToCanvas(Canvas(picture), RectF(0f, 0f, size.width.toFloat(), size.height.toFloat()))
+            val canvas = StoppableCanvas(picture, currentCoroutineContext(), patience)
+            try {
+                drawing.renderToCanvas(canvas, RectF(0f, 0f, size.width.toFloat(), size.height.toFloat()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                throw FileProblem(ErrorCode.DamagedFile, "The drawing cannot be drawn", e)
+            } catch (e: StackOverflowError) {
+                throw FileProblem(ErrorCode.DamagedFile, "The drawing is nested too deeply", e)
+            }
             result.outputStream().use {
                 if (!picture.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("No picture was written")
             }
@@ -108,17 +129,21 @@ internal class SvgOpener(private val resolver: ContentResolver) : PictureOpener 
         private const val MOST_BYTES = 20_000_000
         private const val GZIP_FIRST = 0x1F
         private const val GZIP_SECOND = 0x8B
+        private const val DOCTYPE = "<!DOCTYPE"
+
+        /** Illustrator writes about ten. */
+        private const val MOST_NAMES = 100
         private val entity = Regex("""<!ENTITY\s+([\w.-]+)\s+(?:"([^"]*)"|'([^']*)')\s*>""")
-        private val head = Regex("""<!DOCTYPE[^\[>]*(\[[^\]]*])?\s*>""")
+        private val head = Regex("""$DOCTYPE[^\[>]*(\[[^\]]*])?\s*>""")
 
         /**
          * Old versions of Illustrator write short names for long addresses at the top. Here they become plain text,
          * once and without names inside of names, because a small file can use those to become endlessly large.
          */
         internal fun withoutEntities(text: String): String {
-            val doctype = head.find(text) ?: return text
+            val doctype = head.matchAt(text, text.indexOf(DOCTYPE).coerceAtLeast(0)) ?: return text
             var plain = text.removeRange(doctype.range)
-            for (found in entity.findAll(doctype.value)) {
+            for (found in entity.findAll(doctype.value).take(MOST_NAMES)) {
                 val value = found.groupValues[2] + found.groupValues[3]
                 val uses = plain.split("&${found.groupValues[1]};").size - 1
                 val isHarmless = '&' !in value && '<' !in value
@@ -128,5 +153,20 @@ internal class SvgOpener(private val resolver: ContentResolver) : PictureOpener 
             }
             return plain
         }
+    }
+}
+
+/**
+ * A small drawing can repeat itself a million times over, and AndroidSVG never asks whether it should go on. It saves
+ * the canvas before each piece, so that is where the work stops.
+ */
+private class StoppableCanvas(picture: Bitmap, private val context: CoroutineContext, longest: Duration) :
+    Canvas(picture) {
+    private val end = System.nanoTime() + longest.inWholeNanoseconds
+
+    override fun save(): Int {
+        context.ensureActive()
+        if (System.nanoTime() > end) throw FileProblem(ErrorCode.TooLarge, "The drawing never ends")
+        return super.save()
     }
 }

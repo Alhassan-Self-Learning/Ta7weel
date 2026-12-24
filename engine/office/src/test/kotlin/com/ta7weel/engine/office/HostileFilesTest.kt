@@ -99,6 +99,66 @@ class HostileFilesTest {
         assertEquals(ErrorCode.TooLarge, files.problem(text, FileFormat.Odt))
     }
 
+    /** Each table inside of another one makes the text a thousand times longer, and four are enough to fill a phone. */
+    @Test(timeout = 20_000)
+    fun tablesThatRepeatEachOtherAreRefused() {
+        fun repeated(inside: String) = "<table:table><table:table-row>" +
+            "<table:table-cell table:number-columns-repeated=\"900\">$inside</table:table-cell>" +
+            "</table:table-row></table:table>"
+        for (content in listOf("<text:p>x</text:p>", "")) {
+            val file = files.openDocument("text", (1..20).fold(content) { inside, _ -> repeated(inside) })
+            for (format in listOf(FileFormat.Txt, FileFormat.Html)) {
+                assertEquals(ErrorCode.TooLarge, files.problem(file, FileFormat.Odt, format))
+            }
+        }
+    }
+
+    /** A long text in a row that is there a million times. */
+    @Test(timeout = 20_000)
+    fun aLongTextThatRepeatsItselfIsRefused() {
+        val row = "<table:table-row table:number-rows-repeated=\"900000\"><table:table-cell><text:p>" +
+            "word ".repeat(10_000) + "</text:p></table:table-cell></table:table-row>"
+        val file = files.openDocument("text", "<table:table>$row</table:table>")
+        assertEquals(ErrorCode.TooLarge, files.problem(file, FileFormat.Odt, FileFormat.Html))
+
+        val numbers =
+            "<w:numbering $WORD><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:lvlText w:val=\"" +
+                "word ".repeat(10_000) + "\"/></w:lvl></w:abstractNum><w:num w:numId=\"1\">" +
+                "<w:abstractNumId w:val=\"0\"/></w:num></w:numbering>"
+        val listed = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>" +
+            "<w:r><w:t>x</w:t></w:r></w:p>"
+        val list = files.word(
+            listed.repeat(30_000),
+            "word/_rels/document.xml.rels" to relations("n" to "numbering:numbering.xml"),
+            "word/numbering.xml" to numbers
+        )
+        assertEquals(ErrorCode.TooLarge, files.problem(list))
+    }
+
+    /** Programs cut a sentence into pieces. Nobody cuts it into so many, but it must not take hours. */
+    @Test(timeout = 20_000)
+    fun aParagraphInManyPiecesIsRead() {
+        val random = Random(13)
+        val pieces = List(1_000_000) { random.nextInt(100_000, 1_000_000).toString() }
+        val file = files.word("<w:p>" + pieces.joinToString("") { "<w:r><w:t>$it</w:t></w:r>" } + "</w:p>")
+        assertEquals(pieces.sumOf { it.length } + 1, files.text(file).length)
+    }
+
+    @Test(timeout = 20_000)
+    fun manyNotesAreRead() {
+        val count = 50_000
+        val body = "<w:p>" + (1..count).joinToString("") { "<w:r><w:footnoteReference w:id=\"$it\"/></w:r>" } + "</w:p>"
+        val notes = (1..count).joinToString("", "<w:footnotes $WORD>", "</w:footnotes>") {
+            "<w:footnote w:id=\"$it\">${words("n$it")}</w:footnote>"
+        }
+        val file = files.word(
+            body,
+            "word/_rels/document.xml.rels" to relations("n" to "footnotes:footnotes.xml"),
+            "word/footnotes.xml" to notes
+        )
+        assertTrue(files.text(file).endsWith("[$count] n$count\n"))
+    }
+
     @Test
     fun anOutsideEntityIsRefused() {
         val secret = folder.newFile("secret.txt").apply { writeText("THE SECRET") }

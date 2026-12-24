@@ -84,6 +84,7 @@ class TestJobsActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) intent.getStringExtra(VIDEO)?.let(::convert)
         if (savedInstanceState == null) intent.getStringExtra(LINK)?.let(::download)
+        if (savedInstanceState == null && intent.getBooleanExtra(CLEAR, false)) clear()
         setContent {
             Ta7weelTheme {
                 TestJobsScreen(
@@ -112,30 +113,37 @@ class TestJobsActivity : ComponentActivity() {
     private fun start(jobs: TestJobs) = submit(jobs.jobs())
 
     /**
-     * Real conversions that take a while, of a video that the drill has put into the private folder of the app. The
-     * app refuses to read from there, as it must, so the video goes to the downloads first.
+     * Real conversions of [files], which a script has put into the private folder of the app. The names and the
+     * targets are lists with commas, and belong together in pairs. The app refuses to read from its own folder, as
+     * it must, so the files go to the downloads first.
      */
-    private fun convert(video: String) {
-        // A new name each time. Android 10 remembers a file that the drills have deleted, and refuses the same name.
-        val name = "drill-input-${System.currentTimeMillis()}-$video"
-        val input = checkNotNull(createInput(name, File(filesDir, video).readBytes())) { "Android did not take $name" }
-        val target = FileFormat.valueOf(intent.getStringExtra(TARGET) ?: FileFormat.Mp4.name)
-        val options = when (target) {
-            FileFormat.Mp4 -> ConversionOptions(shortestSide = 480)
-            else -> ConversionOptions(longestSide = 720, framesPerSecond = 25)
-        }
-        submit(
+    private fun convert(files: String) {
+        val names = files.split(',')
+        val targets = (intent.getStringExtra(TARGET) ?: FileFormat.Mp4.name).split(',').map(FileFormat::valueOf)
+        val title = intent.getStringExtra(NAME)
+        val jobs = names.zip(targets).flatMap { (file, target) ->
+            // A new name each time. Android 10 remembers a file that was deleted, and refuses the same name.
+            val name = "drill-input-${System.currentTimeMillis()}-$file"
+            val input =
+                checkNotNull(createInput(name, File(filesDir, file).readBytes())) { "Android did not take $name" }
             List(intent.getIntExtra(COUNT, 1)) { number ->
                 NewJob(
                     kind = JobKind.Conversion,
-                    inputName = intent.getStringExtra(NAME) + "-$number".takeIf { number > 0 }.orEmpty() + ".mp4",
+                    inputName = title + "-$number".takeIf { number > 0 }.orEmpty() + "." + file.substringAfterLast('.'),
                     inputUri = input,
-                    sourceFormat = FileFormat.Mp4,
+                    sourceFormat = checkNotNull(FileFormat.fromName(file)) { "$file is of no known format" },
                     targetFormat = target,
-                    options = options.toJson()
+                    options = optionsFor(target).toJson()
                 )
             }
-        )
+        }
+        submit(jobs)
+    }
+
+    private fun optionsFor(target: FileFormat) = when (target) {
+        FileFormat.Mp4 -> ConversionOptions(shortestSide = 480)
+        FileFormat.WebP -> ConversionOptions(longestSide = 720, framesPerSecond = 25)
+        else -> ConversionOptions()
     }
 
     /** A real download, from a server that has only a private address. See [TestServer]. */
@@ -151,6 +159,15 @@ class TestJobsActivity : ComponentActivity() {
                 )
             )
         )
+    }
+
+    /** Empties the history and the library, for a script that has deleted the files. */
+    private fun clear() {
+        lifecycleScope.launch {
+            (application as JobSystemOwner).jobSystem.clearHistory()
+            TestLibrary(applicationContext).forgetAll()
+            finish()
+        }
     }
 
     private fun submit(jobs: List<NewJob>) {
@@ -178,5 +195,6 @@ class TestJobsActivity : ComponentActivity() {
         const val TARGET = "target"
         const val LINK = "link"
         const val SERVER = "server"
+        const val CLEAR = "clear"
     }
 }

@@ -50,6 +50,13 @@ class WebAnswerTest {
     }
 
     @Test
+    fun readsANameOfAnyLength() {
+        assertEquals("a\"b", name("attachment; filename=\"a\\\"b\""))
+        assertEquals(100_000, name("attachment; filename=\"${"a".repeat(100_000)}\"")?.length)
+        assertNull(name("attachment; filename=\"${"\\a".repeat(50_000)}"))
+    }
+
+    @Test
     fun readsRanges() {
         fun range(text: String) = WebAnswer.contentRange(answer(206, "Content-Range" to text))
         assertEquals(ContentRange(100, 500), range("bytes 100-499/500"))

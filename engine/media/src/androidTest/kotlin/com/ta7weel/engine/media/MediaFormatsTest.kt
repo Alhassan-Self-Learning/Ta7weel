@@ -102,7 +102,13 @@ class MediaFormatsTest {
     }
 
     /** Lets Android itself play the result at several moments, and looks at the pictures. */
-    private fun assertPlays(what: String, startMs: Long = 0, lengthMs: Long = 3000, tolerance: Int = 20) {
+    private fun assertPlays(
+        what: String,
+        startMs: Long = 0,
+        lengthMs: Long = 3000,
+        tolerance: Int = 20,
+        colors: List<Int> = MediaSamples.colors
+    ) {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(output.path)
@@ -112,7 +118,7 @@ class MediaFormatsTest {
                     retriever.getFrameAtTime(time * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
                 ) { "$what shows nothing at $time ms" }
                 val seen = MediaSamples.corners(frame.copy(Bitmap.Config.ARGB_8888, false))
-                MediaSamples.assertRightColors(seen, what, tolerance)
+                MediaSamples.assertRightColors(seen, what, tolerance, colors)
                 val shown = MediaSamples.timeOf(frame)
                 assertTrue("$what shows $shown ms at $time ms", abs(shown - startMs - time) <= 150)
             }
@@ -122,13 +128,20 @@ class MediaFormatsTest {
     }
 
     /**
-     * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits only have to be where the
-     * device can show 10 bits, which newer emulators cannot.
+     * The colours of the videos with 8 bits must be right everywhere. Those with 10 bits have to be what the formula
+     * makes of the colours that the device itself shows. Newer emulators show nothing but grey, so there is nothing to
+     * compare. That of Android 13 is off by up to 15, which HDR turns into up to 50.
      */
     private fun assertHdrPlays(sample: String, how: String = "in standard colours") {
-        val shown = "8bit" in sample || graphicsShowTenBits(File(folder, sample))
-        Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: $shown")
-        if (shown) assertPlays("$sample $how", tolerance = HDR_TOLERANCE)
+        val colors = if ("8bit" in sample) {
+            MediaSamples.colors
+        } else {
+            val curve = if ("pq" in sample) Curve.Pq else Curve.Hlg
+            colorsOfTenBits(File(folder, sample), samples.copyTo(folder, sample.replace("av1", "8bit")))
+                ?.map { standardColorByHand(it, curve) }
+        }
+        Log.i(TIMING, "Android ${Build.VERSION.SDK_INT}: $sample $how, colours compared: ${colors != null}")
+        if (colors != null) assertPlays("$sample $how", tolerance = HDR_TOLERANCE, colors = colors)
     }
 
     /**
@@ -259,6 +272,28 @@ class MediaFormatsTest {
         result("clip-hevc.mov", options = ConversionOptions(videoCodec = VideoCodec.H264))
         assertEquals(VideoCodec.H264, contents().picture?.codec)
         assertPlays("HEVC")
+    }
+
+    /** The graphics of an emulator keep connections to its host. Those also stay without the engine. */
+    @Test
+    fun aVideoLeavesNothingOpenThatAndroidWouldNot() {
+        val sample = samples.copyTo(folder, "clip.webm")
+        val ways = mapOf<String, () -> Unit>(
+            "the engine" to { assertNull(result("clip.webm", options = ConversionOptions(shortestSide = 180)).note) },
+            "graphics alone" to { onNewThread(::startAndEndGraphics) },
+            "Android's decoder alone" to { onNewThread { decodeIntoGraphics(sample) } },
+            "graphics with a decoder" to { onNewThread { check(shownColors(sample).size == 4) } },
+            "Android's encoder alone" to { onNewThread(::encodeFromGraphics) }
+        )
+        val left = ways.mapValues { (name, work) ->
+            work()
+            val before = openHandles()
+            repeat(TIMES) { work() }
+            openHandles().grownSince(before, TIMES).also { Log.i(TIMING, "Open after $TIMES times $name: $it") }
+        }
+        val byEngine = left.getValue("the engine").keys
+        val byAndroid = (left - "the engine").values.flatMap { it.keys }.toSet()
+        assertEquals("Only the engine leaves these open: $left", emptySet<String>(), byEngine - byAndroid)
     }
 
     @Test
@@ -399,6 +434,7 @@ class MediaFormatsTest {
     }
 
     private companion object {
+        const val TIMES = 5
         const val TIMING = "Ta7weelTiming"
 
         /** For videos in standard colours it is 20, because emulators draw HD video with the rules of older video. */

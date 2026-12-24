@@ -106,7 +106,7 @@ class HistoryDatabaseTest {
         jobs.observeAll().test {
             assertEquals(listOf("a"), awaitItem().map { it.id })
             repeat(3) { jobs.saveProgress(JobProgressEntity("a", bytesDone = it * 100L, updatedAt = it.toLong())) }
-            assertEquals(200L, jobs.observeProgress("a").first()?.bytesDone)
+            assertEquals(200L, jobs.observeAllProgress().first().single().bytesDone)
             expectNoEvents()
             jobs.changeState("a", JobState.Queued, JobState.Running)
             assertEquals(JobState.Running, awaitItem().single().state)
@@ -122,7 +122,7 @@ class HistoryDatabaseTest {
 
         jobs.delete("a")
 
-        assertNull(jobs.observeProgress("a").first())
+        assertEquals(emptyList<JobProgressEntity>(), jobs.observeAllProgress().first())
         assertNull(jobs.findTransfer("a"))
         val kept = outputs.observeAll().first().single()
         assertEquals("o" to null, kept.id to kept.jobId)

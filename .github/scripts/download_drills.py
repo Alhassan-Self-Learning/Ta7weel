@@ -92,12 +92,18 @@ def connect(port):
     return "127.0.0.1"
 
 
-def start(port):
+def submit(port):
+    """Asks the app for the file, and returns its name."""
     put(seed=1)
     Server.requests.clear()
     name = f"drill{next(phone.rounds)}.mp4"
     link = f"http://files.ta7weel.test:{port}/{name}"
     shell(f"am start -W -n {phone.TEST_JOBS} --es link {shlex.quote(link)} --es server {connect(port)}")
+    return name
+
+
+def start(port):
+    submit(port)
     wait("the job to exist", lambda: len(phone.jobs()) == 1, 30)
     return phone.jobs()[0]["id"]
 
@@ -130,6 +136,13 @@ def expect_continued(percent):
     expect(Server.requests[-1][1] >= SIZE * percent // 100, "It loaded again what it had")
 
 
+def expect_little_repeated(before):
+    """The blueprint allows one megabyte. [before] is what was on the phone when the app ended."""
+    repeated = before - Server.requests[-1][1]
+    print(f"  Loaded again after the crash: {repeated} of {before} bytes")
+    expect(repeated <= 1_000_000, f"It loaded {repeated} bytes again")
+
+
 def restarted():
     return query("SELECT restarted FROM job")[0]["restarted"] == 1
 
@@ -139,11 +152,13 @@ def drill_crash(port):
     phone.go_home()
     wait_for_part(job, 50)
     phone.kill_app()
+    before = staged(job)
     expect(not saved(), "A file was visible before the download was done")
     phone.open_app()
     wait_for_states(["Done"], 120)
     expect_same_file()
     expect_continued(50)
+    expect_little_repeated(before)
     expect(not restarted(), "It says that the file has changed")
 
 
@@ -188,11 +203,7 @@ def drill_network(port):
 def drill_restart(port):
     job = start(port)
     wait_for_part(job, 50)
-    adb("reboot")
-    time.sleep(10)
-    adb("wait-for-device", timeout=300)
-    wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
-    wait("the storage", lambda: shell("ls -d /sdcard/", check=False) and as_app("ls databases"), 120)
+    phone.restart_phone()
     connect(port)
     try:
         wait_for_states(["Done"], 90)
@@ -214,11 +225,16 @@ DRILLS = {
 }
 
 
-def main():
+def serve():
+    """Starts the server on this machine, and returns its port."""
     server = ThreadingHTTPServer(("0.0.0.0", 0), Server)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    port = server.server_address[1]
+    return server.server_address[1]
+
+
+def main():
+    port = serve()
 
     def with_port(drill):
         def run():

@@ -34,6 +34,8 @@ internal object FeedReader {
             if (xml.name !in setOf("rss", "feed", "RDF")) return null
         } catch (_: XmlPullParserException) {
             return null
+        } catch (_: RuntimeException) {
+            return null
         }
         return Reader(xml).read()
     }
@@ -52,6 +54,8 @@ internal object FeedReader {
                 }
             } catch (_: XmlPullParserException) {
                 // Many feeds have a mistake somewhere. What came before it is fine.
+            } catch (_: RuntimeException) {
+                // For some mistakes, such as a prefix that nobody declared, Android's parser has no other word.
             }
             val about = Post(title, author, PostText.licence(licence ?: rights), hasMore = items.size > MAX_ITEMS)
             return Feed(about, items.take(MAX_ITEMS))

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -55,6 +56,8 @@ class ShareActivity : ComponentActivity() {
     private fun Sheet() {
         val state by intake.state.collectAsStateWithLifecycle()
         val sheet = rememberSheetState()
+        // For those who measure how long it takes. Android notes it as well.
+        ReportDrawnWhen { sheet.isVisible }
         val scope = rememberCoroutineScope()
         val close: () -> Unit = {
             scope.launch {

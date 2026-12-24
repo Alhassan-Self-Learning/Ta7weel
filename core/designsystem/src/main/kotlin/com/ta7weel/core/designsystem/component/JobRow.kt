@@ -69,7 +69,7 @@ fun JobRow(
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
+        modifier = modifier.fillMaxWidth().semantics { if (selected) this.selected = true },
         shape = MaterialTheme.shapes.large,
         color = container,
         contentColor = MaterialTheme.colorScheme.onSurface

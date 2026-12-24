@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 15
-        versionName = "0.14.1"
+        versionCode = 16
+        versionName = "0.15.0"
     }
 
     // Stands for the media storage of Android.
@@ -46,7 +46,25 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // The release build with a speed test inside, and open to the tools that measure it.
+        create("benchmark") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            isProfileable = true
+            // A baseline profile needs the real names of the code. See :benchmark.
+            if (providers.gradleProperty("realNames").isPresent) {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
+        }
     }
+    // What these two have in common, because neither has the tools for developers.
+    for (type in listOf("release", "benchmark")) {
+        sourceSets.getByName(type).kotlin.directories += "src/shipped/kotlin"
+    }
+    sourceSets.getByName("benchmark").assets.directories += "../testing/src/main/assets"
 }
 
 dependencies {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">قياس سرعة تحويل</string>
+    <string name="speed_title">قياس السرعة</string>
+    <string name="speed_conversions">عمليات التحويل</string>
+    <string name="speed_conversions_body">ينشئ صورة بدقة 48 ميغابكسل وفيديو مدته دقيقة وفيديو حجمه غيغابايت واحد، ثم يحوّل كلًّا منها ويحذفها. يحتاج إلى 4 غيغابايت من المساحة الفارغة. أبقِ هذه الشاشة مفتوحة.</string>
+    <string name="speed_start">قياس عمليات التحويل</string>
+    <string name="speed_photo">صورة بدقة 48 ميغابكسل إلى JPEG</string>
+    <string name="speed_video">دقيقة من فيديو 1080p إلى 720p</string>
+    <string name="speed_container">حاوية جديدة لفيديو حجمه غيغابايت واحد</string>
+    <string name="speed_running">%1$s: قيد التنفيذ</string>
+    <string name="speed_failed">%1$s: فشل، %2$s</string>
+    <string name="speed_time">%1$s: %2$s. الهدف: أقل من %3$s</string>
+    <string name="speed_milliseconds">%1$s ملي ثانية</string>
+    <string name="speed_starts">الفتح</string>
+    <string name="speed_starts_body">أغلق التطبيق من قائمة التطبيقات المفتوحة ثم افتحه من جديد لقياس وقت البدء. وشارك صورة من المعرض لقياس وقت ظهور النافذة.</string>
+    <string name="speed_cold">بدء التطبيق</string>
+    <string name="speed_share">نافذة المشاركة والتطبيق مفتوح</string>
+    <string name="speed_share_cold">نافذة المشاركة والتطبيق مغلق: %1$s</string>
+    <string name="speed_library">مكتبة فيها 5,000 ملف</string>
+    <string name="speed_library_body">املأ المكتبة وافتحها ومرّر بسرعة إلى الأعلى والأسفل عشر ثوانٍ، ثم عد إلى هنا. الهدف أقل من إطار متأخر واحد من كل 100.</string>
+    <string name="speed_fill">إضافة 5,000 عنصر</string>
+    <string name="speed_empty">إزالة العناصر الإضافية</string>
+    <string name="speed_busy">قيد التنفيذ</string>
+    <string name="speed_frames">تأخّر %1$s من %2$s إطارًا. أبطؤها استغرق %3$s</string>
+</resources>

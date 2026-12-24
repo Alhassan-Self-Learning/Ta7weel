@@ -4,7 +4,6 @@ plugins {
 }
 
 dependencies {
-    api(project(":engine:api"))
     api(project(":core:files"))
     api(project(":core:network"))
     implementation(libs.androidx.media3.datasource.okhttp)
@@ -13,6 +12,7 @@ dependencies {
     implementation(libs.androidx.media3.transformer)
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation(project(":testing")) { isTransitive = false }
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

@@ -53,7 +53,8 @@ object SafeName {
 
     private fun numbered(name: String, number: Int): String {
         if (number == 0) return name
-        val extension = extensionOf(name)
+        // After the last dot of `1. A long sentence` stands no extension.
+        val extension = extensionOf(name).takeIf { it.length <= LONGEST_EXTENSION }.orEmpty()
         return fit(name.removeSuffix(extension), " ($number)", extension)
     }
 
@@ -71,8 +72,7 @@ object SafeName {
     private fun tidy(raw: String): String {
         val folders = raw.split('/', '\\').filterNot { part -> part.isBlank() || part.all { it == '.' || it == ' ' } }
         val text = StringBuilder()
-        val joined = Normalizer.normalize(folders.joinToString("_"), Normalizer.Form.NFC)
-        joined.codePoints().forEach { point ->
+        folders.joinToString("_").codePoints().forEach { point ->
             when {
                 isInvisible(point) || Character.getType(point) == Character.SURROGATE.toInt() -> Unit
 
@@ -85,7 +85,10 @@ object SafeName {
             }
         }
         // A dot in front hides a file. Dots and spaces at the end are dropped by some storage, such as SD cards.
-        return text.replace(spaces, " ").trimStart(' ', '.').trimEnd(' ', '.')
+        return Normalizer.normalize(
+            text,
+            Normalizer.Form.NFC
+        ).replace(spaces, " ").trimStart(' ', '.').trimEnd(' ', '.')
     }
 
     /**
@@ -121,6 +124,7 @@ object SafeName {
         return text.substring(0, end).trimEnd(' ', '.')
     }
 
+    private const val LONGEST_EXTENSION = 10
     private const val MAX_LABEL_CHARACTERS = 40
     private const val MAX_LABEL_BYTES = 90
 }

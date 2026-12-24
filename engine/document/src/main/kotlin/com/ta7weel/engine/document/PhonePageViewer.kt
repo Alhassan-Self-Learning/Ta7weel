@@ -67,6 +67,11 @@ class PhonePageViewer(context: Context) : PageViewer {
             }
         } catch (_: OutOfMemoryError) {
             PagesResult.Failed(ErrorCode.TooLarge)
+        } catch (_: RuntimeException) {
+            // PdfBox trusts what a file says about itself. This runs beside a screen, so it would close the app.
+            PagesResult.Failed(ErrorCode.DamagedFile)
+        } catch (_: StackOverflowError) {
+            PagesResult.Failed(ErrorCode.DamagedFile)
         } finally {
             if (opened !is PagesResult.Open) withContext(NonCancellable) { own.deleteRecursively() }
         }
@@ -136,6 +141,8 @@ class PhonePageViewer(context: Context) : PageViewer {
             try {
                 PictureLoader(resolver).load(input.uri, Size(width, width * 2))
             } catch (_: IOException) {
+                null
+            } catch (_: OutOfMemoryError) {
                 null
             }
         }

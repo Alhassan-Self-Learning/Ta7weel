@@ -64,6 +64,11 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - Linked jobs ("download then convert"): `NewJob.then` makes them, `JobSnapshot.current` is the half that counts now. See `docs/decisions/0016-library-history-and-batch.md`.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
 - `:testing`: `SampleJobs` fills the history and `SampleFiles` the library for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
+- `docs/hardening/`: what Stage 13 found and measured: security, speed, devices.
+- `testing/.../RandomInputs.kt`: random input for every reader. `-PrandomInputs=2000000` tries more, `-PrandomInputs=1 -PrandomStart=<number>` repeats one. A new reader gets a `Random…Test` and a line in `random-inputs.yml`.
+- `testing/.../SpokenScreen.kt`: every screenshot test in English and Arabic writes what TalkBack reads to `build/spoken/`. Read it after changing a screen.
+- `app/src/benchmark/`: the `benchmark` build type, a release build with the speed test inside. `app/src/shipped/` belongs to it and to release. `:benchmark` and `.github/scripts/speed.py` measure it in `speed.yml`, which also makes `app/src/main/baseline-prof.txt`.
+- `.github/scripts/stress.py` and `offline_capture.py`: an hour of mixed jobs with a look at the memory, and a recording of the network. `endurance.yml` runs them weekly, and `RandomPagesTest` with more damaged files for LibreOffice.
 
 ## Finishing a stage
 

@@ -34,6 +34,8 @@ internal class TestLibrary(context: Context) {
     /** Only the entries go. The photos stay. */
     suspend fun empty() = outputs.deleteAll(outputs.observeAll().first().map { it.id }.filter { it.startsWith(START) })
 
+    suspend fun forgetAll() = outputs.deleteAll(outputs.observeAll().first().map { it.id })
+
     private companion object {
         const val START = "extra-"
         const val EXTRA = 5_000

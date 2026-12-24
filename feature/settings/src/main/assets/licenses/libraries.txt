@@ -13,7 +13,8 @@ Kotlin | Apache 2.0 | apache-2.0 | org.jetbrains.kotlin, org.jetbrains.kotlinx, 
 Dagger and Hilt | Apache 2.0 | apache-2.0 | com.google.dagger, jakarta.inject, javax.inject
 OkHttp and Okio | Apache 2.0 | apache-2.0 | com.squareup.okhttp3, com.squareup.okio
 Public Suffix List | MPL 2.0 | mpl-2.0 |
-Guava | Apache 2.0 | apache-2.0 | com.google.guava, com.google.errorprone, com.google.j2objc, com.google.code.findbugs, org.checkerframework, org.jspecify
+Guava | Apache 2.0 | apache-2.0 | com.google.guava, com.google.errorprone, com.google.j2objc, com.google.code.findbugs, org.jspecify
+Checker Framework annotations | MIT | checker-qual | org.checkerframework
 PdfBox for Android | Apache 2.0 | pdfbox, apache-2.0 | com.tom-roush
 AndroidSVG | Apache 2.0 | apache-2.0 | com.caverock
 commonmark-java | BSD | commonmark | org.commonmark

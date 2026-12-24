@@ -13,6 +13,12 @@ internal data class Mark(val level: Int, val label: String)
 
 /** What is left of a document when only its text matters. */
 internal sealed interface Block {
+    /**
+     * About how many characters this becomes. A file can say that a row is there a million times, also inside of
+     * another such row, so a few letters can stand for more text than the phone has room for.
+     */
+    val size: Long
+
     data class Paragraph(
         val runs: List<Run>,
         /** From 1, or 0 for normal text. */
@@ -23,29 +29,46 @@ internal sealed interface Block {
     ) : Block {
         val text get() = runs.joinToString("") { it.text }
         val isBlank get() = runs.all { it.text.isBlank() }
+        override val size
+            get() = 1L + (mark?.run { label.length + level } ?: 0) +
+                runs.sumOf { it.text.length + (it.link?.length ?: 0) }
     }
 
     /** Every row has a place for each column. The places that a merged cell covers are null. */
-    data class Table(val rows: List<List<Cell?>>) : Block
+    data class Table(val rows: List<List<Cell?>>) : Block {
+        override val size by lazy { rows.sumOf { row -> 1L + row.sumOf { it?.size ?: 1L } }.coerceAtMost(HUGE) }
+    }
 
     /** The next blocks are on this slide. */
-    data class Slide(val number: Int) : Block
+    data class Slide(val number: Int) : Block {
+        override val size get() = 1L
+    }
 }
 
-internal data class Cell(val blocks: List<Block>, val columns: Int = 1, val rows: Int = 1)
+internal data class Cell(val blocks: List<Block>, val columns: Int = 1, val rows: Int = 1) {
+    /** Kept, because the same cell can be in the table a million times. */
+    val size: Long by lazy { 1L + blocks.sumOf { it.size }.coerceAtMost(HUGE) }
+}
+
+/** No larger number is needed, and a million of these still fit into a Long. */
+private const val HUGE = 1_000_000_000_000L
 
 /** Joins neighbours that look the same. Word cuts a sentence into many pieces. */
 internal fun List<Run>.joined(): List<Run> {
     val result = mutableListOf<Run>()
+    // Collected apart, because a paragraph can come in a million pieces.
+    val text = StringBuilder()
     for (run in this) {
         if (run.text.isEmpty()) continue
         val last = result.lastOrNull()
-        if (last != null && last.copy(text = "") == run.copy(text = "")) {
-            result[result.lastIndex] = last.copy(text = last.text + run.text)
-        } else {
-            result += run
+        if (last != null && last.copy(text = "") != run.copy(text = "")) {
+            result[result.lastIndex] = last.copy(text = text.toString())
+            text.clear()
         }
+        if (text.isEmpty()) result += run
+        text.append(run.text)
     }
+    if (result.isNotEmpty()) result[result.lastIndex] = result.last().copy(text = text.toString())
     return result
 }
 

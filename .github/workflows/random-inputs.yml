@@ -1,0 +1,82 @@
+name: Random inputs
+
+# Millions of made-up links, files and answers, against the code that reads them. A normal build tries only a few.
+on:
+  pull_request:
+    paths:
+      - 'core/files/**'
+      - 'core/network/**'
+      - 'engine/**'
+      - 'source/**'
+      - 'testing/src/main/kotlin/com/ta7weel/testing/Random*'
+      - '.github/workflows/random-inputs.yml'
+  schedule:
+    - cron: '23 4 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: random-inputs-${{ github.ref }}
+  # Millions of inputs take a while. The next run waits.
+  cancel-in-progress: false
+
+jobs:
+  inputs:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Two million Office files
+            tasks: >-
+              :engine:office:testDebugUnitTest --tests *Random*
+          - name: Two million links, and the other readers
+            tasks: >-
+              :source:api:testDebugUnitTest --tests *Random*
+              :source:open:testDebugUnitTest --tests *Random*
+              :core:files:testDebugUnitTest --tests *Random*
+              :core:network:testDebugUnitTest --tests *Random*
+              :engine:document:testDebugUnitTest --tests *Random*
+              :engine:download:testDebugUnitTest --tests *Random*
+              :engine:ffmpeg:testDebugUnitTest --tests *Random*
+              :engine:image:testDebugUnitTest --tests *Random*
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # From the last check of main. Without it Maven Central answers "too many requests" now and then.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
+          restore-keys: gradle-check-
+      - name: Try them
+        env:
+          TASKS: ${{ matrix.tasks }}
+          # The weekly run goes on where the last one stopped. A pull request tries the same inputs every time.
+          START: ${{ github.event_name == 'schedule' && github.run_number || 0 }}
+        run: |
+          set -f
+          # One module after the other, because each one uses every processor.
+          # shellcheck disable=SC2086
+          ./gradlew $TASKS --max-workers=1 --continue \
+            -PrandomInputs=2000000 -PrandomStart=$((START * 2000000))
+      - name: Show what was tried
+        if: ${{ !cancelled() }}
+        run: |
+          grep -rhoE '[A-Za-z ]+: [0-9]+ inputs from number.*|How they ended: .*' --include='*Random*.xml' . \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: random-inputs-${{ strategy.job-index }}
+          path: '**/build/reports/tests'

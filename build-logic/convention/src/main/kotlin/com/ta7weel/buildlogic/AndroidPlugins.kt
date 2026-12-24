@@ -142,6 +142,10 @@ class AndroidRobolectricPlugin :
             jvmArgumentProviders.add(RobolectricOffline(androidJar))
             // Some machines have no language set, and then Java cannot create files with Arabic names.
             environment("LC_ALL", "C.UTF-8")
+            // How many random inputs to try, and from which number on. See RandomInputs in :testing.
+            for (name in listOf("randomInputs", "randomStart")) {
+                providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+            }
         }
     })
 
@@ -189,7 +193,18 @@ class AndroidBenchmarkPlugin :
         extensions.configure<TestExtension> {
             configureAndroid(this)
             targetProjectPath = ":app"
+            // It stops and starts the app, so it cannot live in the app's own process.
+            experimentalProperties["android.experimental.self-instrumenting"] = true
+            // An emulator says little about a phone, but it shows what got slower.
+            defaultConfig.testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+            buildTypes.create("benchmark") {
+                isDebuggable = true
+                signingConfig = signingConfigs.getByName("debug")
+                matchingFallbacks += "release"
+            }
         }
         // Android test modules have no lint task, so compiling is the check.
         ciCheck.configure { dependsOn("assembleDebug") }
+        // It measures and takes long, so `connectedCheck` leaves it out. speed.yml calls connectedBenchmarkAndroidTest.
+        afterEvaluate { tasks.named("connectedCheck") { setDependsOn(emptyList<Any>()) } }
     })

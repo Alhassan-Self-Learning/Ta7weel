@@ -17,7 +17,7 @@ class MediaSamples(private val context: Context) {
         const val DURATION_MS = 3000L
 
         /** The four corners from the top left: right and then down. */
-        private val colors = listOf(
+        val colors = listOf(
             Color.rgb(200, 60, 50),
             Color.rgb(60, 170, 80),
             Color.rgb(50, 80, 190),
@@ -33,7 +33,7 @@ class MediaSamples(private val context: Context) {
         }
 
         /** Fails when a video is turned or mirrored, or when its colours are off by more than [tolerance]. */
-        fun assertRightColors(found: List<Int>, what: String, tolerance: Int) {
+        fun assertRightColors(found: List<Int>, what: String, tolerance: Int, colors: List<Int> = this.colors) {
             val furthest = colors.indices.maxOf { index ->
                 listOf<(Int) -> Int>(Color::red, Color::green, Color::blue)
                     .maxOf { abs(it(found[index]) - it(colors[index])) }

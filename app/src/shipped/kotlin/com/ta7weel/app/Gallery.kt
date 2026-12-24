@@ -2,6 +2,6 @@ package com.ta7weel.app
 
 import android.content.Context
 
-/** Release builds have no component gallery. */
+/** For the release build, and the one that measures it. Neither has a component gallery. */
 @Suppress("UnusedParameter")
 internal fun galleryOpener(context: Context): (() -> Unit)? = null

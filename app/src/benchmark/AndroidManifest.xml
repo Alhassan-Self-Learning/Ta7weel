@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Started by speed.py with adb as well. No other app can hold this permission. -->
+        <activity
+            android:name=".SpeedTestActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- Holds no content. Android creates it before the app, so that it sees the first screen. -->
+        <provider
+            android:name=".SpeedMeter"
+            android:authorities="${applicationId}.speed"
+            android:exported="false" />
+    </application>
+
+</manifest>

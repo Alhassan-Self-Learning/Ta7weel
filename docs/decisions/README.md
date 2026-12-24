@@ -23,3 +23,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0017](0017-office-documents.md) | Choices made while building text and tables from Office documents | 2026-12-23 |
 | [0018](0018-ffmpeg.md) | FFmpeg built from source, and the licence of Ta7weel | 2026-12-23 |
 | [0019](0019-libreoffice.md) | Choices made while building Office to PDF with LibreOffice | 2026-12-23 |
+| [0020](0020-hardening.md) | How Stage 13 measures, and what it leaves open | 2026-12-24 |

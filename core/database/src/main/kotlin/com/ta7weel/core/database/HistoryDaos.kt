@@ -220,9 +220,6 @@ interface JobDao {
     @Upsert
     suspend fun saveProgress(progress: JobProgressEntity)
 
-    @Query("SELECT * FROM job_progress WHERE job_id = :jobId")
-    fun observeProgress(jobId: String): Flow<JobProgressEntity?>
-
     @Query("SELECT * FROM job_progress")
     fun observeAllProgress(): Flow<List<JobProgressEntity>>
 

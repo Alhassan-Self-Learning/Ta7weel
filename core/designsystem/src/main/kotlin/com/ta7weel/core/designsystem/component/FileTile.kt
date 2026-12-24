@@ -78,12 +78,13 @@ fun FileTile(
                     onClick = onClick
                 )
                 .semantics {
-                    if (ticked ==
+                    // "Not selected" on every file would only make the list longer to listen to.
+                    if (ticked !=
                         null
                     ) {
-                        this.selected = selected
-                    } else {
                         toggleableState = ToggleableState(ticked)
+                    } else if (selected) {
+                        this.selected = true
                     }
                 }
                 .padding(Spacing.s)

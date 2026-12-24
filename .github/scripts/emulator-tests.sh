@@ -31,7 +31,7 @@ show_failures() {
     grep -E -B1 -A10 '<failure' | cut -c1-1500 | head -400 || true
   echo '::endgroup::'
   echo '::group::What the app and the codecs logged'
-  grep -rhaE 'Ta7weel(Timing|Images|Media)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif|Transformer|GlUtil|FrameProcessor)| F DEBUG +: (Abort|signal|Cmdline| +#0)' \
+  grep -rhaE 'Ta7weel(Timing|Images|Media)| [EF] .*(Codec|C2|Hevc|MPEG4|Muxer|Heif|Transformer|GlUtil|FrameProcessor)| F DEBUG +: (Abort|signal|Cmdline| +#[01])' \
     app/build/outputs engine/*/build/outputs --include='*.txt' 2> /dev/null |
     grep -v 'Stop() called but track is not started' | cut -c1-400 | sort -u | tail -300 || true
   echo '::endgroup::'
@@ -51,8 +51,11 @@ explain_device() {
 # On a slow start zygote is first, and every app then gets 16 MB instead of 512. See docs/decisions/0005.
 app_memory_mb() {
   local range
+  # An app that is just starting has the name of its parent for a moment. Only init, number 1, started the parent.
   # shellcheck disable=SC2016 # The device expands these.
-  range=$(adb shell 'grep -m 1 "dalvik-main space" "/proc/$(pidof zygote64)/maps"' | cut -d ' ' -f 1)
+  range=$(adb shell 'for id in $(pidof zygote64); do
+    grep -q "^PPid:[[:space:]]*1$" "/proc/$id/status" && grep -m 1 "dalvik-main space" "/proc/$id/maps"
+  done; true' | head -n 1 | cut -d ' ' -f 1)
   # Half of the space is for moving things.
   echo $(((0x${range#*-} - 0x${range%-*}) / 2097152))
 }

@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -106,9 +105,9 @@ class ConversionPlannerTest {
 
     @Test
     fun `an engine is found only for what the phone can do`() = runTest {
-        assertSame(converter, planner.converterFor(FileFormat.Heic, FileFormat.WebP))
-        assertNull(planner.converterFor(FileFormat.Heic, FileFormat.Mp4))
-        assertNull(planner.converterFor(FileFormat.Heic, FileFormat.Avif))
+        assertEquals(listOf(converter), planner.convertersFor(FileFormat.Heic, FileFormat.WebP))
+        assertEquals(emptyList<Converter>(), planner.convertersFor(FileFormat.Heic, FileFormat.Mp4))
+        assertEquals(emptyList<Converter>(), planner.convertersFor(FileFormat.Heic, FileFormat.Avif))
         assertEquals(MediaInfo(4, 3), planner.probe(InputRef(Uri.EMPTY, FileFormat.Gif)))
         assertNull(planner.probe(InputRef(Uri.EMPTY, FileFormat.Pdf)))
         assertEquals(
@@ -173,5 +172,18 @@ class ConversionPlannerTest {
             MediaInfo(640, 480),
             planner.probe(InputRef(Uri.EMPTY, FileFormat.Mp4))
         )
+    }
+
+    @Test
+    fun `a file that breaks the look into it does not close the app`() = runTest {
+        val broken = object : Converter by converter {
+            override suspend fun probe(input: InputRef): MediaInfo = error("Broken")
+            override suspend fun estimate(input: InputRef, target: FileFormat, options: ConversionOptions): Estimate =
+                throw StackOverflowError()
+        }
+        val planner = ConversionPlanner(listOf(broken), cache)
+        val input = InputRef(Uri.EMPTY, FileFormat.Heic)
+        assertNull(planner.probe(input))
+        assertNull(planner.estimate(input, FileFormat.Jpeg, ConversionOptions()))
     }
 }

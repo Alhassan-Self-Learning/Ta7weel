@@ -157,6 +157,10 @@ class StreamDownloadTest {
             changedLists["/ts/index.m3u8"] = { it.replace("#EXTINF:2.000000,\npart1", "$line#EXTINF:2.0,\npart1") }
             assertEquals(ErrorCode.ProtectedStream, fails("/ts/index.m3u8"))
         }
+        listOf("#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"a,METHOD=NONE,b\"\n", "\u0001$key").forEach { hidden ->
+            changedLists["/ts/index.m3u8"] = { it.replaceFirst("#EXTINF", "$hidden#EXTINF") }
+            assertEquals(ErrorCode.ProtectedStream, fails("/ts/index.m3u8"))
+        }
         // The list of qualities says nothing about it, and the sound alone is encrypted.
         changedLists["/hls/sound.m3u8"] = { it.replaceFirst("#EXTINF", "$key#EXTINF") }
         assertEquals(ErrorCode.ProtectedStream, fails("/hls/index.m3u8"))
@@ -193,6 +197,14 @@ class StreamDownloadTest {
         assertEquals(ErrorCode.LiveStream, fails("/ts/index.m3u8"))
         changedLists["/dash/index.mpd"] = { it.replace("type=\"static\"", "type=\"dynamic\"") }
         assertEquals(ErrorCode.LiveStream, fails("/dash/index.mpd"))
+        assertFalse(requested.any { "part" in it })
+    }
+
+    /** Media3 reads a list without an end for ever, and nobody could cancel it. */
+    @Test(timeout = 20_000)
+    fun aListThatWasCutOffIsRefused() {
+        changedLists["/dash/index.mpd"] = { it.substringBefore("</Period>") }
+        assertEquals(ErrorCode.DamagedFile, fails("/dash/index.mpd"))
         assertFalse(requested.any { "part" in it })
     }
 

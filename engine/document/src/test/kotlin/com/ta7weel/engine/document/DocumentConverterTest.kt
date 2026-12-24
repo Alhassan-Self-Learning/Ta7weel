@@ -271,7 +271,7 @@ class DocumentConverterTest {
 }
 
 /** Takes the place of what only a phone has. */
-private class DeskTools(private val context: Context) : DocumentConverter.Tools {
+internal class DeskTools(private val context: Context) : DocumentConverter.Tools {
     var lastText: CharSequence = ""
 
     override fun canRead(picture: FileFormat) = ImageDecoder.isMimeTypeSupported(picture.mimeType)

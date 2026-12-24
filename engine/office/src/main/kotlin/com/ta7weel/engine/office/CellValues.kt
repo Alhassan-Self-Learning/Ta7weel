@@ -23,6 +23,7 @@ internal sealed interface CellKind {
     data class Padded(val digits: Int) : CellKind
 
     companion object {
+        private const val MOST_CHARACTERS = 1_000
         private val quoted = Regex("\"[^\"]*\"|\\\\.|_.|\\*.")
         private val elapsed = Regex("\\[(h+|m+|s+)]", RegexOption.IGNORE_CASE)
         private val bracketed = Regex("\\[[^]]*]")
@@ -39,8 +40,8 @@ internal sealed interface CellKind {
         }
 
         fun of(format: String): CellKind {
-            // The parts after it are for negative numbers, zero and text.
-            val text = format.replace(quoted, "").substringBefore(';')
+            // The parts after it are for negative numbers, zero and text. Excel allows 255 characters.
+            val text = format.take(MOST_CHARACTERS).replace(quoted, "").substringBefore(';')
             if (elapsed.containsMatchIn(text)) return Duration
             val hasHalfDay = halfDay.containsMatchIn(text)
             val signs = text.replace(bracketed, "").replace(halfDay, "").lowercase()

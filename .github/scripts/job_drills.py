@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""The six failure drills of the blueprint, with the real app on the emulator that is connected, and two more.
+"""The six failure drills of the blueprint, with the real app on the emulator that is connected, and one more.
 
 Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
-state, the finished file has every line exactly once, and nothing half written is left. The last two do the same
-with a real video, and with a crash of FFmpeg. Needs the debug app.
+state, the finished file has every line exactly once, and nothing half written is left. The drills whose name begins
+with "video" break the same things during real conversions, and "engine" crashes FFmpeg. Needs the debug app.
 
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
 
+import contextlib
 import itertools
 import json
 import os
@@ -263,35 +264,45 @@ def drill_network():
 # 3. Fill the storage during a job.
 
 
-def drill_storage():
+@contextlib.contextmanager
+def full_storage():
     fill = "/data/local/tmp/fill"
+    try:
+        blocks, size = shell("stat -f -c '%a %S' /data").split()
+        shell(f"fallocate -l {int(blocks) * int(size) - 120 * 1024 * 1024} {fill}")
+        yield
+    finally:
+        shell(f"rm -f {fill}")
+
+
+def drill_storage():
     start("Conversion", 60)
     job = jobs()[0]["id"]
     wait_for_percent(job, 10, 60)
-    try:
-        free = int(shell("stat -f -c '%a %S' /data").split()[0]) * int(shell("stat -f -c '%a %S' /data").split()[1])
-        shell(f"fallocate -l {free - 120 * 1024 * 1024} {fill}")
+    with full_storage():
         wait_for_states(["Failed"], 30)
         expect(jobs()[0]["error_code"] == "NotEnoughSpace", "The wrong reason")
         expect(not visible_files(), "An incomplete file is visible")
         expect_empty_staging()
-    finally:
-        shell(f"rm -f {fill}")
     print("  Failed with the right reason, and left nothing behind")
 
 
 # 4. Restart the phone with jobs in the queue.
 
 
-def drill_restart():
-    start("Conversion", 20, count=3)
-    job = jobs()[0]["id"]
-    wait_for_percent(job, 50, 20)
+def restart_phone():
     adb("reboot")
     time.sleep(10)
     adb("wait-for-device", timeout=300)
     wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
     wait("the storage", lambda: shell(f"ls -d {SAVED[:7]}", check=False) and as_app("ls databases"), 120)
+
+
+def drill_restart():
+    start("Conversion", 20, count=3)
+    job = jobs()[0]["id"]
+    wait_for_percent(job, 50, 20)
+    restart_phone()
     print(f"  After the restart: {[job['state'] for job in jobs()]}")
     try:
         wait_for_states(["Done"] * 3, 90)
@@ -334,6 +345,16 @@ def drill_files():
 # 6. Reach the background limit of Android, shortened from six hours to some seconds.
 
 
+@contextlib.contextmanager
+def short_limit():
+    limit = "activity_manager media_processing_fgs_timeout_duration"
+    shell(f"device_config put {limit} 10000")
+    try:
+        yield
+    finally:
+        shell(f"device_config delete {limit}", check=False)
+
+
 def drill_limit():
     if sdk() >= 34:
         start("Download", 40)
@@ -355,9 +376,7 @@ def drill_limit():
     if sdk() < 35:
         print("  This version of Android has no limit for conversions")
         return
-    limit = "activity_manager media_processing_fgs_timeout_duration"
-    shell(f"device_config put {limit} 10000")
-    try:
+    with short_limit():
         start("Conversion", 60)
         go_home()
         wait_for_states(["Paused"], 60)
@@ -366,15 +385,13 @@ def drill_limit():
         time.sleep(8)
         expect(shell(f"pidof {APP}", check=False), "Android ended the app, because the service was still there")
         expect(jobs()[0]["state"] == "Paused", "It started again by itself")
-    finally:
-        shell(f"device_config delete {limit}", check=False)
     open_app()
     wait_for_states(["Done"], 120)
     expect_complete(60)
     print("  The limit paused the conversion, and opening the app continued it")
 
 
-# 7. Kill the app in the middle of a real video.
+# 7. The same with real videos. The network is the business of download_drills.py.
 
 
 def unfinished_videos(job):
@@ -386,6 +403,21 @@ def unfinished_videos(job):
 def percent_of(job):
     found = query(f"SELECT percent FROM job_progress WHERE job_id = '{job}'")
     return (found[0]["percent"] or 0) if found else 0
+
+
+def start_files(files, targets):
+    """One conversion for each of [files], a list of paths on this machine, all in one batch."""
+    names = [pathlib.Path(file).name for file in files]
+    shell("rm -rf /data/local/tmp/files && mkdir /data/local/tmp/files")
+    adb("push", *map(str, files), "/data/local/tmp/files/")
+    shell("chmod -R a+rX /data/local/tmp/files")
+    as_app("mkdir -p files", check=True)
+    for name in names:
+        as_app(f"cp /data/local/tmp/files/{name} files/{name}", check=True)
+    before = len(jobs())
+    lists = f"--es video {','.join(names)} --es target {','.join(targets)}"
+    shell(f"am start -W -n {TEST_JOBS} {lists} --es name test{next(rounds)}")
+    wait("the jobs to exist", lambda: len(jobs()) == before + len(names), 30)
 
 
 def start_video(extra=""):
@@ -418,15 +450,78 @@ def drill_video():
     # Nothing of the first run may stay, whether the second one is still at it or already done.
     wait("the end of the unfinished file", lambda: first[0] not in unfinished_videos(job), 30)
     wait_for_states(["Done"], 300)
+    output = expect_whole_videos(1)
+    print(f"  Back in the queue, and done again from the start: {output[0]}")
+
+
+def expect_whole_videos(count):
+    """As many as expected, each with its index, its size and its length, and nothing beside them."""
     output = query("SELECT name, size, height, duration_ms FROM output")
     names = visible_files(SAVED_VIDEOS)
-    expect(len(output) == 1 and names == [output[0]["name"]], f"Expected one file, found {names} and {output}")
-    data = adb("exec-out", f"cat '{SAVED_VIDEOS}/{names[0]}'")
-    expect(len(data) == output[0]["size"] and b"moov" in data, f"The file has {len(data)} bytes, or no index")
-    expect(output[0]["height"] == 480, f"The wrong size: {output}")
-    expect(abs(output[0]["duration_ms"] - LONG_VIDEO_MS) <= 500, f"The wrong length: {output}")
+    expected = sorted(video["name"] for video in output)
+    expect(len(output) == count and sorted(names) == expected, f"Expected {count} files, found {names} and {output}")
+    for video in output:
+        data = adb("exec-out", f"cat '{SAVED_VIDEOS}/{video['name']}'")
+        expect(len(data) == video["size"] and b"moov" in data, f"The file has {len(data)} bytes, or no index")
+        expect(video["height"] == 480, f"The wrong size: {video}")
+        expect(abs(video["duration_ms"] - LONG_VIDEO_MS) <= 500, f"The wrong length: {video}")
     expect_empty_staging()
-    print(f"  Back in the queue, and done again from the start: {output[0]}")
+    return output
+
+
+def drill_video_storage():
+    job = start_video()
+    wait_for_video(job, 10)
+    with full_storage():
+        wait_for_states(["Failed"], 60)
+        expect(jobs()[0]["error_code"] == "NotEnoughSpace", "The wrong reason")
+        expect(not visible_files(SAVED_VIDEOS), "An incomplete file is visible")
+        expect_empty_staging()
+    print("  Failed with the right reason, and left nothing behind")
+
+
+def drill_video_files():
+    job = start_video("--ei count 2")
+    wait_for_video(job, 10)
+    shell("rm /sdcard/Download/drill-input-*")
+    wait_for_states(["Done", "Paused"], 300)
+    expect(jobs()[1]["error_code"] == "InputUnreadable", "The wrong reason")
+    expect_whole_videos(1)
+    print("  The first had its input open and finished. The next one is paused, and says why")
+
+
+def drill_video_limit():
+    if sdk() < 35:
+        print("  This version of Android has no limit for conversions")
+        return
+    with short_limit():
+        start_video("--ei count 2")
+        go_home()
+        wait("the pause", lambda: jobs()[0]["state"] == "Paused", 90)
+        expect(jobs()[0]["error_code"] == "TimeLimit", "The wrong reason")
+        expect(jobs()[1]["state"] in ("Paused", "Queued"), "The next one runs without any time left")
+        expect(not visible_files(SAVED_VIDEOS), "An incomplete file is visible")
+        time.sleep(8)
+        expect(shell(f"pidof {APP}", check=False), "Android ended the app, because the service was still there")
+    open_app()
+    wait_for_states(["Done", "Done"], 400)
+    expect_whole_videos(2)
+    print("  The limit paused both, and opening the app continued them")
+
+
+def drill_video_restart():
+    job = start_video("--ei count 2")
+    wait_for_video(job, 30)
+    restart_phone()
+    print(f"  After the restart: {[job['state'] for job in jobs()]}")
+    try:
+        wait_for_states(["Done"] * 2, 120)
+        print("  Finished without anyone opening the app")
+    except DrillFailed:
+        print(f"  Android gave no time in 120 s: {[job['state'] for job in jobs()]}. Opening the app")
+        open_app()
+        wait_for_states(["Done"] * 2, 300)
+    expect_whole_videos(2)
 
 
 # 8. Crash FFmpeg in the middle of a conversion, with another one behind it.
@@ -469,12 +564,16 @@ def drill_engine():
 DRILLS = {
     "kill": drill_kill,
     "video": drill_video,
+    "video-storage": drill_video_storage,
+    "video-files": drill_video_files,
+    "video-limit": drill_video_limit,
     "engine": drill_engine,
     "network": drill_network,
     "storage": drill_storage,
     "files": drill_files,
     "limit": drill_limit,
     # Last, because an emulator that does not come back would stop the others.
+    "video-restart": drill_video_restart,
     "restart": drill_restart,
 }
 

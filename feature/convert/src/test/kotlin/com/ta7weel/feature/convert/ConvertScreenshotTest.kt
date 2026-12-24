@@ -180,7 +180,7 @@ private fun Sheet(
 ) = ConvertSheet(rememberFiles(files, note), choices, ConvertActions(), playback = playback)
 
 /** Shows a grey area where the video would be. */
-private class FakePlayback(override val failed: Boolean = false) : Playback {
+internal class FakePlayback(override val failed: Boolean = false) : Playback {
     override val positionMs = 12_300L
     override val isPlaying = false
     override fun play(untilMs: Long) = Unit
