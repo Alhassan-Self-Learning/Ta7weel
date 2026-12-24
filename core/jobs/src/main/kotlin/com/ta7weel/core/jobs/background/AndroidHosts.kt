@@ -1,16 +1,8 @@
 package com.ta7weel.core.jobs.background
 
-import android.app.job.JobInfo
-import android.app.job.JobScheduler
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
-import android.os.PersistableBundle
-import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -22,7 +14,6 @@ import androidx.work.workDataOf
 import com.ta7weel.core.jobs.NetworkNeed
 import com.ta7weel.core.jobs.NextRun
 import com.ta7weel.core.model.JobKind
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
@@ -38,14 +29,13 @@ import java.util.concurrent.TimeUnit
  */
 internal class AndroidHosts(private val context: Context) : Hosts {
     private val workManager get() = WorkManager.getInstance(context)
-    private val jobScheduler get() = context.getSystemService(JobScheduler::class.java)
 
     override fun schedule(kind: JobKind, next: NextRun) {
         next.at?.let { wakeAt(kind, it) }
         if (next.network == null && next.at != null) return
         val started = when {
             kind == JobKind.Download && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
-                startTransfer(next.network ?: NetworkNeed.Any)
+                startTransfer(context, next.network ?: NetworkNeed.Any)
 
             kind == JobKind.Conversion && hasConversionService -> startConversionService(context)
 
@@ -53,30 +43,6 @@ internal class AndroidHosts(private val context: Context) : Hosts {
         }
         if (!started) startWork(kind, next.network)
         if (kind == JobKind.Conversion && hasConversionService) checkRegularly()
-    }
-
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun startTransfer(need: NetworkNeed): Boolean {
-        val network = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        if (need == NetworkNeed.Unmetered) network.addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-        val job = JobInfo.Builder(TRANSFER_JOB, ComponentName(context, TransferService::class.java))
-            .setUserInitiated(true)
-            .setRequiredNetwork(network.build())
-            .setPersisted(true)
-            .setExtras(
-                PersistableBundle().apply {
-                    putString(TransferService.NEED, need.name)
-                    putString(TransferService.RUN, UUID.randomUUID().toString())
-                }
-            )
-            .build()
-        return try {
-            jobScheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
-        } catch (e: RuntimeException) {
-            // Some phone makers changed the rules for who may do this, and answer with exceptions.
-            Log.w(TAG, "A transfer job was refused: ${e.javaClass.name}")
-            false
-        }
     }
 
     private fun startWork(kind: JobKind, need: NetworkNeed?) {
@@ -135,12 +101,10 @@ internal class AndroidHosts(private val context: Context) : Hosts {
     }
 
     private companion object {
-        const val TRANSFER_JOB = 7001
         const val RUN = "run"
         const val WAKE = "wake"
         const val CHECK = "check"
         const val CHECK_MINUTES = 15L
-        const val TAG = "Ta7weelJobs"
 
         fun name(purpose: String, kind: JobKind) = "$purpose-${kind.name}"
     }

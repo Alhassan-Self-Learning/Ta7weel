@@ -27,6 +27,8 @@ WorkManager's library adds both by itself. To drop one, remove it in the manifes
 
 **Every transfer run has a name of its own** (added in Stage 4). When a download is added, the app can ask for the transfer job two or three times within a second, and each request replaces the one before. While the app is still starting, Android can start the new run before it stops the old one, and both arrive at the same service. The service used to stop its latest run whichever one Android meant. The download then went on without background time and froze, or stayed in the queue. The emulator for Android 17 showed it now and then, and `TransferServiceTest` shows it every time.
 
+**After a lost connection the app asks for a new transfer run** (added in Stage 14). Android stops the transfer when Wi-Fi goes off. The same job then has to wait at least 30 seconds, twice as long after each further loss, even when mobile data is there. On the emulator for Android 14 the wait was once over for 90 seconds and the job had still not started. A new job has no such wait, so the service asks for one. Android only takes it while the app is visible. Otherwise the old job comes back as before, now after 10 seconds, the shortest wait Android allows. How long that takes on a phone with the screen off is not measured.
+
 **Limits.** One video or document at a time, or two light conversions (pictures and sound). One at a time on phones Android calls low-memory. Downloads follow the setting. The queue is strict: a large job at the front is not overtaken for ever by small ones behind it.
 
 **Trying again.** Only when the work says that it can help. Five times, after about 10 s, 20 s, 40 s, 80 s and 160 s, each a little random. After that the user decides.
