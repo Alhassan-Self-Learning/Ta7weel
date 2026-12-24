@@ -67,7 +67,9 @@ private fun PdfChoices(choices: Choices.Ready, options: DocumentOptions, onChang
         ) { onChange(options.copy(everyPage = it)) }
     }
     val isText = document == null
-    if (!isText && !choices.sources.any { it.kind == MediaKind.Image }) return
+    // An Office file brings its own paper and margins.
+    val isLaidOut = choices.sources.all { if (isText) it in FileFormat.office else it.kind != MediaKind.Image }
+    if (isLaidOut) return
     val papers = Paper.entries.filterNot { isText && it == Paper.Picture }
     // Whatever a photo was given last time, a text needs real paper.
     Options(

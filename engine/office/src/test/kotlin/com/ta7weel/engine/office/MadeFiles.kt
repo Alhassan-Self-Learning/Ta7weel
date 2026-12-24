@@ -9,6 +9,7 @@ import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.ConvertRequest
 import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.InputRef
+import com.ta7weel.engine.office.pages.PageMaker
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -16,8 +17,15 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.TemporaryFolder
 
+/** A phone without LibreOffice. */
+internal object NoPages : PageMaker {
+    override val isAvailable = false
+
+    override suspend fun makePdf(input: File, output: File): Unit = error("Nobody may ask for pages here")
+}
+
 /** Small Office files that a test puts together itself, and what becomes of them. */
-internal class MadeFiles(private val folder: TemporaryFolder) {
+internal class MadeFiles(private val folder: TemporaryFolder, private val pages: PageMaker = NoPages) {
     private val resolver: ContentResolver =
         ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver
 
@@ -58,7 +66,7 @@ internal class MadeFiles(private val folder: TemporaryFolder) {
     ) { folder.newFile() }
 
     fun end(request: ConvertRequest): EngineEvent =
-        runBlocking { OfficeConverter(resolver).convert(request).toList() }.last()
+        runBlocking { OfficeConverter(resolver, pages).convert(request).toList() }.last()
 
     fun text(file: File, from: FileFormat = FileFormat.Docx, to: FileFormat = FileFormat.Txt): String {
         val request = request(file, from, to)

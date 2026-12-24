@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Settings on top of LibreOffice's own. A document may not open other files or addresses. -->
+<!-- Settings on top of LibreOffice's own. A document may not open other files or addresses, or run anything. Where it
+     leaves them open, dates have the day first and the paper is A4. -->
 <oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:oor="http://openoffice.org/2001/registry">
   <dependency file="main"/>
   <oor:component-data oor:name="Common" oor:package="org.openoffice.Office">
     <node oor:name="Security">
       <node oor:name="Scripting">
         <prop oor:name="BlockUntrustedRefererLinks" oor:finalized="true"><value>true</value></prop>
-        <prop oor:name="DisableMacrosExecution" oor:finalized="true"><value>true</value></prop>
+        <!-- LibreOffice sets this to true itself for every document, and opens none when it may not. -->
+        <prop oor:name="DisableMacrosExecution"><value>true</value></prop>
         <prop oor:name="MacroSecurityLevel" oor:finalized="true"><value>3</value></prop>
       </node>
     </node>
@@ -23,6 +25,11 @@
       <node oor:name="Update">
         <prop oor:name="Link" oor:finalized="true"><value>1</value></prop>
       </node>
+    </node>
+  </oor:component-data>
+  <oor:component-data oor:name="Setup" oor:package="org.openoffice">
+    <node oor:name="L10N">
+      <prop oor:name="ooSetupSystemLocale"><value>en-GB</value></prop>
     </node>
   </oor:component-data>
 </oor:data>

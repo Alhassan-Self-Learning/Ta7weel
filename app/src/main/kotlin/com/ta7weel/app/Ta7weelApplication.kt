@@ -30,7 +30,8 @@ open class Ta7weelApplication :
 
     override fun onCreate() {
         super.onCreate()
-        // FFmpeg has a process of its own, which only does what this one tells it. It must not run any jobs.
+        // FFmpeg and LibreOffice have processes of their own, which only do what this one tells them. They must not
+        // run any jobs.
         if (getProcessName() != packageName) return
         // Whatever started the process, jobs that were cut off go back into the queue.
         jobSystem.start()

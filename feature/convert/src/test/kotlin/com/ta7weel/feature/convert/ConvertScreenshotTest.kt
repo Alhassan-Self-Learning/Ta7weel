@@ -115,6 +115,9 @@ class ConvertScreenshotTest(private val case: Case, private val variant: ScreenV
         Merge("convert_pdf_merge", content = { Sheet(pdfs, merge) }),
         PdfToPictures("convert_pdf_pictures", content = { Sheet(pdfs.take(1), pdfToPictures) }),
         TextToPdf("convert_pdf_text", content = { Sheet(listOf(file("ملاحظات.txt", FileFormat.Txt)), textToPdf) }),
+        OfficeToPdf("convert_office_pdf", content = {
+            Sheet(listOf(file("تقرير الميناء.docx", FileFormat.Docx)), officeToPdf)
+        }),
         OfficeText("convert_office_text", content = {
             Sheet(listOf(file("تقرير الميناء.docx", FileFormat.Docx)), officeText)
         }),
@@ -312,13 +315,14 @@ private val textToPdf = Choices.Ready(
     selection = Selection(FileFormat.Pdf, ConversionOptions()),
     sources = listOf(FileFormat.Txt)
 )
-private val officeText = Choices.Ready(
-    targets = listOf(FileFormat.Txt, FileFormat.Html),
-    selection = Selection(FileFormat.Txt, ConversionOptions()),
+private val officeToPdf = Choices.Ready(
+    targets = listOf(FileFormat.Pdf, FileFormat.Txt, FileFormat.Html),
+    selection = Selection(FileFormat.Pdf, ConversionOptions()),
     sources = listOf(FileFormat.Docx)
 )
+private val officeText = officeToPdf.copy(selection = Selection(FileFormat.Txt, ConversionOptions()))
 private val officeTable = Choices.Ready(
-    targets = listOf(FileFormat.Csv),
+    targets = listOf(FileFormat.Pdf, FileFormat.Csv),
     selection = Selection(FileFormat.Csv, ConversionOptions()),
     sources = listOf(FileFormat.Xlsx)
 )

@@ -231,9 +231,29 @@ class ShareOnDeviceTest {
             .also { application.contentResolver.delete(uri, null, null) }
     }
 
+    private fun choose(format: String) {
+        OnScreen.waitFor(format)
+        OnScreen.click(format)
+    }
+
+    @Test
+    fun aWordFileBecomesAPdf() {
+        share(SharedFiles.WORD, listOf("report.docx"))
+        choose("PDF")
+        val result = convertDocuments().outputs.single()
+        assertEquals("application/pdf" to "report.pdf", result.mimeType to result.name)
+        val address = Uri.parse(result.uri)
+        val pages = checkNotNull(application.contentResolver.openFileDescriptor(address, "r")).use { file ->
+            PdfRenderer(file).use { it.pageCount }
+        }
+        assertEquals(2, pages)
+        application.contentResolver.delete(address, null, null)
+    }
+
     @Test
     fun aWordFileBecomesText() {
         share(SharedFiles.WORD, listOf("report.docx"))
+        choose("TXT")
         OnScreen.waitFor(application.getString(ConvertR.string.convert_text_only))
         val result = convertDocuments().outputs.single()
         assertEquals("text/plain" to "report.txt", result.mimeType to result.name)
@@ -244,6 +264,7 @@ class ShareOnDeviceTest {
     @Test
     fun everySheetOfAnExcelFileBecomesATable() {
         share(SharedFiles.EXCEL, listOf("table.xlsx"))
+        choose("CSV")
         OnScreen.waitFor(application.getString(ConvertR.string.convert_values_only))
         val results = convertDocuments().outputs
         assertEquals(listOf("table (1 المبيعات Sales).csv", "table (2 Small).csv"), results.map { it.name })

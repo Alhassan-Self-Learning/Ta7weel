@@ -317,6 +317,12 @@ def main() -> None:
             source.write_bytes(files[made])
             stem = "report" if made == "report.docx" else "table"
             files[f"{stem}.{target.split(':')[0]}"] = by_libreoffice(source, target, folder)
+        # The formats of Office 97 to 2003, which only LibreOffice reads.
+        for made, target in [("report.docx", "doc:MS Word 97"), ("slides.pptx", "ppt"), ("formulas.xlsx", "xls")]:
+            source = folder / made
+            source.write_bytes(files[made])
+            old = target.split(":")[0]
+            files[f"old.{old}"] = by_libreoffice(source, target, folder)
     files["locked.docx"] = locked(files["report.docx"])
     for name, content in files.items():
         (OUT / name).write_bytes(content)
