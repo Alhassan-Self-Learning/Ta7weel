@@ -1,0 +1,21 @@
+Charts: keep the labels inside.
+
+Files that newer Excel versions made from old ones give the place of a label as counted from the edge of the chart.
+LibreOffice reads every place as a shift from the usual one, so the labels and their lines fly out of the chart.
+
+diff --git a/oox/source/drawingml/chart/seriesconverter.cxx b/oox/source/drawingml/chart/seriesconverter.cxx
+index 816f6071e..cfd1b3294 100644
+--- a/oox/source/drawingml/chart/seriesconverter.cxx
++++ b/oox/source/drawingml/chart/seriesconverter.cxx
+@@ -329,7 +329,10 @@ void DataLabelConverter::convertFromModel( const Reference< XDataSeries >& rxDat
+         const TypeGroupInfo& rTypeInfo = rTypeGroup.getTypeInfo();
+         bool bIsPie = rTypeInfo.meTypeCategory == TYPECATEGORY_PIE;
+ 
+-        if( mrModel.mxLayout && !mrModel.mxLayout->mbAutoLayout )
++        // CustomLabelPosition is a shift from the usual place. A position that counts from the edge of the chart would
++        // throw the label out of the chart, so such a label keeps its usual place.
++        if( mrModel.mxLayout && !mrModel.mxLayout->mbAutoLayout
++            && mrModel.mxLayout->mnXMode != XML_edge && mrModel.mxLayout->mnYMode != XML_edge )
+         {
+             RelativePosition aPos(mrModel.mxLayout->mfX, mrModel.mxLayout->mfY, css::drawing::Alignment_TOP_LEFT);
+             aPropSet.setProperty(PROP_CustomLabelPosition, aPos);

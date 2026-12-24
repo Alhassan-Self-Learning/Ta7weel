@@ -1,0 +1,111 @@
+Spreadsheets: no almost empty pages, and no comments over the cells.
+
+A sheet that filled its pages on the author's computer can run over a little here, because fonts and paper are never
+exactly the same. Then a page with a few letters or the edge of a chart follows. Such a sheet is now printed slightly
+smaller: at 86 percent of its size or more, and only if that saves a page. LibreOffice does the same already for sheets
+that are fitted to a width (tdf#103516). Comments that are always shown were printed as boxes over the cells, or on
+pages of their own. Excel leaves them out as well, unless the author asks for them.
+
+diff --git a/sc/source/core/data/drwlayer.cxx b/sc/source/core/data/drwlayer.cxx
+index 1fc2f0645..a7146e42c 100644
+--- a/sc/source/core/data/drwlayer.cxx
++++ b/sc/source/core/data/drwlayer.cxx
+@@ -1406,7 +1406,8 @@ bool ScDrawLayer::GetPrintArea( ScRange& rRange, bool bSetHor, bool bSetVer ) co
+             if ( !bSetVer && ( aObjRect.Bottom() < nStartY || aObjRect.Top() > nEndY ) )
+                 bFit = false;
+             // #i104716# don't include hidden note objects
+-            if ( bFit && pObject->GetLayer() != SC_LAYER_HIDDEN )
++            // nor the shown ones, because they are not printed
++            if ( bFit && pObject->GetLayer() != SC_LAYER_HIDDEN && pObject->GetLayer() != SC_LAYER_INTERN )
+             {
+                 if (bSetHor)
+                 {
+diff --git a/sc/source/ui/inc/printfun.hxx b/sc/source/ui/inc/printfun.hxx
+index 2fa314dae..494519fe3 100644
+--- a/sc/source/ui/inc/printfun.hxx
++++ b/sc/source/ui/inc/printfun.hxx
+@@ -386,6 +386,7 @@ private:
+     void            Construct( const ScPrintOptions* pOptions );
+     void            InitParam( const ScPrintOptions* pOptions );
+     void            CalcZoom( sal_uInt16 nRangeNo );
++    void            AvoidAlmostEmptyPages();
+     void            CalcPages();
+     tools::Long            CountPages();
+     tools::Long            CountNotePages();
+diff --git a/sc/source/ui/view/printfun.cxx b/sc/source/ui/view/printfun.cxx
+index acbc12453..8e74e7b12 100644
+--- a/sc/source/ui/view/printfun.cxx
++++ b/sc/source/ui/view/printfun.cxx
+@@ -641,7 +641,7 @@ void ScPrintFunc::DrawToDev(ScDocument& rDoc, OutputDevice* pDev, double /* nPri
+     if (bTaggedPDF)
+         pPDF->EndStructureElement();
+ 
+-    aOutputData.PrintDrawingLayer(SC_LAYER_INTERN, aMMOffset);
++    // SC_LAYER_INTERN stays out: it has the comments that are always shown, and they cover the cells beside them.
+     aOutputData.PostPrintDrawingLayer(aMMOffset); // #i74768#
+ }
+ 
+@@ -2975,15 +2975,63 @@ void ScPrintFunc::CalcZoom( sal_uInt16 nRangeNo )                       // calcu
+         if ( nZoom <= ZOOM_MIN )
+             nZoom = ZOOM_MIN;
+         CalcPages();
++        AvoidAlmostEmptyPages();
+     }
+     else
+     {
+         OSL_ENSURE( aTableParam.bScaleNone, "no scale flag is set" );
+         nZoom = 100;
+         CalcPages();
++        AvoidAlmostEmptyPages();
+     }
+ }
+ 
++// Fonts and paper are never exactly those of the author's computer, so a sheet that filled its pages there can run
++// over a little here, and a page with a few letters follows. This makes such a sheet slightly smaller. The last page
++// may be filled to about a sixth, so a sheet of two pages shrinks to 86 percent at most, and a longer one by less.
++void ScPrintFunc::AvoidAlmostEmptyPages()
++{
++    const sal_uInt32 nGivenZoom = nZoom;
++
++    auto aSqueeze = [this, nGivenZoom](const size_t& rPages)
++    {
++        const size_t nPages = rPages;
++        if (nPages < 2)
++            return;
++        const sal_uInt32 nSixths = 6 * (nPages - 1);
++        const sal_uInt16 nStart = nZoom;
++        sal_uInt16 nFits = std::max<sal_uInt32>(ZOOM_MIN, (nGivenZoom * nSixths + nSixths) / (nSixths + 1));
++        if (nFits >= nStart)
++            return;
++
++        nZoom = nFits;
++        CalcPages();
++        if (rPages >= nPages)
++        {
++            nZoom = nStart;
++            CalcPages();
++            return;
++        }
++
++        // The largest zoom that saves the page.
++        sal_uInt16 nTooLarge = nStart;
++        while (nTooLarge - nFits > 1)
++        {
++            nZoom = (nFits + nTooLarge) / 2;
++            CalcPages();
++            if (rPages < nPages)
++                nFits = nZoom;
++            else
++                nTooLarge = nZoom;
++        }
++        nZoom = nFits;
++        CalcPages();
++    };
++
++    aSqueeze(m_aRanges.m_nPagesX);
++    aSqueeze(m_aRanges.m_nPagesY);
++}
++
+ Size ScPrintFunc::GetDocPageSize()
+ {
+                         // Adjust height of head/foot line
