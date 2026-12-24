@@ -108,7 +108,8 @@ def tap_through():
 
 
 def find_and_tap(word):
-    for _ in range(4):
+    before = None
+    for _ in range(20):
         shell("uiautomator dump /data/local/tmp/screen.xml")
         screen = shell("cat /data/local/tmp/screen.xml")
         found = re.search(rf'(?:text|content-desc)="{word}[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
@@ -116,6 +117,10 @@ def find_and_tap(word):
             left, top, right, bottom = map(int, found.groups())
             shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
             return
+        if screen == before:
+            # The end of the list.
+            break
+        before = screen
         size = [int(part) for part in re.search(r"(\d+)x(\d+)", shell("wm size")).groups()]
         shell(f"input swipe {size[0] // 2} {size[1] * 3 // 4} {size[0] // 2} {size[1] // 4} 300")
     raise DrillFailed(f"{word} is not on the screen")
