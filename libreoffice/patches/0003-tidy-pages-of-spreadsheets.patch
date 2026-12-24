@@ -33,19 +33,21 @@ index 2fa314dae..494519fe3 100644
      tools::Long            CountPages();
      tools::Long            CountNotePages();
 diff --git a/sc/source/ui/view/printfun.cxx b/sc/source/ui/view/printfun.cxx
-index acbc12453..8e74e7b12 100644
+index acbc12453..e7965a124 100644
 --- a/sc/source/ui/view/printfun.cxx
 +++ b/sc/source/ui/view/printfun.cxx
-@@ -641,7 +641,7 @@ void ScPrintFunc::DrawToDev(ScDocument& rDoc, OutputDevice* pDev, double /* nPri
-     if (bTaggedPDF)
+@@ -1709,9 +1709,7 @@ void ScPrintFunc::PrintArea( SCCOL nX1, SCROW nY1, SCCOL nX2, SCROW nY2,
          pPDF->EndStructureElement();
+     }
  
+-    // #i72502#
 -    aOutputData.PrintDrawingLayer(SC_LAYER_INTERN, aMMOffset);
+-
 +    // SC_LAYER_INTERN stays out: it has the comments that are always shown, and they cover the cells beside them.
-     aOutputData.PostPrintDrawingLayer(aMMOffset); // #i74768#
+     if (!bTaggedPDF)
+         aOutputData.PostPrintDrawingLayer(aMMOffset); // #i74768#
  }
- 
-@@ -2975,15 +2975,63 @@ void ScPrintFunc::CalcZoom( sal_uInt16 nRangeNo )                       // calcu
+@@ -2975,15 +2973,63 @@ void ScPrintFunc::CalcZoom( sal_uInt16 nRangeNo )                       // calcu
          if ( nZoom <= ZOOM_MIN )
              nZoom = ZOOM_MIN;
          CalcPages();
