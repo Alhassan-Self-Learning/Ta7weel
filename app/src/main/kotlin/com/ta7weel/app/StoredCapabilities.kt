@@ -8,6 +8,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.engine.api.Capability
 import com.ta7weel.engine.api.CapabilityCache
 import com.ta7weel.engine.api.EngineId
+import com.ta7weel.engine.api.Kept
 import com.ta7weel.engine.api.Route
 import com.ta7weel.engine.api.VideoCodec
 import org.json.JSONArray
@@ -29,6 +30,7 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
                 .put(SOURCES, JSONArray(capability.sources.map { it.name }))
                 .put(ROUTE, capability.route.name)
                 .put(VIDEO_CODECS, JSONArray(capability.videoCodecs.map { it.name }))
+                .put(KEPT, capability.kept.name)
             EncoderCapabilityEntity("${capability.engine.name}/${capability.target.name}", limits.toString(), version)
         }
     )
@@ -42,7 +44,8 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
             target = FileFormat.valueOf(target),
             sources = limits.names(SOURCES).map(FileFormat::valueOf).toSet(),
             route = Route.valueOf(limits.getString(ROUTE)),
-            videoCodecs = limits.names(VIDEO_CODECS).map(VideoCodec::valueOf).toSet()
+            videoCodecs = limits.names(VIDEO_CODECS).map(VideoCodec::valueOf).toSet(),
+            kept = Kept.valueOf(limits.getString(KEPT))
         )
     } catch (_: JSONException) {
         null
@@ -60,6 +63,7 @@ internal class StoredCapabilities(private val dao: EncoderCapabilityDao, private
         private const val SOURCES = "sources"
         private const val ROUTE = "route"
         private const val VIDEO_CODECS = "video_codecs"
+        private const val KEPT = "kept"
 
         /** Changes with every update of Android and of Ta7weel, because both can bring other codecs. */
         fun versionOf(context: Context): String {

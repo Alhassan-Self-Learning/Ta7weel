@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The six failure drills of the blueprint, with the real app on the emulator that is connected, and one more.
+"""The six failure drills of the blueprint, with the real app on the emulator that is connected, and two more.
 
 Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
-state, the finished file has every line exactly once, and nothing half written is left. The last one does the same
-with a real video. Needs the debug app.
+state, the finished file has every line exactly once, and nothing half written is left. The last two do the same
+with a real video, and with a crash of FFmpeg. Needs the debug app.
 
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
@@ -24,6 +24,8 @@ TEST_JOBS = f"{APP}/com.ta7weel.app.TestJobsActivity"
 MAIN = f"{APP}/com.ta7weel.app.MainActivity"
 SAVED = "/sdcard/Download/Ta7weel"
 SAVED_VIDEOS = "/sdcard/Movies/Ta7weel"
+SAVED_PICTURES = "/sdcard/Pictures/Ta7weel"
+ENGINE = f"{APP}:engine"
 LONG_VIDEO = pathlib.Path(__file__).parents[2] / "testing/src/main/assets/samples/clip-long.mp4"
 LONG_VIDEO_MS = 30_000
 LINE_BYTES = 9
@@ -386,17 +388,24 @@ def percent_of(job):
     return (found[0]["percent"] or 0) if found else 0
 
 
-def drill_video():
+def start_video(extra=""):
     adb("push", str(LONG_VIDEO), "/data/local/tmp/drill.mp4")
     as_app("mkdir -p files", check=True)
     as_app("cp /data/local/tmp/drill.mp4 files/drill.mp4", check=True)
-    name = f"test{next(rounds)}"
-    began = time.monotonic()
-    shell(f"am start -W -n {TEST_JOBS} --es video drill.mp4 --es name {name}")
-    job = wait("the job to exist", jobs, 30)[0]["id"]
-    go_home()
+    shell(f"am start -W -n {TEST_JOBS} --es video drill.mp4 --es name test{next(rounds)} {extra}")
+    return wait("the job to exist", jobs, 30)[0]["id"]
+
+
+def wait_for_video(job, percent):
     ended = ("Done", "Failed", "Paused")
-    wait("15% of the video", lambda: percent_of(job) >= 15 or jobs()[0]["state"] in ended, 240)
+    wait(f"{percent}% of the video", lambda: percent_of(job) >= percent or jobs()[0]["state"] in ended, 240)
+
+
+def drill_video():
+    began = time.monotonic()
+    job = start_video()
+    go_home()
+    wait_for_video(job, 15)
     reached = percent_of(job)
     kill_app()
     expect(jobs()[0]["state"] == "Running", "The drill came too late. It needs a longer video")
@@ -420,9 +429,33 @@ def drill_video():
     print(f"  Back in the queue, and done again from the start: {output[0]}")
 
 
+# 8. Crash FFmpeg in the middle of a conversion, with another one behind it.
+
+
+def drill_engine():
+    job = start_video("--es target WebP --ei count 2")
+    wait_for_video(job, 5)
+    app = shell(f"pidof {APP}", check=False)
+    engine = shell(f"pidof {ENGINE}", check=False)
+    expect(app and engine and app != engine, f"One process each was expected, not {app} and {engine}")
+    # What a fault in the code of FFmpeg looks like to Android.
+    as_app(f"kill -SEGV {engine}", check=True)
+    expect(jobs()[0]["state"] in ("Running", "Failed"), "The drill came too late. It needs a longer video")
+    wait_for_states(["Failed", "Done"], 300)
+    expect(jobs()[0]["error_code"] == "Unknown", "The wrong reason")
+    expect(shell(f"pidof {APP}", check=False) == app, "The app ended together with FFmpeg")
+    names = visible_files(SAVED_PICTURES)
+    output = query("SELECT name, size, duration_ms FROM output")
+    expect(len(output) == 1 and names == [output[0]["name"]], f"Expected one file, found {names} and {output}")
+    expect(abs(output[0]["duration_ms"] - LONG_VIDEO_MS) <= 500, f"The wrong length: {output}")
+    expect_empty_staging()
+    print(f"  One job failed, the app stayed open, and the next job worked: {output[0]}")
+
+
 DRILLS = {
     "kill": drill_kill,
     "video": drill_video,
+    "engine": drill_engine,
     "network": drill_network,
     "storage": drill_storage,
     "files": drill_files,
@@ -439,7 +472,7 @@ def sdk():
 def fresh():
     """An app that was just installed. Files it saved earlier are removed too."""
     shell(f"pm clear {APP}")
-    shell(f"rm -rf {SAVED} {SAVED_VIDEOS} /sdcard/Download/drill-input*", check=False)
+    shell(f"rm -rf {SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*", check=False)
 
 
 def explain():

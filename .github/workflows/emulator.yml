@@ -62,6 +62,7 @@ jobs:
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :core:files:assembleDebugAndroidTest
           :engine:image:assembleDebugAndroidTest :engine:media:assembleDebugAndroidTest
           :engine:document:assembleDebugAndroidTest :engine:office:assembleDebugAndroidTest
+          :engine:ffmpeg:assembleDebugAndroidTest
           :benchmark:assembleDebug
       - name: Free the memory the build used
         run: ./gradlew --stop

@@ -18,13 +18,6 @@ import kotlinx.coroutines.flow.map
 data class Selection(val target: FileFormat, val options: ConversionOptions) {
     /** Without the part of one video that was cut out. It would make no sense for the next one. */
     internal fun forAnyFile() = copy(options = options.copy(trim = null))
-
-    /** Without what was chosen for another format, and is not on the screen any more. */
-    internal fun relevant() = if (target.kind == MediaKind.Audio) {
-        copy(options = ConversionOptions(quality = options.quality, trim = options.trim))
-    } else {
-        this
-    }
 }
 
 /** A saved [Selection]. The built-in ones have a name in every language, and the user's own one that they typed. */
@@ -86,6 +79,7 @@ class PresetStore @Inject constructor(database: PresetDatabase) {
 
     companion object {
         internal const val SOUND_OF_VIDEOS = "videos-sound"
+        internal const val VIDEOS_AS_GIF = "videos-gif"
 
         /** The ids are stored. A changed one is a new preset. */
         val builtIn = listOf(
@@ -130,6 +124,18 @@ class PresetStore @Inject constructor(database: PresetDatabase) {
                 null,
                 R.string.convert_preset_video_sound,
                 Selection(FileFormat.M4a, ConversionOptions())
+            ),
+            Preset(
+                "sounds-mp3",
+                null,
+                R.string.convert_preset_mp3,
+                Selection(FileFormat.Mp3, ConversionOptions())
+            ),
+            Preset(
+                VIDEOS_AS_GIF,
+                null,
+                R.string.convert_preset_gif,
+                Selection(FileFormat.Gif, ConversionOptions())
             )
         )
     }

@@ -19,6 +19,7 @@ import com.ta7weel.core.designsystem.theme.Spacing
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
 import com.ta7weel.engine.api.ConversionOptions
+import com.ta7weel.engine.api.Kept
 import kotlin.math.min
 
 /** What most people change about a video or sound. [playback] is null when there is no single file to play. */
@@ -55,10 +56,58 @@ internal fun MediaOptions(
             { onChange(options.copy(mute = it)) }
         )
     }
-    if (choices.sources.any { it.kind == MediaKind.Audio } || target.kind == MediaKind.Audio) {
-        Notice(stringResource(R.string.convert_no_mp3), DesignR.drawable.ic_audio)
-    }
 }
+
+/** For a GIF and a WebP that moves, out of a video or of several pictures. */
+@Composable
+internal fun MovingOptions(choices: Choices.Ready, onChange: (ConversionOptions) -> Unit) {
+    val options = choices.selection.options
+    val format = rememberValueFormatter()
+    if (choices.canMove && choices.selection.target == FileFormat.WebP) {
+        Options(
+            R.string.convert_files_made,
+            listOf(false, true),
+            options.moving,
+            { stringResource(if (it) R.string.convert_one_moving else R.string.convert_one_each_photo) }
+        ) { onChange(options.copy(moving = it)) }
+        if (!options.moving) return
+    }
+    Options(
+        R.string.convert_longest_side,
+        (movingSides + listOfNotNull(options.longestSide)).distinct().sorted(),
+        options.longestSide ?: USUAL_SIDE,
+        { stringResource(R.string.convert_pixels, format.count(it)) }
+    ) { onChange(options.copy(longestSide = it)) }
+    if (choices.joinsMoving) {
+        Options(
+            R.string.convert_picture_time,
+            (pictureTimes + options.pictureMs).distinct().sorted(),
+            options.pictureMs,
+            { stringResource(R.string.convert_seconds, format.decimal(it / 1000.0)) }
+        ) { onChange(options.copy(pictureMs = it)) }
+    } else {
+        Options(
+            R.string.convert_frame_rate,
+            (frameRates + listOfNotNull(options.framesPerSecond)).distinct().sorted(),
+            options.framesPerSecond ?: USUAL_RATE,
+            { format.count(it) }
+        ) { onChange(options.copy(framesPerSecond = it)) }
+    }
+    val lengthMs = options.trim?.let { trim -> (trim.endMs ?: choices.media?.durationMs)?.minus(trim.startMs) }
+        ?: choices.media?.durationMs ?: 0
+    if (lengthMs > LONG_MS) Notice(stringResource(R.string.convert_moving_large), DesignR.drawable.ic_video)
+}
+
+private val movingSides = listOf(240, 320, 480, 720)
+private val frameRates = listOf(10, 15, 25)
+private val pictureTimes = listOf(200, 500, 1000, 2000)
+
+/** What the engine takes when nothing was chosen. */
+private const val USUAL_SIDE = 480
+private const val USUAL_RATE = 15
+
+/** From here on a GIF is larger than most people expect. */
+private const val LONG_MS = 20_000L
 
 /** Larger ones than the video itself would change nothing. */
 private fun resolutionsFor(choices: Choices.Ready): List<Int?> {
@@ -146,7 +195,16 @@ internal fun MediaDetails(choices: Choices.Ready) {
             }
         )
     } else if (choices.sources.any { it.kind == MediaKind.Audio }) {
-        Text(stringResource(R.string.convert_no_tags), style = style)
+        Text(
+            stringResource(
+                when (choices.kept[choices.selection.target]) {
+                    Kept.TitleAndCover -> R.string.convert_tags_kept
+                    Kept.Title -> R.string.convert_tags_without_cover
+                    else -> R.string.convert_no_tags
+                }
+            ),
+            style = style
+        )
     }
 }
 

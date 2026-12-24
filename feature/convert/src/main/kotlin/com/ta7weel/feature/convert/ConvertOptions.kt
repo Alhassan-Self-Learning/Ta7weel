@@ -86,17 +86,19 @@ internal fun ConvertOptions(
         }
     ) {
         if (files.note != null) Notice(files.note, DesignR.drawable.ic_document)
-        if (choices.moving) Notice(stringResource(R.string.convert_moving), DesignR.drawable.ic_image)
+        if (choices.moving && !choices.joinsMoving && selection.target != FileFormat.Mp4) {
+            Notice(stringResource(R.string.convert_moving), DesignR.drawable.ic_image)
+        }
         choices.textOnly?.let { Notice(stringResource(it), DesignR.drawable.ic_document) }
         FormatCapsule(files.source, selection.target.label, size = CapsuleSize.Large)
         Options(R.string.convert_to, choices.targets, selection.target, { it.label }) {
             actions.onChoose(selection.copy(target = it))
         }
-        val ready = choices.isAboutPictures || document == null || document.isReadyFor(selection.target)
-        if (document != null && !choices.isAboutPictures) DocumentNotices(document, selection.target, actions.onUnlock)
+        val ready = !choices.isAboutPages || document == null || document.isReadyFor(selection.target)
+        if (document != null && choices.isAboutPages) DocumentNotices(document, selection.target, actions.onUnlock)
         if (!ready) return@SheetLayout
         // A size limit of a picture or video decides the quality.
-        val limited = options.maxBytes != null &&
+        val limited = choices.relevant().options.maxBytes != null &&
             (choices.isAboutPictures || selection.target.kind == MediaKind.Video)
         if (choices.hasQuality() && !limited) {
             Options(R.string.convert_quality, Quality.entries, options.quality, { stringResource(it.label) }) {
@@ -104,8 +106,13 @@ internal fun ConvertOptions(
             }
         }
         if (isMedia) MediaOptions(choices, playback, ::change)
+        if ((choices.canMove && choices.isAboutPictures) || choices.isMoving) MovingOptions(choices, ::change)
         when {
-            !isMedia && !choices.isAboutPictures -> {
+            // Everything there is to choose is on the screen already.
+            choices.isMoving || (!isMedia && selection.target.kind == MediaKind.Video) ->
+                PresetButtons(choices.preset, actions)
+
+            choices.isAboutPages -> {
                 DocumentChoices(choices, { change(options.copy(document = it)) }, { arranging = true })
                 PresetButtons(choices.preset, actions)
             }
@@ -123,6 +130,8 @@ internal fun ConvertOptions(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             EstimateText(choices)
             when {
+                choices.isMoving -> PictureDetails(ConversionOptions())
+
                 isMedia -> MediaDetails(choices)
 
                 choices.isAboutPictures -> PictureDetails(options)
@@ -130,7 +139,9 @@ internal fun ConvertOptions(
                 // Whatever the switches say, a PDF gets nothing but the picture.
                 choices.sources.any { it.kind == MediaKind.Image } -> PictureDetails(ConversionOptions())
             }
-            if (selection.target !in keepsTransparency && choices.sources.any { it in seeThrough }) {
+            if ((selection.target !in keepsTransparency || choices.isMoving) &&
+                choices.sources.any { it in seeThrough }
+            ) {
                 Text(stringResource(R.string.convert_white), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -150,7 +161,8 @@ internal fun ConvertLoading(files: FilesUi, modifier: Modifier = Modifier) = She
 private fun ConversionOptions.hasMore(isMedia: Boolean): Boolean {
     val shown = copy(quality = Quality.High, document = DocumentOptions())
     return if (isMedia) {
-        shown.copy(shortestSide = null, mute = false, trim = null) != ConversionOptions()
+        shown.copy(shortestSide = null, longestSide = null, framesPerSecond = null, mute = false, trim = null) !=
+            ConversionOptions()
     } else {
         shown != ConversionOptions()
     }

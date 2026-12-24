@@ -8,6 +8,9 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import com.google.devtools.ksp.gradle.KspExtension
 import io.github.takahirom.roborazzi.RoborazziExtension
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.register
@@ -41,8 +44,37 @@ class AndroidApplicationPlugin :
                 }
                 ciCheck.configure { dependsOn(checkPermissions) }
             }
+            // The debug app has tools for developers as well, which nobody else gets.
+            onVariants(selector().withBuildType("release")) { variant ->
+                val root = variant.runtimeConfiguration.incoming.resolutionResult.rootComponent
+                val checkLicences = tasks.register<CheckLicencesTask>("checkReleaseLicences") {
+                    group = "verification"
+                    description = "Compares the libraries in the app with the licences it shows."
+                    libraries.set(root.map(::librariesIn))
+                    list.set(rootProject.layout.projectDirectory.file(LICENCE_LIST))
+                    report.set(layout.buildDirectory.file("reports/licences.txt"))
+                }
+                ciCheck.configure { dependsOn(checkLicences) }
+            }
         }
     })
+
+private const val LICENCE_LIST = "feature/settings/src/main/assets/licenses/libraries.txt"
+
+/** Everything from outside that [root] needs, as `group:module:version`. Lists of versions hold no code. */
+private fun librariesIn(root: ResolvedComponentResult): Set<String> {
+    val seen = mutableSetOf<ResolvedComponentResult>()
+    val open = ArrayDeque(listOf(root))
+    while (open.isNotEmpty()) {
+        val component = open.removeLast()
+        if (!seen.add(component)) continue
+        component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { open += it.selected }
+    }
+    return seen.mapNotNull { it.id as? ModuleComponentIdentifier }
+        .filterNot { it.module.endsWith("-bom") }
+        .map { "${it.group}:${it.module}:${it.version}" }
+        .toSortedSet()
+}
 
 class AndroidLibraryPlugin :
     ConventionPlugin({

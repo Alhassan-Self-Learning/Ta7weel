@@ -18,6 +18,7 @@ fun SettingsRoute(
     lookActions: LookActions,
     onBack: () -> Unit,
     onBackgroundHelp: () -> Unit,
+    onLicences: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val model: SettingsViewModel = hiltViewModel()
@@ -46,7 +47,8 @@ fun SettingsRoute(
             onSharedFolders = { model.saveTo(null) },
             onKeepLocation = model::keepLocation,
             onDownloads = model::change,
-            onBackgroundHelp = onBackgroundHelp
+            onBackgroundHelp = onBackgroundHelp,
+            onLicences = onLicences
         ),
         modifier = modifier
     )

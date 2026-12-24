@@ -1,0 +1,18 @@
+Leaves the description of a video (SPS and PPS) only at its first picture when the encoder runs in async mode.
+There it is known after the first picture, and the MP4 writer finds it by itself. With the copy that is attached to
+the packet, the writer adds a second description of the same video, and few files have two, so few players know them.
+
+diff --git a/libavcodec/mediacodecenc.c b/libavcodec/mediacodecenc.c
+index 507c48d..a333b14 100644
+--- a/libavcodec/mediacodecenc.c
++++ b/libavcodec/mediacodecenc.c
+@@ -178,7 +178,8 @@ static int mediacodec_init_bsf(AVCodecContext *avctx)
+     if (avctx->pix_fmt == AV_PIX_FMT_MEDIACODEC)
+         return 0;
+ 
+-    s->extract_extradata = (avctx->flags & AV_CODEC_FLAG_GLOBAL_HEADER) &&
++    s->extract_extradata = !s->async_mode &&
++                           (avctx->flags & AV_CODEC_FLAG_GLOBAL_HEADER) &&
+                            extract_extradata_support(avctx);
+     if (!crop_right && !crop_bottom && !s->extract_extradata)
+         return 0;

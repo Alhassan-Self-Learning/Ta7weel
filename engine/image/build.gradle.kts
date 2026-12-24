@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(project(":engine:api"))
     implementation(project(":core:files"))
+    implementation(libs.androidsvg)
     implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
 

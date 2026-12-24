@@ -39,12 +39,20 @@ data class ConversionOptions(
     val trim: Trim? = null,
     /** Off gives a video with HDR the standard colours that every screen shows correctly. */
     val keepHdr: Boolean = false,
+    /** Of a GIF or a moving WebP. Null is a good one for most. */
+    val framesPerSecond: Int? = null,
+    /** Several pictures become one that moves. A GIF always does that, and a WebP only when it is asked for. */
+    val moving: Boolean = false,
+    /** How long each picture stays when several become one that moves. */
+    val pictureMs: Int = USUAL_PICTURE_MS,
     /** Only for documents, and for pictures that become one. */
     val document: DocumentOptions = DocumentOptions()
 ) {
     init {
         require(longestSide == null || longestSide >= LEAST_SIDE) { "$longestSide pixels" }
         require(shortestSide == null || shortestSide >= LEAST_SIDE) { "$shortestSide pixels" }
+        require(framesPerSecond == null || framesPerSecond in RATES) { "$framesPerSecond pictures a second" }
+        require(pictureMs in PICTURE_MS) { "$pictureMs milliseconds" }
         require(maxBytes == null || maxBytes >= LEAST_BYTES) { "$maxBytes bytes" }
     }
 
@@ -62,12 +70,18 @@ data class ConversionOptions(
         .put(TRIM_START, trim?.startMs)
         .put(TRIM_END, trim?.endMs)
         .put(KEEP_HDR, keepHdr)
+        .put(FRAMES_PER_SECOND, framesPerSecond)
+        .put(MOVING, moving)
+        .put(PICTURE_MS_KEY, pictureMs)
         .put(DOCUMENT, document.takeIf { it != DocumentOptions() }?.toJson())
         .toString()
 
     companion object {
         const val LEAST_SIDE = 16
         const val LEAST_BYTES = 10_000L
+        const val USUAL_PICTURE_MS = 500
+        private val RATES = 1..60
+        private val PICTURE_MS = 40..60_000
 
         private const val VERSION = "conversion"
         private const val QUALITY = "quality"
@@ -82,6 +96,9 @@ data class ConversionOptions(
         private const val TRIM_START = "trim_start_ms"
         private const val TRIM_END = "trim_end_ms"
         private const val KEEP_HDR = "keep_hdr"
+        private const val FRAMES_PER_SECOND = "frames_per_second"
+        private const val MOVING = "moving"
+        private const val PICTURE_MS_KEY = "picture_ms"
         private const val DOCUMENT = "document"
 
         /**
@@ -102,6 +119,9 @@ data class ConversionOptions(
                     mute = optBoolean(MUTE),
                     trim = trim(),
                     keepHdr = optBoolean(KEEP_HDR),
+                    framesPerSecond = optInt(FRAMES_PER_SECOND).takeIf { it in RATES },
+                    moving = optBoolean(MOVING),
+                    pictureMs = optInt(PICTURE_MS_KEY).takeIf { it in PICTURE_MS } ?: USUAL_PICTURE_MS,
                     document = DocumentOptions.fromJson(optJSONObject(DOCUMENT))
                 )
             }

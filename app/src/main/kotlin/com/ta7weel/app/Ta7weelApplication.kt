@@ -20,7 +20,9 @@ open class Ta7weelApplication :
     Application(),
     JobSystemOwner {
     @Inject
-    override lateinit var jobSystem: JobSystem
+    lateinit var jobs: Lazy<JobSystem>
+
+    override val jobSystem: JobSystem get() = jobs.get()
 
     @Inject
     lateinit var planner: Lazy<ConversionPlanner>
@@ -28,6 +30,8 @@ open class Ta7weelApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // FFmpeg has a process of its own, which only does what this one tells it. It must not run any jobs.
+        if (getProcessName() != packageName) return
         // Whatever started the process, jobs that were cut off go back into the queue.
         jobSystem.start()
         // After an installation or an update this takes a moment, and nobody should wait for it in the share sheet.

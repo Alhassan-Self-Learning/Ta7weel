@@ -34,6 +34,7 @@ import com.ta7weel.feature.intake.IntakeState
 import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.library.FileDetailRoute
 import com.ta7weel.feature.library.LibraryRoute
+import com.ta7weel.feature.settings.LicencesRoute
 import com.ta7weel.feature.settings.LookActions
 import com.ta7weel.feature.settings.LookSettings
 import com.ta7weel.feature.settings.SettingsRoute
@@ -79,6 +80,8 @@ internal class AppScreens(
         Route.Settings -> NavEntry(route) { Settings() }
 
         Route.BackgroundHelp -> NavEntry(route) { BackgroundHelpRoute(navigator::back) }
+
+        Route.Licences -> NavEntry(route) { LicencesRoute(navigator::back) }
     }
 
     /** In two panes the list stays visible, so its detail needs no way back. */
@@ -172,7 +175,13 @@ internal class AppScreens(
     private fun File(id: String) = FileDetailRoute(id, detailBack, onGone = navigator::back, ::convertAgain)
 
     @Composable
-    private fun Settings() = SettingsRoute(look(), lookActions, onBack = navigator::back, ::openHelp)
+    private fun Settings() = SettingsRoute(
+        look(),
+        lookActions,
+        onBack = navigator::back,
+        ::openHelp,
+        onLicences = { navigator.open(Route.Licences) }
+    )
 }
 
 /** The second pane before anything is chosen. */

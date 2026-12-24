@@ -24,6 +24,15 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Our own build of FFmpeg, from the releases of this repository. See ffmpeg/README.md.
+        ivy("https://github.com/Alhassan-Self-Learning/Ta7weel/releases/download") {
+            patternLayout {
+                ivy("ffmpeg-[revision]/ffmpeg-[revision].ivy.xml")
+                artifact("ffmpeg-[revision]/ffmpeg-[revision].[ext]")
+            }
+            metadataSources { ivyDescriptor() }
+            content { includeModule("com.ta7weel", "ffmpeg") }
+        }
     }
 }
 

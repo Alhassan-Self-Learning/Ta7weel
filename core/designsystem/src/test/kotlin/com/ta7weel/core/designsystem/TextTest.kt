@@ -53,8 +53,19 @@ class TextTest {
     }
 
     @Test
+    fun decimals() {
+        assertEquals(listOf("2", "0.5", "1.3"), listOf(2.0, 0.5, 1.26).map(english::decimal))
+    }
+
+    @Test
     fun arabicUsesDigitsOfOneWidth() {
-        listOf(arabic.fileSize(14_200_000), arabic.percent(62), arabic.count(1250), arabic.duration(3729)).forEach {
+        listOf(
+            arabic.decimal(2.5),
+            arabic.fileSize(14_200_000),
+            arabic.percent(62),
+            arabic.count(1250),
+            arabic.duration(3729)
+        ).forEach {
             assertEquals("$it has other digits", false, it.any { char -> char in '٠'..'٩' })
         }
         assertEquals("1:02:09", arabic.duration(3729))

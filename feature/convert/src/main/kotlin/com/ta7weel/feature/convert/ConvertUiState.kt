@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.MediaKind
+import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.Estimate
+import com.ta7weel.engine.api.Kept
 import com.ta7weel.engine.api.MediaInfo
 import com.ta7weel.engine.api.VideoCodec
 
@@ -62,7 +64,13 @@ internal sealed interface Choices {
         /** For all files together. Null until it is known, and when nobody can say. */
         val estimate: Estimate? = null,
         /** Only for files that have pages or can become pages of one file. */
-        val document: DocumentState? = null
+        val document: DocumentState? = null,
+        /** How many files were chosen. */
+        val files: Int = 1,
+        /** These pictures can become one that moves. */
+        val canMove: Boolean = false,
+        /** What each target leaves of the title and the cover of a song. */
+        val kept: Map<FileFormat, Kept> = emptyMap()
     ) : Choices
 }
 
@@ -70,9 +78,12 @@ internal sealed interface Choices {
 internal val seeThrough = setOf(FileFormat.Png, FileFormat.WebP, FileFormat.Gif, FileFormat.Avif)
 internal val keepsTransparency = setOf(FileFormat.Png, FileFormat.WebP)
 
-/** PNG keeps every pixel, WAV every sample, and a text has none, so there is no quality to choose. A PDF keeps what it is made of. */
+/**
+ * PNG keeps every pixel, WAV and FLAC every sample, and a text has none, so there is no quality to choose. A PDF keeps
+ * what it is made of.
+ */
 internal fun Choices.Ready.hasQuality() = when (selection.target) {
-    FileFormat.Png, FileFormat.Wav, FileFormat.Txt, FileFormat.Html, FileFormat.Csv -> false
+    FileFormat.Png, FileFormat.Wav, FileFormat.Flac, FileFormat.Txt, FileFormat.Html, FileFormat.Csv -> false
     FileFormat.Pdf -> sources.any { it.kind == MediaKind.Image }
     else -> true
 }
@@ -93,14 +104,60 @@ internal val Choices.Ready.joinsAll
     get() = document != null && selection.target == FileFormat.Pdf &&
         !(document.arePhotos && selection.options.document.everyPage)
 
+/** Several pictures become one that moves. */
+internal val Choices.Ready.joinsMoving
+    get() = canMove && (
+        selection.target == FileFormat.Gif || (selection.target == FileFormat.WebP && selection.options.moving)
+        )
+
+/** The result is a picture that moves. */
+internal val Choices.Ready.isMoving
+    get() = joinsMoving || (selection.target.kind == MediaKind.Image && sources.any { it.kind == MediaKind.Video })
+
+/**
+ * Without what was chosen for another format, and is not on the screen any more. What a job is told is what the user
+ * can see.
+ */
+internal fun Choices.Ready.relevant(): Selection {
+    val all = selection.options
+    val target = selection.target
+    val fresh = ConversionOptions(quality = all.quality)
+    return selection.copy(
+        options = when {
+            target.kind == MediaKind.Audio -> fresh.copy(trim = all.trim)
+
+            isMoving -> fresh.copy(
+                longestSide = all.longestSide,
+                framesPerSecond = all.framesPerSecond,
+                trim = all.trim,
+                moving = joinsMoving,
+                pictureMs = all.pictureMs
+            )
+
+            // A GIF that becomes a video.
+            target.kind == MediaKind.Video && sources.all { it.kind == MediaKind.Image } -> fresh
+
+            target.kind == MediaKind.Video ->
+                all.copy(longestSide = null, framesPerSecond = null, moving = false, pictureMs = fresh.pictureMs)
+
+            else -> all.copy(framesPerSecond = null, moving = false, pictureMs = fresh.pictureMs)
+        }
+    )
+}
+
 /** Pages can be chosen for one new file, or for the pictures and the text of a single PDF. */
 internal val Choices.Ready.showsPages
-    get() = document != null && !isAboutPictures && document.pages.total > 1 &&
+    get() = document != null && isAboutPages && document.pages.total > 1 &&
         (joinsAll || document.files.size - document.failed.size == 1)
 
 internal val Choices.Ready.canStart
-    get() = document == null || isAboutPictures || document.isReadyFor(selection.target)
+    get() = document == null || !isAboutPages || document.isReadyFor(selection.target)
 
 /** One picture becomes another, which has choices of its own. */
 internal val Choices.Ready.isAboutPictures
     get() = selection.target.kind == MediaKind.Image && sources.all { it.kind == MediaKind.Image }
+
+/** Pages, paper and passwords matter. */
+internal val Choices.Ready.isAboutPages
+    get() = !isAboutPictures && selection.target.kind != MediaKind.Video &&
+        sources.none { it.kind == MediaKind.Video || it.kind == MediaKind.Audio }

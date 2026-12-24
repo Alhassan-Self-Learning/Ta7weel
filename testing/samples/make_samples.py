@@ -7,6 +7,7 @@ committed files. Run this again only to add a sample, and look at what it makes:
     python3 testing/samples/make_samples.py
 """
 
+import base64
 import io
 import math
 import pathlib
@@ -141,6 +142,46 @@ def moving() -> list[Image.Image]:
     return frames
 
 
+DRAWING = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+]>
+<svg xmlns="&ns_svg;" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="48" viewBox="0 0 64 48">
+  <style>.house { fill: #aa3232 }</style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3cc8be"/><stop offset="1" stop-color="#3c5abe"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" fill="url(#sky)"/>
+  <circle cx="13" cy="12" r="7" fill="#f0c846"/>
+  <rect class="house" x="9" y="30" width="16" height="12"/>
+  <image x="50" y="2" width="12" height="12" xlink:href="https://example.org/tracker.png"/>
+</svg>
+"""
+
+
+def photo_in_drawing(picture: Image.Image) -> str:
+    """The same photo as an SVG. It is inside of the file, because nothing outside of it is loaded."""
+    packed = io.BytesIO()
+    picture.save(packed, "JPEG", quality=88)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{WIDTH}" height="{HEIGHT}"><image width="{WIDTH}" height="{HEIGHT}" '
+        f'xlink:href="data:image/jpeg;base64,{base64.b64encode(packed.getvalue()).decode()}"/></svg>\n'
+    )
+
+
+def for_other_engines(save, picture: Image.Image) -> None:
+    """What Android does not open: TIFF, as scanners and phones write it, and an SVG."""
+    save("photo.tiff", picture, compression="tiff_lzw")
+    save("turned.tiff", picture.transpose(STORED[6]), compression="tiff_adobe_deflate", tiffinfo={0x0112: 6})
+    save("see-through.tiff", see_through(), compression="tiff_lzw")
+    save("jpeg-inside.tiff", picture, compression="jpeg")
+    (OUT / "drawing.svg").write_text(DRAWING, encoding="utf-8")
+    (OUT / "photo.svg").write_text(photo_in_drawing(photo()), encoding="utf-8")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     picture = photo()
@@ -177,6 +218,7 @@ def main() -> None:
     palette.putpalette([0, 0, 0, 200, 40, 40])
     ImageDraw.Draw(palette).rectangle((40, 40, 160, 200), fill=1)
     save("see-through-palette.png", palette, transparency=0)
+    for_other_engines(save, small)
     first, *others = moving()
     save("moving.gif", first, save_all=True, append_images=others, duration=200, loop=0)
     save("moving.webp", first, save_all=True, append_images=others, duration=200, loop=0)

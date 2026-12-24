@@ -68,6 +68,8 @@ class DocumentConverter internal constructor(
 
     override val id = EngineId.Document
 
+    override fun joins(target: FileFormat) = target == FileFormat.Pdf
+
     override suspend fun capabilities(): Set<Capability> {
         val pictures = pictureFormats.filter(tools::canRead).toSet()
         return setOf(
