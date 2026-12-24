@@ -76,8 +76,8 @@ class Server(BaseHTTPRequestHandler):
 
 
 def put(seed):
-    Server.content = film(seed)
-    Server.e_tag = f'"{seed}"'
+    content = film(seed)
+    Server.content, Server.e_tag = content, f'"{seed}"'
 
 
 def connect(port):
@@ -165,12 +165,14 @@ def drill_crash(port):
 def drill_changed(port):
     job = start(port)
     wait_for_part(job, 40)
-    phone.kill_app()
+    # Before the end of the app, because Android 17 starts it again at once. The answer that is on its way stays the old
+    # file.
     put(seed=2)
+    phone.kill_app()
     phone.open_app()
     wait_for_states(["Done"], 120)
-    expect_same_file()
     print(f"  The app asked for: {Server.requests}")
+    expect_same_file()
     expect(restarted(), "It does not say that the file has changed")
 
 
