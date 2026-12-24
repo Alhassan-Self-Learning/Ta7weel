@@ -56,11 +56,12 @@ for attempt in 1 2 3; do
     exit 1
   fi
   if tests_ran app && tests_ran core/files && tests_ran engine/image && tests_ran engine/media &&
-    tests_ran engine/document && tests_ran engine/office && tests_ran engine/ffmpeg; then
+    tests_ran engine/document && tests_ran engine/office && tests_ran engine/ffmpeg &&
+    tests_ran source/social; then
     echo "Emulator tests ran on attempt $attempt."
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' \
-      app/"$results" core/files/"$results" engine/*/"$results" --include='*.xml'
+      app/"$results" core/files/"$results" engine/*/"$results" source/social/"$results" --include='*.xml'
     grep -rhoE '(Ta7weel(Timing|Images|Media)|OfficePages).*' app/build/outputs engine/*/build/outputs --include='*.txt' | sort -u || true
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null

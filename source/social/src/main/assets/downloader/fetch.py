@@ -1,0 +1,485 @@
+"""Asks yt-dlp what is behind a link, or lets it download that. One run does one of the two.
+
+Ta7weel starts this in a process of its own. The first line of the input is the order, as JSON. The input then stays
+open for as long as Ta7weel wants the answer, so this ends by itself when the app is gone. Every line of the output is
+one event, as JSON:
+
+  {"event": "found", ...}      what is behind the link
+  {"event": "progress", ...}   how far a download is
+  {"event": "done", ...}       the files of a finished download
+  {"event": "problem", ...}    why there is none, with a kind that Ta7weel knows
+
+yt-dlp can be replaced by a newer one at any time. So only what its documentation describes is used here.
+"""
+
+import json
+import os
+import re
+import sys
+import threading
+import time
+
+MAX_ITEMS = 50
+TRIES = 3
+PICTURE = 'picture'
+SOUND = 'sound'
+COMPLETE = 'complete'
+PHOTO = 'photo'
+
+# Kilobits a second, where a site does not say how large the sound is.
+USUAL_SOUND = 128
+
+# Names of the parts of yt-dlp that may answer. The one for unknown web pages is not among them, and neither are
+# searches, channels and anything else that is more than one post.
+EXTRACTORS = {
+    'youtube': ['youtube', 'youtube:clip'],
+    'tiktok': ['tiktok', 'vm.tiktok'],
+    'instagram': ['instagram'],
+    'x': ['twitter', 'twitter:amplify', 'twitter:broadcast', 'twitter:card', 'twitter:shortener'],
+}
+
+# The first pattern that fits decides, so the narrow ones come first.
+REASONS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in [
+    ('busy', r'not a bot|rate.?limit|too many requests|HTTP Error 429|IP address is blocked|captcha'),
+    ('protected', r'\bDRM\b'),
+    ('live', r'live event will begin|premieres in|livestream|is live|not started yet|broadcast'),
+    ('empty', r'no video could be found|there is no video|is not a video|no media|no video formats found!?$'),
+    ('country', r'geo.?restrict|in your country|from your location|available from your'),
+    ('private', r'\bprivate\b|\blog.?in\b|sign in|cookies|not authorized|protected tweet|members|follow this account'
+                r'|age.?restrict|inappropriate|\bpremium\b|comfortable for some audiences|\bpurchase\b|\brent\b'),
+    ('gone', r'removed|deleted|unavailable|not available|does not exist|no longer|terminated|suspended'
+             r'|HTTP Error 40[34]|HTTP Error 410|status code 10\d{3}'),
+]]
+
+output_lock = threading.Lock()
+
+
+def say(event, **facts):
+    line = json.dumps({'event': event, **facts}, ensure_ascii=True)
+    with output_lock:
+        sys.__stdout__.write(line + '\n')
+        sys.__stdout__.flush()
+
+
+class Quiet:
+    """Takes what yt-dlp would print. The last lines help to understand a fault, and never leave the phone."""
+
+    def __init__(self):
+        self.lines = []
+        self.warnings = []
+
+    def debug(self, message):
+        self.lines = [*self.lines[-40:], message]
+
+    info = error = debug
+
+    def warning(self, message):
+        self.debug(message)
+        self.warnings.append(message)
+
+
+def end_with_the_app():
+    """Whoever gave the order is gone when the input ends."""
+    def wait():
+        while sys.stdin.buffer.read(1024):
+            pass
+        os._exit(3)
+    threading.Thread(target=wait, daemon=True).start()
+
+
+def number(value):
+    return int(value) if isinstance(value, (int, float)) and value > 0 else None
+
+
+def text(value, longest=300):
+    return value.strip()[:longest] or None if isinstance(value, str) else None
+
+
+# Choosing
+
+
+def usable(formats):
+    """What can be saved as it is: no protected files, and no pictures out of a storyboard."""
+    return [f for f in formats or [] if f.get('url') and not f.get('has_drm')
+            and str(f.get('protocol', '')).startswith(('http', 'm3u8')) and f.get('ext') != 'mhtml']
+
+
+def has(f, what):
+    """What yt-dlp does not know about a file is probably in it. A missing part it calls 'none'."""
+    return f.get(what) != 'none'
+
+
+def lines_of(f):
+    """1080 for a video of 1920x1080, and for an upright one of 1080x1920 too."""
+    sides = [s for s in (number(f.get('width')), number(f.get('height'))) if s]
+    return min(sides) if sides else 0
+
+
+def is_plain(f):
+    """One ordinary file, which players and galleries open as it is. The others are pieces that were put in a row."""
+    return f.get('protocol') in ('http', 'https') and not str(f.get('container') or '').endswith('_dash')
+
+
+def rate(f):
+    return f.get('tbr') or f.get('vbr') or f.get('abr') or 0
+
+
+def picture_rank(f):
+    """The better one is the larger. H.264 plays everywhere, and above its sizes AV1 and VP9 are all there is."""
+    codec = str(f.get('vcodec') or '')
+    # A site that does not say anything has always meant H.264.
+    known = 3 if not codec or codec.startswith(('avc', 'h264')) else 2 if codec.startswith(('av01', 'vp9', 'vp09')) else 1
+    # A mark in the picture is the platform's, and the file without it is the one of the author.
+    clean = 0 if 'watermark' in str(f.get('format_note') or '').lower() else 1
+    # A low rating by yt-dlp means that the file is known to be faulty.
+    sound = 0 if (f.get('preference') or 0) < -9 else 1
+    normal = 1 if (f.get('fps') or 30) <= 60 else 0
+    plain = 1 if str(f.get('protocol')).startswith('http') else 0
+    return sound, clean, known, normal, plain, rate(f)
+
+
+def sound_rank(f):
+    codec = str(f.get('acodec') or '')
+    known = 1 if codec.startswith(('mp4a', 'aac')) else 0
+    # Dubbed versions have a lower number than the original.
+    return f.get('language_preference') or 0, known, f.get('quality') or 0, rate(f)
+
+
+def best_sound(formats):
+    alone = [f for f in formats if not has(f, 'vcodec') and has(f, 'acodec')]
+    return max(alone, key=sound_rank, default=None)
+
+
+def pictures(formats):
+    """For each number of lines the best way to get it, as one file or as two."""
+    alone = best_sound(formats)
+    found = [f for f in formats if has(f, 'vcodec')]
+    # Some sites also list the picture of a video without its sound. It only counts when the sound is there too.
+    if alone is None and any(has(f, 'acodec') for f in found):
+        found = [f for f in found if has(f, 'acodec')]
+    # The size of some files is not known. They are the last resort.
+    found = [f for f in found if lines_of(f)] or found
+    ways = {}
+    for f in found:
+        parts = [f] if has(f, 'acodec') or alone is None else [f, alone]
+        rank = picture_rank(f)
+        known = ways.get(lines_of(f))
+        if known is None or rank > known[0]:
+            ways[lines_of(f)] = (rank, parts)
+    return {lines: parts for lines, (_, parts) in ways.items()}
+
+
+def photo(entry):
+    """The largest picture of a post that is a photo. Sites list it where a video has its preview."""
+    known = [t for t in entry.get('thumbnails') or [] if t.get('url')]
+    if not known:
+        return None
+    best = max(known, key=lambda t: (t.get('width') or 0) * (t.get('height') or 0))
+    ending = re.search(r'\.(jpe?g|png|webp|heic)$', best['url'].split('?')[0], re.IGNORECASE)
+    return {
+        'format_id': PHOTO, 'url': best['url'], 'ext': ending[1].lower() if ending else 'jpg', 'protocol': 'https',
+        'vcodec': 'none', 'acodec': 'none', 'width': best.get('width'), 'height': best.get('height'),
+    }
+
+
+def choose(formats, wanted):
+    """The files for a choice: 'sound', 'photo', or a number of lines at most. An older choice can be gone by now."""
+    formats = usable(formats)
+    if wanted == PHOTO:
+        return [f for f in formats if f.get('format_id') == PHOTO]
+    if wanted == SOUND:
+        alone = best_sound(formats)
+        return [alone] if alone else []
+    ways = pictures(formats)
+    if not ways:
+        return []
+    fitting = [lines for lines in ways if lines <= int(wanted)]
+    return ways[max(fitting) if fitting else min(ways)]
+
+
+def size(parts, seconds):
+    """Null as soon as one part is unknown."""
+    total = 0
+    for f in parts:
+        known = number(f.get('filesize')) or number(f.get('filesize_approx'))
+        kilobits = rate(f) or (0 if has(f, 'vcodec') else USUAL_SOUND)
+        if not known and seconds and kilobits:
+            known = int(kilobits * 125 * seconds)
+        if not known:
+            return None
+        total += known
+    return total
+
+
+# What yt-dlp is told
+
+
+def options(order, logger):
+    site = order['site']
+    return {
+        'quiet': True,
+        # A post without a video is no fault: it can be a photo. The reason then comes as a warning.
+        'ignore_no_formats_error': True,
+        'noprogress': True,
+        'logger': logger,
+        'color': 'never',
+        'allowed_extractors': [f'^{re.escape(name)}$' for name in EXTRACTORS[site]],
+        # Only the way through Ta7weel, which checks every address.
+        'proxy': order.get('proxy') or '',
+        'cachedir': order['cache'],
+        'js_runtimes': {'quickjs': {'path': order['quickjs']}} if order.get('quickjs') else {},
+        'noplaylist': True,
+        'playlist_items': f'1:{MAX_ITEMS}',
+        'socket_timeout': 25,
+        'extractor_retries': 1,
+        'retries': 3,
+        'fragment_retries': 5,
+        'skip_unavailable_fragments': False,
+        'hls_prefer_native': True,
+        'fixup': 'never',
+        'postprocessors': [],
+        'updatetime': False,
+        'windowsfilenames': True,
+        'ignoreerrors': False,
+        'writethumbnail': False,
+    }
+
+
+def flat(info):
+    """Every post as a list, also one with a single video. An entry can be missing."""
+    if info is None:
+        return []
+    entries = info.get('entries')
+    if entries is None:
+        return [info]
+    return [e for entry in entries for e in flat(entry)]
+
+
+class Refused(Exception):
+    def __init__(self, kind, message=''):
+        super().__init__(message)
+        self.kind = kind
+
+
+def refuse_live(entry):
+    if entry.get('is_live') or entry.get('live_status') in ('is_live', 'is_upcoming', 'post_live'):
+        raise Refused('live')
+
+
+def with_photo(entry, site):
+    """Instagram describes its photos like videos that have nothing but a preview."""
+    if site == 'instagram' and not entry.get('formats') and not entry.get('url'):
+        still = photo(entry)
+        if still:
+            entry['formats'] = [still]
+    return entry
+
+
+def reason(logger):
+    """Why a post has nothing to download, as far as the site has said it."""
+    for message in reversed(logger.warnings):
+        for kind, pattern in REASONS:
+            if pattern.search(message):
+                return kind
+    return 'empty'
+
+
+def look(yt_dlp, order, logger):
+    with yt_dlp.YoutubeDL({**options(order, logger), 'skip_download': True}) as ydl:
+        info = ydl.extract_info(order['url'], download=False)
+    entries = flat(info)
+    items = []
+    for place, entry in enumerate(entries):
+        refuse_live(entry)
+        with_photo(entry, order['site'])
+        formats = usable(entry.get('formats') or ([entry] if entry.get('url') else []))
+        seconds = entry.get('duration')
+        ways = pictures(formats)
+        alone = best_sound(formats)
+        still = choose(formats, PHOTO)
+        versions = [
+            {'lines': lines, 'size': size(ways[lines], seconds)}
+            for lines in sorted(ways, reverse=True)
+        ]
+        if not versions and not alone and not still:
+            if any(f.get('has_drm') for f in entry.get('formats') or []):
+                raise Refused('protected')
+            continue
+        items.append({
+            'place': place,
+            'title': text(entry.get('title')),
+            'thumbnail': text(entry.get('thumbnail'), 8000),
+            'seconds': number(seconds),
+            'versions': versions,
+            'sound': {'size': size([alone], seconds)} if alone else None,
+            'photo': still[0]['ext'] if still else None,
+        })
+    if not items:
+        raise Refused(reason(logger))
+    first = entries[0]
+    say(
+        'found',
+        title=text(info.get('title')) or text(first.get('title')),
+        author=text(first.get('uploader')) or text(first.get('channel')) or text(first.get('uploader_id')),
+        licence=text(first.get('license')),
+        items=items,
+        more=(info.get('playlist_count') or 0) > MAX_ITEMS,
+    )
+
+
+class Meter:
+    """Adds up the parts, and speaks four times a second."""
+
+    def __init__(self):
+        self.parts = []
+        self.done = {}
+        self.sizes = {}
+        self.spoken = 0
+
+    def expect(self, parts, seconds):
+        self.parts = [f['format_id'] for f in parts]
+        self.sizes = {f['format_id']: size([f], seconds) for f in parts}
+
+    def hook(self, state):
+        part = state.get('info_dict', {}).get('format_id')
+        self.done[part] = state.get('downloaded_bytes') or state.get('total_bytes') or self.done.get(part, 0)
+        total = number(state.get('total_bytes')) or number(state.get('total_bytes_estimate'))
+        if total:
+            self.sizes[part] = total
+        now = time.monotonic()
+        if now - self.spoken < 0.25 and state.get('status') != 'finished':
+            return
+        self.spoken = now
+        sizes = [self.sizes.get(p) for p in self.parts]
+        whole = sum(sizes) if sizes and all(sizes) else None
+        done = sum(self.done.values())
+        say('progress', done=done, total=max(whole, done) if whole else None)
+
+
+def resolved(ydl, info, depth=3):
+    """Follows an answer that only names another address, such as the one behind a short link."""
+    while depth and info.get('_type') in ('url', 'url_transparent'):
+        info = ydl.extract_info(info['url'], download=False, process=False, ie_key=info.get('ie_key'))
+        depth -= 1
+    return info
+
+
+def fetch(yt_dlp, order, logger):
+    meter = Meter()
+    chosen = []
+
+    def selector(context):
+        parts = choose(context.get('formats'), order['wanted'])
+        chosen.clear()
+        for f in parts:
+            if f['format_id'] == PHOTO:
+                kind = PHOTO
+            elif not has(f, 'vcodec'):
+                kind = SOUND
+            else:
+                kind = COMPLETE if len(parts) == 1 else PICTURE
+            # Another format must never continue the file of this one, so its name is in the name of the file.
+            name = f"{kind}-{re.sub(r'[^0-9A-Za-z]+', '_', str(f['format_id']))[:40]}"
+            file = os.path.join(order['folder'], f'{name}.{f.get("ext") or "mp4"}')
+            chosen.append({'kind': kind, 'file': file, 'plain': is_plain(f)})
+            yield {**f, 'ta7weel_name': name}
+
+    params = {
+        **options(order, logger),
+        'format': selector,
+        'paths': {'home': order['folder']},
+        'outtmpl': {'default': '%(ta7weel_name)s.%(ext)s'},
+        'progress_hooks': [meter.hook],
+    }
+    with yt_dlp.YoutubeDL(params) as ydl:
+        info = resolved(ydl, ydl.extract_info(order['url'], download=False, process=False))
+        entries = flat(info)
+        if order['place'] >= len(entries):
+            raise Refused('gone')
+        entry = with_photo(resolved(ydl, entries[order['place']]), order['site'])
+        refuse_live(entry)
+        meter.expect(choose(entry.get('formats'), order['wanted']), entry.get('duration'))
+        extra = {'extractor': order['site'], 'extractor_key': order['site'], 'webpage_url': order['url'],
+                 'original_url': order['url']}
+        ydl.process_ie_result(entry, download=True, extra_info=extra)
+    if not chosen:
+        raise Refused(reason(logger))
+    if not all(os.path.isfile(part['file']) for part in chosen):
+        raise Refused('broken', 'A part is missing')
+    say('done', files=chosen)
+
+
+# What went wrong
+
+
+def causes(error):
+    seen = []
+    while error is not None and error not in seen:
+        seen.append(error)
+        inner = getattr(error, 'exc_info', None)
+        error = getattr(error, 'cause', None) or (inner[1] if inner else None) or error.__cause__ or error.__context__
+    return seen
+
+
+def explain(error):
+    """One of the kinds that Ta7weel knows. 'broken' means that yt-dlp no longer understands the site."""
+    if isinstance(error, Refused):
+        return error.kind
+    chain = causes(error)
+    if any(isinstance(e, OSError) and e.errno == 28 for e in chain):
+        return 'full'
+    names = {type(e).__name__ for e in chain}
+    messages = ' | '.join(str(e) for e in chain)
+    if 'GeoRestrictedError' in names:
+        return 'country'
+    if 'UserNotLive' in names:
+        return 'live'
+    if 'UnsupportedError' in names or 'No suitable extractor' in messages:
+        return 'elsewhere'
+    # The door of Ta7weel says this about an address that it does not let through.
+    if 'Tunnel connection failed: 403' in messages:
+        return 'refused'
+    for kind, pattern in REASONS:
+        if pattern.search(messages):
+            return kind
+    if names & {'TransportError', 'IncompleteRead', 'ProxyError', 'SSLError', 'HTTPError', 'TimeoutError',
+                'ConnectionError', 'ConnectionResetError', 'ContentTooShortError'}:
+        return 'connection'
+    return 'broken'
+
+
+def main():
+    order = json.loads(sys.stdin.buffer.readline())
+    end_with_the_app()
+    sys.path.insert(0, order['ytdlp'])
+    # Nothing but events may reach the output.
+    sys.stdout = sys.stderr
+    logger = Quiet()
+    try:
+        import yt_dlp
+        from yt_dlp.version import __version__
+        # All of these are needed for the first link. Loaded once, Python keeps them in a faster form.
+        from yt_dlp.extractor import instagram, tiktok, twitter, youtube  # noqa: F401
+        task = {'look': look, 'fetch': fetch}.get(order['task'])
+        for attempt in range(TRIES if task else 0):
+            try:
+                task(yt_dlp, order, logger)
+                break
+            except Exception as error:  # noqa: BLE001
+                # TikTok in particular closes the connection now and then, and answers the next time.
+                if attempt + 1 == TRIES or explain(error) != 'connection':
+                    raise
+                time.sleep(2 * (attempt + 1))
+        if task is None:
+            say('ready', version=__version__)
+    except BaseException as error:  # noqa: BLE001
+        say('problem', kind=explain(error), text=str(error)[:2000])
+        if order.get('debug'):
+            print('\n'.join(logger.lines), file=sys.stderr)
+    # Threads of yt-dlp must not hold up the end.
+    sys.__stdout__.flush()
+    os._exit(0)
+
+
+if __name__ == '__main__':
+    main()

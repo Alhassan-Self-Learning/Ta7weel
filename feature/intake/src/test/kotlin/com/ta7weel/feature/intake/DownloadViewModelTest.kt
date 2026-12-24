@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.ta7weel.core.database.HistoryDatabase
 import com.ta7weel.core.files.InputReader
 import com.ta7weel.core.files.Publisher
@@ -25,8 +26,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -50,7 +51,8 @@ class DownloadViewModelTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val history = HistoryDatabase.open(context)
-    private val scope = CoroutineScope(Dispatchers.IO + Job())
+    private val work = SupervisorJob()
+    private val scope = CoroutineScope(Dispatchers.IO + work)
     private val settings = SettingsStore(context, scope)
     private val photos = setOf(FileFormat.Heic, FileFormat.Jpeg)
     private val planner = ConversionPlanner(
@@ -73,17 +75,23 @@ class DownloadViewModelTest {
             override fun formatCount(value: Int) = "$value"
             override fun formatPercent(value: Int) = "$value"
             override fun openActivity() = Intent()
-        }
+        },
+        scope = scope
     )
     private val model by lazy { DownloadViewModel(DownloadStarter(jobs, context), planner, settings) }
     private val link = checkNotNull(Link.parse("https://files.example.org/IMG_1.heic"))
 
     @Before
-    fun prepare() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun prepare() {
+        // The job system uses it in the background. Without it, the test that runs next would fail.
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
 
     @After
     fun close() {
-        scope.cancel()
+        // What still runs would miss the history, and the test that runs next would fail for it.
+        runBlocking { work.cancelAndJoin() }
         history.close()
         Dispatchers.resetMain()
     }

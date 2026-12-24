@@ -28,6 +28,7 @@ import com.ta7weel.source.api.LinkRoute
 import com.ta7weel.source.api.RemoteItem
 import com.ta7weel.source.api.Resolution
 import com.ta7weel.source.api.SourceResolver
+import com.ta7weel.source.social.PostChoice
 import java.io.File
 import kotlinx.coroutines.flow.first
 
@@ -38,6 +39,7 @@ internal class DownloadWork(
     private val direct: SourceResolver,
     private val files: FileTransfer,
     private val streams: StreamDownload,
+    private val posts: PostDownload,
     private val jobs: JobDao,
     private val staging: StagingArea,
     private val settings: SettingsStore
@@ -56,6 +58,10 @@ internal class DownloadWork(
             val begun = streams.begun(folder)
             val isKnown = options.picked != null || begun != null || files.hasBegun(folder)
             requireAllowed(link)
+            options.picked?.choice?.let { text ->
+                val choice = PostChoice.parse(text) ?: throw FileProblem(ErrorCode.Unknown, "Not a choice")
+                return listOf(produced(posts.run(link, choice, folder, progress), job.inputName))
+            }
             val name = if (isKnown) job.inputName else find(link, allowHttp, task)
             val request = DownloadRequest(
                 address = link.address,
@@ -72,14 +78,26 @@ internal class DownloadWork(
             }
             return listOf(produced(streams.run(kind, request, progress), name))
         } catch (e: WebProblem) {
-            throw jobProblem(e, progress.gained, canContinue = files.hasBegun(folder) || streams.begun(folder) != null)
+            throw jobProblem(e, progress.gained, canContinue(folder, options))
         }
     }
 
-    private fun requireAllowed(link: Link) = when (classifier().classify(link)) {
+    private fun canContinue(folder: File, options: DownloadOptions): Boolean =
+        // The program for posts looks for the beginning of its files by itself.
+        options.picked?.choice != null || files.hasBegun(folder) || streams.begun(folder) != null
+
+    private fun requireAllowed(link: Link) = when (val route = classifier().classify(link)) {
         is LinkRoute.HandOff -> throw FileProblem(ErrorCode.RestrictedPlatform, "The site allows no downloads")
+
         LinkRoute.PrivateNetwork -> throw FileProblem(ErrorCode.PrivateAddress, "A private address")
-        is LinkRoute.Open, LinkRoute.Direct -> Unit
+
+        is LinkRoute.Open -> if (classifier().openPlatform(route.platform.id)?.isOn != true) {
+            throw FileProblem(ErrorCode.RestrictedPlatform, "The platform is switched off")
+        } else {
+            Unit
+        }
+
+        LinkRoute.Direct -> Unit
     }
 
     private suspend fun find(link: Link, allowHttp: Boolean, task: JobTask): String {

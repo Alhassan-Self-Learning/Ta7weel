@@ -1,5 +1,5 @@
 The first release.
 • Convert photos, video, audio, PDF and Office files on the phone
-• Download from direct links, podcasts and open networks
+• Download from direct links, podcasts and many public posts
 • A library of everything that Ta7weel made
 • A crash report that stays on your phone until you share it

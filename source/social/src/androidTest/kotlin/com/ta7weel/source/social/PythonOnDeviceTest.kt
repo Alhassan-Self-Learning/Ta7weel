@@ -1,0 +1,303 @@
+package com.ta7weel.source.social
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.core.network.WebClient
+import com.ta7weel.core.network.WebTunnel
+import com.ta7weel.source.api.Link
+import com.ta7weel.source.api.PostProblem
+import com.ta7weel.source.api.Resolution
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.InetAddress
+import java.net.Socket
+import java.security.KeyStore
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The real Python with the real yt-dlp, on Android. Every address of X leads to a server inside this test, which has
+ * certificates of its own, so nothing goes to the platform.
+ */
+@RunWith(AndroidJUnit4::class)
+class PythonOnDeviceTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val server = MockWebServer()
+    private val asked = CopyOnWriteArrayList<String>()
+    private val film = byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray() + Random(1).nextBytes(FILM)
+    private var post = POST
+    private var isSlow = false
+    private val folder = File(context.cacheDir, "post")
+
+    private val program = PythonProgram(
+        context,
+        openDoor = {
+            WebTunnel { host, _ ->
+                asked += host
+                Socket(InetAddress.getByName("127.0.0.1"), server.port)
+            }
+        },
+        certificatesOfPhone = { asset("test-authority.pem") }
+    )
+
+    private fun asset(name: String) =
+        InstrumentationRegistry.getInstrumentation().context.assets.open(name).use { it.readBytes() }
+
+    private fun ytDlp(releases: String = "http://127.0.0.1:1") = YtDlp(
+        context,
+        WebClient(guard = { null }, version = "1", isAllowed = { true }),
+        releases
+    ) { program.run(org.json.JSONObject().put("task", "check"), it).optString("version") }
+
+    private fun downloads() = SocialDownloads(program, ytDlp(), mayUpdate = { false }, CoroutineScope(Dispatchers.IO))
+
+    @Before
+    fun start() {
+        File(context.noBackupFilesDir, "yt-dlp").deleteRecursively()
+        folder.deleteRecursively()
+        folder.mkdirs()
+    }
+
+    @After
+    fun close() = server.close()
+
+    private fun startX() {
+        val keys = KeyStore.getInstance("PKCS12")
+            .apply { load(ByteArrayInputStream(asset("test-server.p12")), PASSWORD) }
+        val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+            .apply { init(keys, PASSWORD) }.keyManagers
+        server.useHttps(SSLContext.getInstance("TLS").apply { init(managers, null, null) }.socketFactory)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                return when {
+                    path.endsWith("/guest/activate.json") -> json("""{"guest_token":"1"}""")
+                    path.endsWith("/TweetResultByRestId") -> json(post)
+                    path.endsWith(".mp4") -> film(request.headers["Range"])
+                    else -> MockResponse.Builder().code(404).build()
+                }
+            }
+        }
+        server.start()
+    }
+
+    private fun json(text: String) =
+        MockResponse.Builder().setHeader("Content-Type", "application/json").body(text).build()
+
+    private fun film(range: String?): MockResponse {
+        val start = range?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
+        val answer = MockResponse.Builder().body(Buffer().write(film, start, film.size - start))
+        if (range != null) {
+            answer.code(206).setHeader("Content-Range", "bytes $start-${film.size - 1}/${film.size}")
+        }
+        if (isSlow) answer.throttleBody(SLOW_BYTES, 1, TimeUnit.SECONDS)
+        return answer.build()
+    }
+
+    private fun running() = File("/proc").listFiles { file -> file.name.all(Char::isDigit) }.orEmpty().count {
+        try {
+            File(it, "cmdline").readText().contains("libpythonrun")
+        } catch (_: java.io.IOException) {
+            false
+        }
+    }
+
+    @Test
+    fun theYtDlpOfTheAppStarts() = runBlocking {
+        val ytDlp = ytDlp()
+        val answer = program.run(org.json.JSONObject().put("task", "check"), ytDlp.folder())
+        assertEquals("ready", answer.getString("event"))
+        // yt-dlp writes 2026.01.02, and its release is named the same.
+        assertEquals(ytDlp.version(), answer.getString("version"))
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun theJavaScriptThatYouTubeNeedsRuns() {
+        val engine = File(context.applicationInfo.nativeLibraryDir, "libqjs.so").path
+        val process = ProcessBuilder(engine, "-e", "print([1, 2, 3].map(n => n ** 2).join())").start()
+        assertEquals("1,4,9", process.inputStream.bufferedReader().readText().trim())
+        assertEquals(0, process.waitFor())
+    }
+
+    @Test
+    fun aPostIsReadAndItsVideoSaved() = runBlocking {
+        startX()
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse(ADDRESS))
+        val found = downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items
+        assertEquals("Somebody", found.post?.author)
+        assertEquals(listOf("720p", "270p"), found.items.map { it.label })
+        assertEquals(listOf("0/720", "0/270"), found.items.map { it.choice })
+
+        val heard = CopyOnWriteArrayList<Long>()
+        val file = downloads.fetch(SocialPlatform.X, ADDRESS, PostChoice(0, "720"), folder) { done, _ -> heard += done }
+            .single()
+        assertTrue(file.isPlain)
+        assertEquals(FetchedFile.Kind.Complete, file.kind)
+        assertArrayEquals(film, file.file.readBytes())
+        assertEquals(film.size.toLong(), heard.last())
+        assertEquals(setOf("api.x.com", "x.com", "video.twimg.com"), asked.toSet())
+        assertEquals(0, running())
+    }
+
+    @Test
+    fun aPausedDownloadEndsPythonAndGoesOnWhereItWas() = runBlocking {
+        startX()
+        isSlow = true
+        val downloads = downloads()
+        val choice = PostChoice(0, "720")
+        var done = 0L
+        val work = launch(Dispatchers.IO) {
+            downloads.fetch(SocialPlatform.X, ADDRESS, choice, folder) { now, _ -> done = now }
+        }
+        withTimeout(2.minutes) { while (done < SLOW_BYTES) delay(50.milliseconds) }
+        assertEquals(1, running())
+        withTimeout(2.seconds) { work.cancelAndJoin() }
+        delay(500.milliseconds)
+        assertEquals(0, running())
+
+        val begun = folder.listFiles().orEmpty().sumOf { it.length() }
+        assertTrue("$begun", begun in 1 until film.size)
+        isSlow = false
+        val file = downloads.fetch(SocialPlatform.X, ADDRESS, choice, folder) { _, _ -> }.single()
+        assertArrayEquals(film, file.file.readBytes())
+        val ranges = generateSequence { server.takeRequest(0, TimeUnit.SECONDS) }
+            .filter { it.url.encodedPath.endsWith(".mp4") }.map { it.headers["Range"] }.toList()
+        assertTrue("$ranges", ranges.last().orEmpty().matches(Regex("bytes=[1-9]\\d*-")))
+    }
+
+    @Test
+    fun aProtectedPostSaysSo() = runBlocking {
+        startX()
+        post = """{"data":{"tweetResult":{"result":{"__typename":"TweetUnavailable","reason":"Protected"}}}}"""
+        val link = checkNotNull(Link.parse(ADDRESS))
+        val answer = downloads().sources.single { it.matches(link) }.resolve(link)
+        assertEquals(Resolution.Refused(PostProblem.Private), answer)
+    }
+
+    @Test
+    fun aSiteWithAnotherCertificateGetsNothing() = runBlocking {
+        startX()
+        val strict = PythonProgram(
+            context,
+            openDoor = { WebTunnel { _, _ -> Socket(InetAddress.getByName("127.0.0.1"), server.port) } }
+        )
+        // The list of the certificates is only written once for each program.
+        val downloads = SocialDownloads(strict, ytDlp(), mayUpdate = { false }, CoroutineScope(Dispatchers.IO))
+        val problem = try {
+            downloads.look(SocialPlatform.X, ADDRESS)
+            null
+        } catch (e: SocialProblem) {
+            e
+        }
+        assertEquals(SocialProblem.Kind.Connection, problem?.kind)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun aNewerYtDlpTakesItsPlaceOnlyIfItStarts() = runBlocking {
+        val whole = context.assets.open("${YtDlp.ASSETS}/yt-dlp").use { it.readBytes() }
+        val releases = mapOf(
+            "2097.1.1" to renamed(whole, "2097.1.1"),
+            "2098.1.1" to renamed(whole, "2098.1.1", damaged = "yt_dlp/YoutubeDL.py")
+        )
+        var latest = "2097.1.1"
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                val program = releases.getValue(latest)
+                return when {
+                    path.endsWith("/latest") ->
+                        MockResponse.Builder().code(302).setHeader("Location", "/tag/$latest").build()
+
+                    path.endsWith("/SHA2-256SUMS") ->
+                        MockResponse.Builder().body("${YtDlp.sha256(program)}  yt-dlp\n").build()
+
+                    path.endsWith("/yt-dlp") -> MockResponse.Builder().body(Buffer().write(program)).build()
+
+                    else -> MockResponse.Builder().build()
+                }
+            }
+        }
+        server.start()
+        val ytDlp = ytDlp("http://127.0.0.1:${server.port}")
+        assertTrue(ytDlp.update())
+        assertEquals("2097.1.1", ytDlp.version())
+        latest = "2098.1.1"
+        assertFalse(ytDlp.update())
+        assertEquals("2097.1.1", ytDlp.version())
+    }
+
+    private fun renamed(program: ByteArray, version: String, damaged: String? = null): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        val start = program.indexOf('\n'.code.toByte()) + 1
+        ZipInputStream(ByteArrayInputStream(program, start, program.size - start)).use { from ->
+            ZipOutputStream(bytes).use { to ->
+                generateSequence { from.nextEntry }.forEach { entry ->
+                    to.putNextEntry(ZipEntry(entry.name))
+                    when (entry.name) {
+                        "yt_dlp/version.py" -> to.write(
+                            from.readBytes().decodeToString()
+                                .replace(Regex("__version__ = '.*'"), "__version__ = '$version'").toByteArray()
+                        )
+
+                        damaged -> to.write("this is no Python".toByteArray())
+
+                        else -> from.copyTo(to)
+                    }
+                }
+            }
+        }
+        return bytes.toByteArray()
+    }
+
+    private companion object {
+        const val ADDRESS = "https://x.com/somebody/status/1234567890123456789"
+        const val FILM = 3_000_000
+        const val SLOW_BYTES = 200_000L
+        val PASSWORD = "test".toCharArray()
+        val POST = """
+            {"data":{"tweetResult":{"result":{"__typename":"Tweet",
+            "core":{"user_results":{"result":{"legacy":{"name":"Somebody","screen_name":"somebody"}}}},
+            "legacy":{"full_text":"A film","id_str":"1234567890123456789","extended_entities":{"media":[
+            {"id_str":"1","type":"video","media_url_https":"https://pbs.twimg.com/media/a.jpg",
+            "video_info":{"duration_millis":10000,"variants":[
+            {"bitrate":256000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/480x270/small.mp4"},
+            {"bitrate":2176000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/1280x720/large.mp4"}
+            ]}}]}}}}}}
+        """.trimIndent()
+    }
+}

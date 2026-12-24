@@ -2,10 +2,12 @@ package com.ta7weel.core.network
 
 import com.ta7weel.core.model.ErrorCode
 import java.io.IOException
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
+import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
 import java.net.UnknownHostException
@@ -90,6 +92,49 @@ class WebClient(
         }
     }
 
+    /** A door for a program that makes its own requests. It lets nothing through that this client would refuse. */
+    fun tunnel(): WebTunnel = WebTunnel(::connect)
+
+    private fun connect(host: String, port: Int): Socket {
+        val url = HttpUrl.Builder().scheme("https").host(host).port(port).build()
+        check(url, allowHttp = false)
+        val proxy = proxies.select(url.toUri()).first()
+        val address = proxy.address() as? InetSocketAddress
+        val socket = if (proxy.type() == Proxy.Type.SOCKS) Socket(proxy) else Socket()
+        try {
+            when (proxy.type()) {
+                Proxy.Type.HTTP -> {
+                    val place = checkNotNull(address)
+                    socket.connect(InetSocketAddress(place.hostString, place.port), CONNECT_MILLIS)
+                    askProxy(socket, host, port)
+                }
+
+                // Looks the name up by itself.
+                Proxy.Type.SOCKS -> socket.connect(InetSocketAddress.createUnresolved(host, port), CONNECT_MILLIS)
+
+                else -> connectToAny(socket, publicAddresses(host), port)
+            }
+            return socket
+        } catch (e: IOException) {
+            socket.close()
+            throw explain(e)
+        }
+    }
+
+    /** A name can have an address of the new kind first that this network cannot reach. */
+    private fun connectToAny(socket: Socket, addresses: List<InetAddress>, port: Int) {
+        val place = addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull()
+        socket.connect(InetSocketAddress(place ?: throw UnknownHostException("No address"), port), CONNECT_MILLIS)
+    }
+
+    private fun askProxy(socket: Socket, host: String, port: Int) {
+        socket.getOutputStream().write("CONNECT $host:$port HTTP/1.1\r\nHost: $host:$port\r\n\r\n".toByteArray())
+        socket.soTimeout = CONNECT_MILLIS
+        val answer = WebTunnel.readHead(socket.getInputStream()).first()
+        socket.soTimeout = 0
+        if (answer.split(' ').getOrNull(1) != "200") throw IOException("The proxy of the phone says $answer")
+    }
+
     private fun answer(call: Call): Response = try {
         call.execute()
     } catch (e: IOException) {
@@ -169,6 +214,7 @@ class WebClient(
 
     companion object {
         private const val CONNECT_SECONDS = 20L
+        private const val CONNECT_MILLIS = CONNECT_SECONDS.toInt() * 1000
         private const val MAX_REDIRECTS = 10
         private val redirects = setOf(301, 302, 303, 307, 308)
 

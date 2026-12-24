@@ -29,11 +29,18 @@ class HandOffGuideTest {
         "whatsapp" to "wa.me"
     ).mapValues { (_, host) ->
         val link = checkNotNull(Link.parse("https://$host/a"))
-        (classifier.classify(link) as LinkRoute.HandOff).platform
+        when (val route = classifier.classify(link)) {
+            is LinkRoute.HandOff -> route.platform
+
+            // For its profiles and channels, and for posts that Ta7weel does not get.
+            is LinkRoute.Open -> route.platform
+
+            else -> error("$host is not known")
+        }
     }
 
     @Test
-    fun everyRestrictedPlatformHasAGuideInBothLanguages() = platforms.forEach { (id, platform) ->
+    fun everyPlatformWithAnAppHasAGuideInBothLanguages() = platforms.forEach { (id, platform) ->
         assertEquals(id, platform.id)
         val guide = checkNotNull(platform.guide) { id }
         val english = guide.steps("en")

@@ -10,7 +10,7 @@ data class Platform(
     val id: String,
     private val englishName: String,
     private val arabicName: String,
-    /** Only for a platform that does not allow downloads. */
+    /** The way over the official app. Null where Ta7weel never needs it. */
     val guide: HandOffGuide? = null
 ) {
     /** [language] is a code such as `ar`. */
@@ -43,7 +43,7 @@ sealed interface LinkRoute {
     /** The site does not allow downloads. No request may ever go to it. */
     data class HandOff(val platform: Platform) : LinkRoute
 
-    /** The site publishes its media through a documented interface. */
+    /** Ta7weel can ask the site what is in a post. Not every address there is one. */
     data class Open(val platform: Platform) : LinkRoute
 
     /** Not a known site, or one that serves plain files. The server has to say whether this is one. */
@@ -108,17 +108,28 @@ class LinkClassifier internal constructor(
 
         private fun route(entry: JSONObject): LinkRoute {
             val names = entry.getJSONObject("name")
-            val platform = Platform(entry.getString("id"), names.getString("en"), names.getString("ar"))
+            val platform = Platform(
+                id = entry.getString("id"),
+                englishName = names.getString("en"),
+                arabicName = names.getString("ar"),
+                guide = if (entry.has("guide")) guide(entry) else null
+            )
             return when (val route = entry.getString("route")) {
-                "handoff" -> LinkRoute.HandOff(platform.copy(guide = guide(entry)))
+                "handoff" -> {
+                    requireNotNull(platform.guide) { "${platform.id} needs a guide" }
+                    LinkRoute.HandOff(platform)
+                }
+
                 "open", OFF -> LinkRoute.Open(platform)
+
                 "direct" -> LinkRoute.Direct
+
                 else -> throw IllegalArgumentException("Unknown route $route")
             }
         }
 
         private fun guide(platform: JSONObject): HandOffGuide {
-            val entry = requireNotNull(platform.optJSONObject("guide")) { "$platform needs a guide" }
+            val entry = platform.getJSONObject("guide")
             val steps = entry.getJSONObject("steps")
             val note = entry.getJSONObject("note")
             return HandOffGuide(

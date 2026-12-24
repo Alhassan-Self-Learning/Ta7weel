@@ -4,7 +4,7 @@
     {
       "id": "youtube",
       "name": { "en": "YouTube", "ar": "يوتيوب" },
-      "route": "handoff",
+      "route": "open",
       "hosts": [
         "youtube.com",
         "youtu.be",
@@ -40,7 +40,7 @@
     {
       "id": "tiktok",
       "name": { "en": "TikTok", "ar": "تيك توك" },
-      "route": "handoff",
+      "route": "open",
       "hosts": [
         "tiktok.com",
         "tiktokv.com",
@@ -80,12 +80,13 @@
     {
       "id": "instagram",
       "name": { "en": "Instagram", "ar": "إنستغرام" },
-      "route": "handoff",
+      "route": "open",
       "hosts": [
         "instagram.com",
         "instagr.am",
         "ig.me",
-        "cdninstagram.com"
+        "cdninstagram.com",
+        "fbcdn.net"
       ],
       "guide": {
         "apps": [
@@ -154,7 +155,6 @@
         "fb.gg",
         "fb.watch",
         "facebook.net",
-        "fbcdn.net",
         "fbsbx.com",
         "messenger.com",
         "m.me"
@@ -220,7 +220,7 @@
     {
       "id": "x",
       "name": { "en": "X", "ar": "إكس" },
-      "route": "handoff",
+      "route": "open",
       "hosts": [
         "x.com",
         "twitter.com",

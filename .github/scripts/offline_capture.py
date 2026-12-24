@@ -147,7 +147,7 @@ def main():
         expect(states == ["Done"] * len(files), f"A conversion failed: {states}")
         shell(
             f"am start -W -a android.intent.action.SEND -t text/plain -n {APP}/com.ta7weel.app.ShareActivity "
-            "--es android.intent.extra.TEXT https://www.instagram.com/p/abcdefghijk/"
+            "--es android.intent.extra.TEXT https://www.facebook.com/share/v/abcdefghijk/"
         )
         time.sleep(10)
         shell("input keyevent KEYCODE_BACK")
@@ -157,7 +157,7 @@ def main():
         print(f"Packets that the app sent: {sent}")
         print(f"Names that anything on the phone looked up: {asked}")
         expect(sent == 0, f"The app sent {sent} packets")
-        curious = [name for name in asked if "example" in name or "instagram" in name]
+        curious = [name for name in asked if "example" in name or "facebook" in name or "fbcdn" in name]
         expect(not curious, f"Someone looked up {curious}")
 
         # The same recording has to see a download, or its silence means nothing.

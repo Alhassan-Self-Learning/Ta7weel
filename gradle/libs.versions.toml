@@ -34,6 +34,8 @@ media3 = "1.11.2"
 navigation3 = "1.2.2"
 okhttp = "5.5.1"
 pdfbox = "2.0.27.0"
+# Built by .github/workflows/python.yml from the sources in python/versions.env.
+python = "3.14.9-1"
 robolectric = "4.18.1"
 # Must be the build that this Robolectric version expects for API 37.
 robolectricSdk37 = "17-robolectric-16653203-i7"
@@ -43,6 +45,8 @@ spotless = "8.12.0"
 turbine = "1.2.1"
 uiautomator = "2.4.1"
 work = "2.12.0"
+# The app can load a newer one by itself. This is the one it starts with.
+ytdlp = "2026.12.12"
 
 [libraries]
 # UI
@@ -87,6 +91,7 @@ androidx-media3-transformer = { module = "androidx.media3:media3-transformer", v
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 ffmpeg = { module = "com.ta7weel:ffmpeg", version.ref = "ffmpeg" }
 libreoffice = { module = "com.ta7weel.libreoffice:libreoffice", version.ref = "libreoffice" }
+python = { module = "com.ta7weel:python", version.ref = "python" }
 pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
 
 # Network
@@ -105,6 +110,7 @@ robolectric-sdk37 = { module = "org.robolectric:android-all-instrumented", versi
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+ytdlp = { module = "yt-dlp:yt-dlp", version.ref = "ytdlp" }
 
 # Gradle plugins, used by build-logic
 gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
@@ -127,5 +133,6 @@ ta7weel-android-libreoffice = { id = "ta7weel.android.libreoffice" }
 ta7weel-android-robolectric = { id = "ta7weel.android.robolectric" }
 ta7weel-android-room = { id = "ta7weel.android.room" }
 ta7weel-android-screenshots = { id = "ta7weel.android.screenshots" }
+ta7weel-android-ytdlp = { id = "ta7weel.android.ytdlp" }
 ta7weel-jvm-library = { id = "ta7weel.jvm.library" }
 ta7weel-root = { id = "ta7weel.root" }

@@ -465,7 +465,9 @@ class JobSystem internal constructor(
             publisher: Publisher,
             inputs: InputReader,
             works: Set<JobWork>,
-            environment: JobEnvironment
+            environment: JobEnvironment,
+            /** Everything runs here. It ends with the app, or with a test. */
+            scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         ) = JobSystem(
             database = database,
             staging = staging,
@@ -483,7 +485,7 @@ class JobSystem internal constructor(
             notices = JobNotices(context, environment),
             stops = StopHistory(context),
             now = System::currentTimeMillis,
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            scope = scope,
             lowMemory = context.getSystemService(ActivityManager::class.java).isLowRamDevice
         )
     }

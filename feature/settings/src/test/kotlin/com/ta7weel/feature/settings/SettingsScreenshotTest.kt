@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollTo
@@ -42,6 +43,7 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
             val ffmpeg = licences().libraries().first()
             LicenceTextScreen(ffmpeg.name, licences().paragraphs(ffmpeg.texts), onBack = {})
         }),
+        Downloads("settings_downloads", { Screen() }),
         AfterCrash("settings_after_crash", { Screen(sample.copy(hasCrashReport = true)) }),
         Privacy("settings_privacy", {
             val language = LocalConfiguration.current.locales[0].language
@@ -62,6 +64,8 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
         // What is new after a crash is at the end of the settings.
         if (case == Case.AfterCrash) compose.onAllNodes(hasClickAction()).onLast().performScrollTo()
+        // The switches are for keeping the place, for Wi-Fi and for updates, from the top.
+        if (case == Case.Downloads) compose.onAllNodes(isToggleable()).onLast().performScrollTo()
         compose.assertLooksLike("${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }

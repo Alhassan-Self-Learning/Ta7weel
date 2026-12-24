@@ -46,6 +46,8 @@
     <string name="settings_links_body">المدة التي يتذكر فيها النشاط رابط تنزيل مكتمل. تبقى ملفاتك دائمًا.</string>
     <string name="settings_links_off">عدم الاحتفاظ</string>
     <string name="settings_links_forever">دائمًا</string>
+    <string name="settings_updates">تحديث برنامج تنزيل الفيديو</string>
+    <string name="settings_updates_body">تتغيّر المواقع كثيرًا. بعد استخدام رابط من يوتيوب أو إنستغرام أو تيك توك أو إكس، يبحث تحويل على GitHub عن إصدار جديد من yt-dlp، مرة في اليوم على الأكثر.</string>
     <plurals name="settings_links_days">
         <item quantity="zero">%1$s يوم</item>
         <item quantity="one">يوم واحد</item>
@@ -56,7 +58,7 @@
     </plurals>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">تحويل %1$s</string>
-    <string name="settings_about_body">يحوّل الصور والفيديو والصوت وملفات PDF وOffice على هاتفك، وينزّل الملفات من الروابط التي تسمح بذلك.</string>
+    <string name="settings_about_body">يحوّل الصور والفيديو والصوت وملفات PDF وOffice على هاتفك، وينزّل الملفات من الروابط.</string>
     <string name="settings_licences">التراخيص</string>
     <!-- GPL is the name of a licence and stays as it is. -->
     <string name="settings_licences_own">ترخيص تحويل</string>

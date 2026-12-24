@@ -67,9 +67,10 @@ class IntakeViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val bluesky = FakePlatform()
 
-    private fun model(isOff: Boolean = false) = bluesky.sources(context, isOff).let { sources ->
-        IntakeViewModel(InputReader(context), { LinkClassifier.load(context) }, { sources })
-    }
+    private fun model(platform: FakePlatform = bluesky, isOff: Boolean = false) =
+        platform.sources(context, isOff).let { sources ->
+            IntakeViewModel(InputReader(context), { LinkClassifier.load(context) }, { sources })
+        }
 
     private var model = model()
 
@@ -148,6 +149,19 @@ class IntakeViewModelTest {
             assertNotNull("The way to do it", state.platform.guide)
             network.assertUnused()
         }
+    }
+
+    /** Only a single post can be looked at. For a channel the guide is all there is. */
+    @Test
+    fun aPostOfAnOpenPlatformCanBeDownloadedAndItsOtherPagesNot() {
+        model = model(FakePlatform("x"))
+        val post = text("https://x.com/user/post/1") as IntakeState.Download
+        assertEquals("x", post.platform?.id)
+        val profile = text("https://x.com/user") as IntakeState.HandOff
+        assertEquals("x" to HandOffReason.NotAPost, profile.platform.id to profile.reason)
+        val other = text("https://www.facebook.com/user/post/1") as IntakeState.HandOff
+        assertEquals(HandOffReason.NeverContacted, other.reason)
+        network.assertUnused()
     }
 
     @Test

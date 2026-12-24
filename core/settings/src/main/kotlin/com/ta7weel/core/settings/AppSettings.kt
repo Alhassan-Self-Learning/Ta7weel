@@ -17,7 +17,9 @@ data class AppSettings(
     val parallelDownloads: Int = DEFAULT_PARALLEL_DOWNLOADS,
     /** Off removes the place a photo was taken from converted copies. */
     val keepLocation: Boolean = false,
-    val linkHistory: LinkHistory = LinkHistory.ThirtyDays
+    val linkHistory: LinkHistory = LinkHistory.ThirtyDays,
+    /** Whether the part that reads posts may replace itself with a newer official version. */
+    val updateDownloader: Boolean = true
 ) {
     init {
         require(parallelDownloads in PARALLEL_DOWNLOADS) { "$parallelDownloads downloads at once" }

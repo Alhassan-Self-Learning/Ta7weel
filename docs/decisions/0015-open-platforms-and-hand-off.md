@@ -1,5 +1,7 @@
 # 0015: Choices made while building the open platforms and the hand-off
 
+What is written here about YouTube, TikTok, Instagram and X was replaced by [0022](0022-link-downloads.md).
+
 **One place to switch a platform off.** In `source/api/src/main/assets/platforms.json`, write `off` instead of `open` as its route. Its links then get a message, and nothing is sent to it, not even for a link to a plain page. Nothing else has to change, and a test does this for each platform.
 
 **Opening the sheet asks the platform.** The picker cannot show what is in a post otherwise. This differs from links to files, where the site is contacted only after a tap on Download. The preview pictures come from the platform too, through the same `WebClient`.

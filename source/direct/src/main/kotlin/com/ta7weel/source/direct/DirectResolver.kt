@@ -33,8 +33,20 @@ class DirectResolver(private val web: WebClient, private val classifier: () -> L
 
     private fun handOff(problem: WebProblem): Resolution? {
         val address = problem.address?.takeIf { problem.code == ErrorCode.RestrictedPlatform } ?: return null
-        val route = Link.parse(address)?.let(classifier()::classify) as? LinkRoute.HandOff ?: return null
-        return Resolution.NeedsHandOff(route.platform)
+        return when (val route = Link.parse(address)?.let(classifier()::classify)) {
+            is LinkRoute.HandOff -> Resolution.NeedsHandOff(route.platform)
+            is LinkRoute.Open -> Resolution.NeedsHandOff(route.platform)
+            else -> null
+        }
+    }
+
+    /** A short link can lead to a post. What answers there is a page about it, and never the file. */
+    private fun requireNoPost(response: Response) {
+        val address = response.request.url.toString()
+        val route = Link.parse(address)?.let(classifier()::classify)
+        if (route is LinkRoute.Open && route.platform.guide != null) {
+            throw WebProblem(ErrorCode.RestrictedPlatform, "Leads to a post", address = address)
+        }
     }
 
     /** Null when the server does not answer this kind of question. Many only answer real downloads. */
@@ -42,6 +54,7 @@ class DirectResolver(private val web: WebClient, private val classifier: () -> L
         // Some servers send the file all the same. On a connection of its own it cannot get into the next answer.
         val request = Request.Builder().url(link.address).head().header("Connection", "close").build()
         web.open(request, allowHttp) { response ->
+            requireNoPost(response)
             if (response.isSuccessful) {
                 describe(
                     link,
@@ -62,6 +75,7 @@ class DirectResolver(private val web: WebClient, private val classifier: () -> L
             .header("Accept-Encoding", "identity")
             .build()
         return web.open(request, allowHttp) { response ->
+            requireNoPost(response)
             // 416 is what an empty file gives.
             WebAnswer.problem(response)?.takeIf { response.code != RANGE_NOT_POSSIBLE }?.let { throw it }
             val size = when (response.code) {

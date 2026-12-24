@@ -217,6 +217,12 @@ private fun ColumnScope.Downloads(downloads: DownloadSettings, onChange: (Downlo
         { label(it, format) },
         { onChange(downloads.copy(linkHistory = it)) }
     )
+    SwitchRow(
+        stringResource(R.string.settings_updates),
+        stringResource(R.string.settings_updates_body),
+        downloads.updateDownloader,
+        { onChange(downloads.copy(updateDownloader = it)) }
+    )
 }
 
 @Composable

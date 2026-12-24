@@ -16,6 +16,7 @@ import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.Transformer
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.NotEnoughSpace
@@ -71,6 +72,8 @@ internal class StreamJoiner(private val context: Context) {
                 val transformer = Transformer.Builder(context)
                     .setLooper(thread.looper)
                     .setAssetLoaderFactory(loaders)
+                    // Android's own writer refuses some kinds of video in an MP4 file.
+                    .setMuxerFactory(InAppMp4Muxer.Factory().setAttemptStreamableOutputEnabled(false))
                     .addListener(listener)
                     .build()
                 waiting.invokeOnCancellation { handler.post(transformer::cancel) }

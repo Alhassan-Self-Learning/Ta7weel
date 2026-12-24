@@ -1,0 +1,230 @@
+"""Tests of fetch.py. They need Python and nothing else, and never use the network.
+
+    python3 source/social/src/test/python/test_fetch.py
+"""
+
+import errno
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).parents[2] / 'main/assets/downloader/fetch.py'
+spec = importlib.util.spec_from_file_location('fetch', SCRIPT)
+fetch = importlib.util.module_from_spec(spec)
+sys.dont_write_bytecode = True
+spec.loader.exec_module(fetch)
+
+
+def file(name, **facts):
+    return {'format_id': name, 'url': f'https://example.org/{name}', 'protocol': 'https', 'ext': 'mp4', **facts}
+
+
+def video(name, height, codec='avc1.64', **facts):
+    return file(name, height=height, width=height * 16 // 9, vcodec=codec, acodec='none', **facts)
+
+
+def sound(name, codec='mp4a.40.2', **facts):
+    return file(name, vcodec='none', acodec=codec, ext='m4a', **facts)
+
+
+def names(parts):
+    return [f['format_id'] for f in parts]
+
+
+class Choosing(unittest.TestCase):
+    youtube = [
+        file('board', protocol='mhtml', ext='mhtml', vcodec='none', acodec='none'),
+        file('18', height=360, width=640, vcodec='avc1', acodec='mp4a', tbr=400),
+        video('134', 360, tbr=300), video('137', 1080, tbr=4000), video('248', 1080, 'vp9', tbr=5000),
+        video('401', 2160, 'av01.0', tbr=9000), video('313', 2160, 'vp9', tbr=9500),
+        sound('140', abr=129), sound('251', 'opus', abr=160),
+        sound('140-dub', abr=129, language_preference=-1),
+    ]
+
+    def test_a_number_of_lines_is_the_most(self):
+        self.assertEqual(['137', '140'], names(fetch.choose(self.youtube, '1080')))
+        self.assertEqual(['137', '140'], names(fetch.choose(self.youtube, '1439')))
+        self.assertEqual(['313', '140'], names(fetch.choose(self.youtube, '2160')))
+
+    def test_the_smallest_is_taken_when_all_are_larger(self):
+        self.assertEqual(360, fetch.lines_of(fetch.choose(self.youtube, '144')[0]))
+
+    def test_the_sound_is_the_original_in_a_format_that_plays_everywhere(self):
+        self.assertEqual(['140'], names(fetch.choose(self.youtube, 'sound')))
+
+    def test_an_upright_video_is_named_by_its_short_side(self):
+        self.assertEqual(1080, fetch.lines_of({'width': 1080, 'height': 1920}))
+        self.assertEqual(0, fetch.lines_of({}))
+
+    def test_a_picture_without_sound_loses_against_a_complete_file(self):
+        formats = [video('silent', 1920), file('whole', height=720, width=1280)]
+        self.assertEqual(['whole'], names(fetch.choose(formats, '1080')))
+
+    def test_a_silent_video_is_still_a_video(self):
+        self.assertEqual(['silent'], names(fetch.choose([video('silent', 720)], '720')))
+
+    def test_the_file_without_a_mark_is_better(self):
+        formats = [file('marked', height=720, width=1280, tbr=900, format_note='watermarked'),
+                   file('clean', height=720, width=1280, tbr=500)]
+        self.assertEqual(['clean'], names(fetch.choose(formats, '720')))
+
+    def test_a_protected_file_is_never_chosen(self):
+        formats = [video('locked', 1080, has_drm=True), file('open', height=360, width=640)]
+        self.assertEqual(['open'], names(fetch.choose(formats, '1080')))
+        self.assertEqual([], fetch.choose([video('locked', 1080, has_drm=True)], '1080'))
+
+    def test_only_a_photo_is_a_photo(self):
+        entry = fetch.with_photo({'thumbnails': [
+            {'url': 'https://e.org/s.jpg?x=1', 'width': 10, 'height': 10},
+            {'url': 'https://e.org/l.webp?x=1', 'width': 99, 'height': 99}]}, 'instagram')
+        self.assertEqual('webp', fetch.choose(entry['formats'], 'photo')[0]['ext'])
+        self.assertEqual([], fetch.choose(self.youtube, 'photo'))
+        self.assertNotIn('formats', fetch.with_photo({'thumbnails': [{'url': 'a'}]}, 'youtube'))
+
+    def test_a_size_is_only_given_when_all_of_it_is_known(self):
+        self.assertEqual(30, fetch.size([file('a', filesize=10), file('b', filesize_approx=20)], None))
+        self.assertIsNone(fetch.size([file('a', filesize=10), video('b', 10)], 5))
+        self.assertEqual(125_000, fetch.size([video('b', 10, tbr=100)], 10))
+        self.assertEqual(16_000, fetch.size([sound('s')], 1))
+
+    def test_only_one_ordinary_file_is_plain(self):
+        self.assertTrue(fetch.is_plain(file('a')))
+        self.assertFalse(fetch.is_plain(file('a', container='m4a_dash')))
+        self.assertFalse(fetch.is_plain(file('a', protocol='m3u8_native')))
+        self.assertFalse(fetch.is_plain(file('a', protocol='http_dash_segments')))
+
+
+class Explaining(unittest.TestCase):
+    """The sentences are those of yt-dlp."""
+
+    def check(self, kind, *messages):
+        for message in messages:
+            self.assertEqual(kind, fetch.explain(Exception(message)), message)
+
+    def test_what_a_site_says(self):
+        self.check('busy', "[youtube] a: Sign in to confirm you're not a bot. Use --cookies",
+                   'Unable to download JSON metadata: HTTP Error 429: Too Many Requests',
+                   'Your IP address is blocked from accessing this post')
+        self.check('protected', 'This video is DRM protected')
+        self.check('live', 'This live event will begin in 3 hours.', 'Premieres in 2 days')
+        self.check('empty', 'No video could be found in this tweet', 'There is no video in this post')
+        self.check('country', 'The uploader has not made this video available in your country')
+        self.check('private', 'Private video. Sign in if you have been granted access',
+                   'NSFW tweet requires authentication. Use --cookies',
+                   "Join this channel to get access to members-only content",
+                   'This account is private. Log in to follow this account')
+        self.check('gone', 'Video unavailable. This video has been removed by the uploader',
+                   'Unable to download webpage: HTTP Error 404: Not Found')
+        self.check('refused', 'Tunnel connection failed: 403 Forbidden')
+        self.check('elsewhere', "No suitable extractor (Generic) found for URL https://example.org")
+        self.check('broken', 'Unable to extract universal data for rehydration', "'NoneType' object has no attribute")
+
+    def test_what_the_phone_says(self):
+        full = OSError(errno.ENOSPC, 'No space left on device')
+        outer = Exception('unable to write data')
+        outer.__cause__ = full
+        self.assertEqual('full', fetch.explain(outer))
+        self.assertEqual('connection', fetch.explain(TimeoutError('timed out')))
+        self.assertEqual('connection', fetch.explain(ConnectionResetError('reset by peer')))
+
+    def test_a_circle_of_causes_has_an_end(self):
+        first, second = Exception('a'), Exception('b')
+        first.__cause__, second.__cause__ = second, first
+        self.assertEqual('broken', fetch.explain(first))
+
+
+FAKE = '''
+import os
+class YoutubeDL:
+    def __init__(self, params): self.params = params
+    def __enter__(self): return self
+    def __exit__(self, *rest): pass
+    def extract_info(self, url, download, process=True, ie_key=None):
+        print("this must not reach the output")
+        if "gone" in url: raise Exception("Video unavailable")
+        if "short" in url: return {"_type": "url", "url": "https://x.com/a", "ie_key": "Twitter"}
+        if "empty" in url:
+            self.params["logger"].warning("This account is private")
+            return {"title": "t", "formats": []}
+        return {"title": "\\u062a\\u062d\\u0648\\u064a\\u0644", "uploader": "u", "duration": 10, "formats": [
+            {"format_id": "p", "url": "https://e.org/p", "protocol": "https", "ext": "mp4", "height": 720, "width": 1280,
+             "vcodec": "avc1", "acodec": "none", "filesize": 4, "container": "mp4_dash"},
+            {"format_id": "s", "url": "https://e.org/s", "protocol": "https", "ext": "m4a", "vcodec": "none",
+             "acodec": "mp4a", "filesize": 2}]}
+    def process_ie_result(self, entry, download, extra_info):
+        for part in self.params["format"](entry):
+            name = self.params["outtmpl"]["default"] % {**part}
+            with open(os.path.join(self.params["paths"]["home"], name), "w") as f: f.write("data")
+            for hook in self.params["progress_hooks"]:
+                hook({"info_dict": part, "status": "finished", "downloaded_bytes": part["filesize"],
+                      "total_bytes": part["filesize"]})
+'''
+
+
+class Running(unittest.TestCase):
+    """The whole script with something small in place of yt-dlp."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        program = self.root / 'program/yt_dlp'
+        (program / 'extractor').mkdir(parents=True)
+        (program / '__init__.py').write_text(FAKE)
+        (program / 'version.py').write_text("__version__ = '2099.01.01'")
+        for name in ('__init__', 'instagram', 'tiktok', 'twitter', 'youtube'):
+            (program / f'extractor/{name}.py').write_text('')
+
+    def start(self):
+        return subprocess.Popen([sys.executable, '-B', SCRIPT], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True)
+
+    def ask(self, **order):
+        order = {'site': 'youtube', 'ytdlp': str(self.root / 'program'), 'cache': str(self.root),
+                 'folder': str(self.root), 'place': 0, **order}
+        with self.start() as process:
+            process.stdin.write(json.dumps(order) + '\n')
+            process.stdin.flush()
+            events = [json.loads(line) for line in process.stdout]
+        self.assertEqual(0, process.returncode)
+        return events
+
+    def test_it_says_its_version(self):
+        self.assertEqual([{'event': 'ready', 'version': '2099.01.01'}], self.ask(task='check'))
+
+    def test_it_looks(self):
+        found, = self.ask(task='look', url='https://youtu.be/a')
+        self.assertEqual('تحويل', found['title'])
+        self.assertEqual([{'lines': 720, 'size': 6}], found['items'][0]['versions'])
+        self.assertEqual({'size': 2}, found['items'][0]['sound'])
+
+    def test_it_fetches_both_parts(self):
+        *progress, done = self.ask(task='fetch', url='https://youtu.be/a', wanted='1080')
+        self.assertEqual([['picture', False], ['sound', True]], [[f['kind'], f['plain']] for f in done['files']])
+        self.assertTrue(all(os.path.isfile(f['file']) for f in done['files']))
+        self.assertEqual({'event': 'progress', 'done': 6, 'total': 6}, progress[-1])
+
+    def test_it_follows_a_short_link(self):
+        *_, done = self.ask(task='fetch', url='https://t.co/short', wanted='sound', site='x')
+        self.assertEqual(['sound'], [f['kind'] for f in done['files']])
+
+    def test_it_explains(self):
+        self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/gone')[-1]['kind'])
+        self.assertEqual('private', self.ask(task='look', url='https://youtu.be/empty')[-1]['kind'])
+        self.assertEqual('gone', self.ask(task='fetch', url='https://youtu.be/a', wanted='1', place=5)[-1]['kind'])
+
+    def test_it_ends_with_the_app(self):
+        (self.root / 'program/yt_dlp/version.py').write_text('import time; time.sleep(60)')
+        with self.start() as process:
+            process.stdin.write(json.dumps({'task': 'check', 'ytdlp': str(self.root / 'program')}) + '\n')
+            process.stdin.close()
+            self.assertEqual(3, process.wait(timeout=10))
+
+
+if __name__ == '__main__':
+    unittest.main()

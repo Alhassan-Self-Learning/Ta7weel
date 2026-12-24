@@ -97,13 +97,14 @@ class ShareActivityTest {
     @Test
     fun noRestrictedPlatformIsEverContacted() {
         mapOf(
-            "https://www.youtube.com/watch?v=abc" to "YouTube",
-            "https://vm.tiktok.com/abc/" to "TikTok",
-            "https://www.instagram.com/reel/abc/" to "Instagram",
+            // Posts on these four are downloaded, see decision 0022. Everything else there is left alone.
+            "https://www.youtube.com/@channel" to "YouTube",
+            "https://www.tiktok.com/@user" to "TikTok",
+            "https://www.instagram.com/stories/user/123456/" to "Instagram",
+            "https://x.com/user" to "X",
             "https://www.threads.com/@user/post/abc" to "Threads",
             "https://www.facebook.com/share/v/abc/" to "Facebook",
             "https://t.snapchat.com/abc" to "Snapchat",
-            "https://x.com/user/status/1" to "X",
             "https://www.reddit.com/r/a/s/abc" to "Reddit",
             "https://t.me/channel/1" to "Telegram",
             "https://wa.me/123" to "WhatsApp"
@@ -112,6 +113,22 @@ class ShareActivityTest {
             compose.awaitText("Save it in $name first").assertIsDisplayed()
             compose.onNodeWithText("Open $name").assertIsDisplayed()
             compose.waitForIdle()
+            network.assertUnused()
+            sheet.close()
+        }
+    }
+
+    /** There is no Python on this computer, so this only shows that these links find their way to it. */
+    @Test
+    fun aPostOnOneOfTheFourIsGivenToYtDlp() {
+        listOf(
+            "https://youtu.be/jNQXAC9IVRw?si=abc",
+            "https://vm.tiktok.com/ZMabc123/",
+            "https://www.instagram.com/reel/BQ0eAlwhDrw/?igsh=abc",
+            "https://x.com/user/status/1234567890123456789?s=20"
+        ).forEach { link ->
+            open(share { putExtra(Intent.EXTRA_TEXT, link) })
+            compose.awaitText("This does not work on your phone").assertIsDisplayed()
             network.assertUnused()
             sheet.close()
         }

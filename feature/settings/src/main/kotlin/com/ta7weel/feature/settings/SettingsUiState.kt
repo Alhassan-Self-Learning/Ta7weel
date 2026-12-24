@@ -48,7 +48,12 @@ internal data class ChosenFolder(
 )
 
 @Immutable
-internal data class DownloadSettings(val wifiOnly: Boolean, val parallel: Int, val linkHistory: LinkHistory)
+internal data class DownloadSettings(
+    val wifiOnly: Boolean,
+    val parallel: Int,
+    val linkHistory: LinkHistory,
+    val updateDownloader: Boolean = true
+)
 
 internal class SettingsActions(
     val onChooseFolder: () -> Unit = {},

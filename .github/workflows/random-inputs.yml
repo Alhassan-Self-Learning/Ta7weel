@@ -38,6 +38,7 @@ jobs:
             tasks: >-
               :source:api:testDebugUnitTest --tests *Random*
               :source:open:testDebugUnitTest --tests *Random*
+              :source:social:testDebugUnitTest --tests *Random*
               :core:files:testDebugUnitTest --tests *Random*
               :core:network:testDebugUnitTest --tests *Random*
               :engine:document:testDebugUnitTest --tests *Random*

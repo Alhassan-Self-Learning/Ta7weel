@@ -46,6 +46,21 @@ dependencyResolutionManagement {
             metadataSources { ivyDescriptor() }
             content { includeModule("com.ta7weel", "ffmpeg") }
         }
+        // Our own build of Python, from the same place. See python/README.md.
+        ivy("https://github.com/Alhassan-Self-Learning/Ta7weel/releases/download") {
+            patternLayout {
+                ivy("python-[revision]/python-[revision].ivy.xml")
+                artifact("python-[revision]/python-[revision].[ext]")
+            }
+            metadataSources { ivyDescriptor() }
+            content { includeModule("com.ta7weel", "python") }
+        }
+        // The official releases of yt-dlp. The file has no ending there.
+        ivy("https://github.com/yt-dlp/yt-dlp/releases/download") {
+            patternLayout { artifact("[revision]/yt-dlp") }
+            metadataSources { artifact() }
+            content { includeModule("yt-dlp", "yt-dlp") }
+        }
     }
 }
 
@@ -76,4 +91,5 @@ include(":feature:settings")
 include(":source:api")
 include(":source:direct")
 include(":source:open")
+include(":source:social")
 include(":testing")

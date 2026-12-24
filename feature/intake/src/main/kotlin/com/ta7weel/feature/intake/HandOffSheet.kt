@@ -27,14 +27,20 @@ import com.ta7weel.source.api.Platform
 
 /** How to save something with the platform's own app. Nothing here contacts the platform. */
 @Composable
-internal fun HandOffSheet(platform: Platform, link: Link, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HandOffSheet(
+    platform: Platform,
+    link: Link,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    reason: HandOffReason = HandOffReason.NeverContacted
+) {
     val language = language()
     val name = platform.name(language)
     val guide = checkNotNull(platform.guide) { "${platform.id} has no guide" }
     val context = LocalContext.current
     SheetLayout(
         title = stringResource(R.string.intake_handoff_title, name),
-        supporting = stringResource(R.string.intake_handoff_body, name),
+        supporting = stringResource(reason.text, name),
         modifier = modifier,
         action = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -53,6 +59,13 @@ internal fun HandOffSheet(platform: Platform, link: Link, onClose: () -> Unit, m
         )
     }
 }
+
+private val HandOffReason.text: Int
+    get() = when (this) {
+        HandOffReason.NeverContacted -> R.string.intake_handoff_body
+        HandOffReason.NotAPost -> R.string.intake_handoff_body_posts
+        HandOffReason.PostRefused -> R.string.intake_handoff_body_refused
+    }
 
 /** The official app when it is there, and otherwise whatever opens links on this phone. */
 internal fun openOfficialApp(context: Context, guide: HandOffGuide, link: Link) {
