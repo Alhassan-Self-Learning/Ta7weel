@@ -30,13 +30,13 @@ After a crash, a download may repeat 1 MB at most. The drill fails when it repea
 | | At first | In the end |
 | --- | --- | --- |
 | Java memory | 17.8 MB | 17.9 MB |
-| Native memory | 26.0 MB | 28.8 MB |
-| All memory of the app | 149.9 MB | 160.9 MB |
-| Open files | 219 | 219 |
-| Threads | 72 | 78 |
+| Native memory | 26.0 MB | 28.3 MB |
+| All memory of the app | 149.5 MB | 160.4 MB |
+| Open files | 219 | 218 |
+| Threads | 74 | 77 |
 | Screens in memory | 1 | 1 |
 
-Memory rises slowly the whole time: 9 MB between round 9 and round 73, which is about 7 kB for each job. KINDS
+Memory rises slowly the whole time, by 11 MB in the hour, which is about 7 kB for each job. Android counts more than half of it as code that it compiles while the app runs (`Dalvik Other`, 7.6 MB of 13.4 MB since round 4), and 2.9 MB as native memory. `stress.py each` looked for a job that keeps the rest: it repeats every kind 16 times and measures before and after. It ran twice. No conversion added more than 0.3 MB of native memory, and none was among the highest both times. Downloads (0.2 and 0.3 MB) and turning the phone with the share sheet (0.2 and 0.5 MB) were. `stress.py screens` measures these two for longer, next to the settings of Android. The objects of the app itself stay at 18 MB.
 
 One thing is not in "open files": the emulator keeps one connection to its graphics (`/dev/goldfish_pipe`) for every encoded video. It does so without Ta7weel's engine too, which `aVideoLeavesNothingOpenThatAndroidWouldNot` shows on each version of Android. Phones do not have this device.
 
@@ -48,7 +48,7 @@ Seen once and never again: on Android 13 the test process crashed while the emul
 
 - The app sent 0 packets.
 - Only Android itself looked up names: `clientservices.googleapis.com` and `update.googleapis.com`.
-- To prove that the recording sees the app, one download follows: 12,168 packets.
+- To prove that the recording sees the app, one download follows: 7,223 packets.
 
 ## TalkBack
 

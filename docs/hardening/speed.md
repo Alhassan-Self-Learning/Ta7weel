@@ -6,20 +6,20 @@ Measured on 2026-12-24 with the `benchmark` build, which is the release build wi
 
 | What | Goal | On the emulator | Verdict |
 | --- | --- | --- | --- |
-| Cold start to usable screen | Under 800 ms | 0.79 to 1.10 s | Phone: waiting |
-| Share menu to visible sheet | Under 500 ms | 0.27 to 0.33 s for the window, 0.57 to 0.70 s until the sheet has read the link. 0.06 s when the app is open | Phone: waiting |
+| Cold start to usable screen | Under 800 ms | 0.77 to 1.10 s | Phone: waiting |
+| Share menu to visible sheet | Under 500 ms | 0.27 to 0.33 s for the window, 0.55 to 0.70 s until the sheet has read the link. 0.06 s when the app is open | Phone: waiting |
 | APK for one processor type, without LibreOffice | Under 40 MB | 14.5 MB for arm64-v8a | Met |
 | LibreOffice in it | None | 74.0 MB | |
-| 48-megapixel photo to JPEG | Under 3 s, no memory failure | 1.2 to 1.8 s | Phone: waiting |
-| One minute of 1080p video to 720p | Under 60 s | 66 to 97 s, without a chip for video | Phone: waiting |
-| New container for a 1 GB video | Under 20 s | 13.5 to 15.4 s | Phone: waiting |
-| Scrolling a library with 5,000 files | Under 1% slow frames | 2.0 to 2.2%. The settings of Android: 3.6% | Phone: waiting |
+| 48-megapixel photo to JPEG | Under 3 s, no memory failure | 1.1 to 1.8 s | Phone: waiting |
+| One minute of 1080p video to 720p | Under 60 s | 65 to 97 s, without a chip for video | Phone: waiting |
+| New container for a 1 GB video | Under 20 s | 13.0 to 15.4 s | Phone: waiting |
+| Scrolling a library with 5,000 files | Under 1% slow frames | 1.8 to 2.3%. The settings of Android: 3.6% | Phone: waiting |
 | Download after a crash | Repeats 1 MB at most | The drill `crash` fails above it, on five versions of Android | Met |
 | Lines of the core modules that tests run | 80% at least | 90.8% | Met |
 
 No goal was changed.
 
-The numbers are the range of six runs. GitHub gives every run another server, and a slow one is slow in all of them at once.
+The numbers are the range of eight runs. GitHub gives every run another server, and a slow one is slow in all of them at once.
 
 ## Why frames are late on the emulator
 
