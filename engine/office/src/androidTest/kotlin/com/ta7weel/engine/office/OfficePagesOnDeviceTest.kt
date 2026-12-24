@@ -115,6 +115,8 @@ class OfficePagesOnDeviceTest {
             assertEquals(name, EngineEvent.Output(), convert(samples.copyTo(folder, name)))
             val ink = ink()
             assertTrue("$name has pages with something on them: $ink", ink.isNotEmpty() && ink.first() > 1)
+            val pdf = output.readBytes().toString(Charsets.ISO_8859_1)
+            assertFalse("$name shows a mark for its comment", Regex("/Subtype ?/Text\\b") in pdf)
             assertNull("The process is gone", officeProcess())
         }
     }

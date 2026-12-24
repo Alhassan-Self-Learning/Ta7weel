@@ -14,6 +14,10 @@ The yes to LibreOffice and its conditions are in [0017](0017-office-documents.md
 
 **Arabic letters.** Many Arabic documents ask for Traditional Arabic or fonts like it, which no phone has. The free font Scheherazade 2.100 stands in for them, because it is as wide, and the pages break where they should. It adds 0.4 MB. Arabic in all other fonts, such as Arial, takes Noto Naskh Arabic, which Android has.
 
+**Comments stay out of the PDF.** By default LibreOffice puts a mark for each comment on the page, and in tables the marks cover the cells beside them. `LibreOffice.kt` switches that off. A field with the name of the file shows a neutral name such as `document.xlsx`, because LibreOffice gets a copy.
+
+**A trap on emulators:** `strncmp` in the emulator image of Android 14 for Intel processors can read past its limit into the next memory page, and LibreOffice ends when that page is closed. It showed with one presentation of 45 slides, on some runs only. The same test with Android's code for ARM processors found nothing, so phones are not affected.
+
 **DOC, XLS and PPT** can be converted now, to PDF only. Text and tables still come from our own readers, and those read the new formats only.
 
 **One kind of processor for each APK.** LibreOffice takes about 80 MB for each, so it is packed for `arm64-v8a`, which all test phones and nearly all phones with Android 10 or later have. On another phone the app works and offers no PDF for Office files. The library is packed inside of the APK. Android unpacks it at the installation, so the installed app takes about 190 MB more.

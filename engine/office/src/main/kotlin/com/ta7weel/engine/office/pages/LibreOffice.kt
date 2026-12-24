@@ -32,7 +32,7 @@ internal class LibreOffice private constructor(private val office: Office) {
             FileProblem(ErrorCode.DamagedFile, "LibreOffice does not open it: ${office.error.replace(url, "it")}")
         }
         // The answer of saveAs says little, so the file itself is the proof.
-        document.saveAs(Uri.fromFile(output).toString(), "pdf", "")
+        document.saveAs(Uri.fromFile(output).toString(), "pdf", PDF_OPTIONS)
         val start = ByteArray(PDF.length)
         val read = if (output.isFile) output.inputStream().use { it.read(start) } else -1
         if (read != start.size || start.decodeToString() != PDF) {
@@ -50,6 +50,10 @@ internal class LibreOffice private constructor(private val office: Office) {
 
     companion object {
         private const val PDF = "%PDF-"
+
+        /** Headings become bookmarks. Comments stay out, because their marks cover the text beside them. */
+        private const val PDF_OPTIONS =
+            """{"ExportBookmarks":{"type":"boolean","value":"true"},"ExportNotes":{"type":"boolean","value":"false"}}"""
         private const val MAIN_LIBRARY = "lo-native-code"
 
         /** The other libraries that the main one needs, each after those that it needs itself. */
