@@ -18,6 +18,44 @@ def shell(command):
     return subprocess.run(["adb", "shell", command], capture_output=True, text=True, timeout=120).stdout
 
 
+def scroll_and_count(name, package):
+    """Android's own count of late pictures while the same fingers scroll."""
+    width, height = map(int, re.search(r"(\d+)x(\d+)", shell("wm size")).groups())
+    shell(f"dumpsys gfxinfo {package} reset")
+    for start, end in [(0.8, 0.25)] * 8 + [(0.3, 0.8)] * 8:
+        shell(f"input swipe {width // 2} {int(height * start)} {width // 2} {int(height * end)} 150")
+        time.sleep(0.6)
+    report = shell(f"dumpsys gfxinfo {package}")
+    total = re.search(r"Total frames rendered: (\d+)", report)
+    late = re.search(r"Janky frames: (.*)", report)
+    half = re.search(r"50th percentile: (.*)", report)
+    print(f"Scrolling {name}: {late and late.group(1)} of {total and total.group(1)} late, half need {half and half.group(1)}")
+
+
+def compare_scrolling():
+    """How late the emulator itself is: a list that Google made, next to ours."""
+    shell("am start -W -a android.settings.SETTINGS")
+    time.sleep(3)
+    scroll_and_count("the settings of Android", "com.android.settings")
+    shell(f"am start -W -n {TEST} --es do fill")
+    end = time.monotonic() + 300
+    while "The library is full" not in shell("logcat -d -s Ta7weelSpeed") and time.monotonic() < end:
+        time.sleep(3)
+    shell("am force-stop com.ta7weel.app.benchmark")
+    shell("am start -W -n com.ta7weel.app.benchmark/com.ta7weel.app.MainActivity")
+    time.sleep(3)
+    shell("uiautomator dump /data/local/tmp/screen.xml")
+    screen = shell("cat /data/local/tmp/screen.xml")
+    place = re.search(r'(?:text|content-desc)="Library"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
+    left, top, right, bottom = map(int, place.groups())
+    shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+    time.sleep(3)
+    scroll_and_count("a library with 5,000 files", "com.ta7weel.app.benchmark")
+    scroll_and_count("it again, with the pictures loaded", "com.ta7weel.app.benchmark")
+    shell(f"am start -W -n {TEST} --es do empty")
+    time.sleep(10)
+
+
 def main():
     shell("logcat -c")
     shell(f"am start -W -n {TEST} --es do convert")
@@ -36,6 +74,7 @@ def main():
         print(shell("logcat -d -t 400 '*:W'")[-20_000:])
         print("::error::A conversion of the speed test failed.")
         sys.exit(1)
+    compare_scrolling()
 
 
 if __name__ == "__main__":
