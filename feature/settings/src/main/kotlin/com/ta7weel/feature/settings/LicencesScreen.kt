@@ -37,7 +37,8 @@ import com.ta7weel.core.designsystem.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val SOURCE = "https://github.com/Alhassan-Self-Learning/Ta7weel"
+/** The public page of the project. */
+internal const val SOURCE = "https://github.com/Alhassan-Self-Learning/Ta7weel"
 
 /** The licence of the app, and of everything by others in it. */
 @Composable

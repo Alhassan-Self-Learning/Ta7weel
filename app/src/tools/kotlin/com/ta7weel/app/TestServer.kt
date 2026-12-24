@@ -12,7 +12,7 @@ import okhttp3.Dns
  * Lets the emulator tests download from a server on the same machine, which has only a private address.
  *
  * One made-up name leads to one address, for as long as a test wants. Every other rule stays as it is. Only
- * debug builds have this, and there only tests and adb can turn it on.
+ * the debug build and the rehearsal have this, and there only tests and adb can turn it on.
  */
 internal object TestServer {
     const val HOST = "files.ta7weel.test"

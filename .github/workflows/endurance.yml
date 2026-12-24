@@ -53,14 +53,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # From the last check of main. Without it Maven Central answers "too many requests" now and then.
+      # From the emulator tests, because only those have the program that runs tests on an emulator. Without it Maven
+      # Central is asked, which answers "too many requests" now and then.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
-          restore-keys: gradle-check-
+          key: gradle-emulator-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
+          restore-keys: |
+            gradle-emulator-
+            gradle-check-
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

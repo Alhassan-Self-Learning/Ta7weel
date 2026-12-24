@@ -8,9 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Offers a form for problems, see .github/ISSUE_TEMPLATE. */
+private const val PROBLEMS = "$SOURCE/issues/new/choose"
 
 @Composable
 fun SettingsRoute(
@@ -19,11 +23,14 @@ fun SettingsRoute(
     onBack: () -> Unit,
     onBackgroundHelp: () -> Unit,
     onLicences: () -> Unit,
+    onPrivacy: () -> Unit,
+    onCrashReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val model: SettingsViewModel = hiltViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val browser = LocalUriHandler.current
     LifecycleStartEffect(model) {
         model.look()
         onStopOrDispose {}
@@ -48,7 +55,16 @@ fun SettingsRoute(
             onKeepLocation = model::keepLocation,
             onDownloads = model::change,
             onBackgroundHelp = onBackgroundHelp,
-            onLicences = onLicences
+            onLicences = onLicences,
+            onPrivacy = onPrivacy,
+            onReportProblem = {
+                try {
+                    browser.openUri(PROBLEMS)
+                } catch (_: IllegalArgumentException) {
+                    Toast.makeText(context, R.string.settings_no_browser, Toast.LENGTH_LONG).show()
+                }
+            },
+            onCrashReport = onCrashReport
         ),
         modifier = modifier
     )

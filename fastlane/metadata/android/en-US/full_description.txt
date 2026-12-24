@@ -1,0 +1,32 @@
+Ta7weel turns a file into the format you need. It works on the phone itself, so your files are not sent anywhere, and converting works in flight mode too.
+
+Share a file from any app and choose Ta7weel, or open Ta7weel and choose files.
+
+PHOTOS
+• JPEG, PNG, WebP, HEIC and AVIF
+• Smaller size, other quality, or under a file size that you set
+• The place where a photo was taken is removed, unless you want to keep it
+
+VIDEO AND AUDIO
+• Video to MP4, small enough for a message or as good as the original
+• Audio to MP3, M4A, Opus, OGG, FLAC or WAV, also out of a video
+• Cut a piece out, or make a GIF of it
+
+DOCUMENTS
+• Photos to PDF, and PDF pages to pictures
+• Merge, split, sort and turn the pages of a PDF
+• Word, Excel, PowerPoint and OpenDocument files to PDF, or only their text and tables
+
+DOWNLOADS
+• From direct links to a file, podcasts, and public posts on open networks that offer them
+• They continue after a break, and wait for Wi-Fi if you like
+• Ta7weel does not download from sites whose rules forbid it. For those, it shows how to share your own files from their app.
+• Download only what is yours or what you may save.
+
+IN YOUR HANDS
+• No ads, no account, no tracking, no payment
+• No access to all your files or photos. Ta7weel sees only what you choose
+• English and Arabic, light and dark, made for TalkBack and large text
+• The source code is open, under the GNU GPL 3.0
+
+Some formats depend on the phone. Ta7weel shows only those that yours can write.

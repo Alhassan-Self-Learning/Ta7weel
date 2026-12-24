@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -59,6 +60,9 @@ internal class TestPhone(
 
     /** Addresses of inputs that cannot be read any more. */
     val goneInputs: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** False just after the phone was restarted. */
+    val storageIsThere = MutableStateFlow(true)
 
     /** Waited for between two parts of a file that is being published. */
     var publishDelay: suspend () -> Unit = {}
@@ -158,7 +162,11 @@ internal class TestPhone(
             ),
             works = works,
             environment = environment,
-            publisher = JobSystem.PublisherAccess(::publish, { File(checkNotNull(it.path)).delete() }) {
+            publisher = JobSystem.PublisherAccess(
+                publish = ::publish,
+                remove = { File(checkNotNull(it.path)).delete() },
+                awaitStorage = { storageIsThere.first { it } }
+            ) {
                 shared.listFiles { file -> file.name.startsWith(".") }.orEmpty().forEach { it.delete() }
             },
             canRead = { it !in goneInputs },

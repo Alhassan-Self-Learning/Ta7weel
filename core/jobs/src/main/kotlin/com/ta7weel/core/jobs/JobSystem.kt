@@ -112,6 +112,7 @@ class JobSystem internal constructor(
     private val dao = database.jobs()
     private val store = JobStore(database, now)
     private val removeUnfinished = publisher.removeUnfinished
+    private val awaitStorage = publisher.awaitStorage
     private val copies = InputCopies(staging, scope)
 
     /** What the phone allows now. Watched only while someone listens. */
@@ -176,6 +177,8 @@ class JobSystem internal constructor(
 
     /** Puts jobs that were running when the process ended back in order. Nothing runs before this is done. */
     private suspend fun recover() {
+        // Just after a restart of the phone, every input would look as if it were gone.
+        if (!awaitStorage()) Log.w("Ta7weelJobs", "The shared storage did not come")
         dao.findUnfinished().filter { it.state.isActive }.forEach { job ->
             stops.record(lastSeen = store.progress(job.id)?.updatedAt ?: job.startedAt ?: job.createdAt)
             val settled = if (!hasInput(job)) {
@@ -193,7 +196,7 @@ class JobSystem internal constructor(
             try {
                 removeUnfinished(environment.settings.first().saveFolder)
             } catch (e: RuntimeException) {
-                // Just after a restart, the shared storage may not be there yet. The next start tries again.
+                // The storage can be broken or missing. The next start tries again.
                 Log.w("Ta7weelJobs", "Unfinished files could not be removed: ${e.javaClass.name}")
             }
             hosts.cleanUpRegularly()
@@ -445,6 +448,8 @@ class JobSystem internal constructor(
     internal class PublisherAccess(
         val publish: suspend (FinishedFile, Uri?, (Long) -> Unit) -> PublishedFile,
         val remove: suspend (Uri) -> Unit,
+        /** False when it gave up. */
+        val awaitStorage: suspend () -> Boolean = { true },
         val removeUnfinished: suspend (Uri?) -> Unit
     )
 
@@ -466,7 +471,12 @@ class JobSystem internal constructor(
             staging = staging,
             works = works,
             environment = environment,
-            publisher = PublisherAccess(publisher::publish, publisher::remove, publisher::removeUnfinished),
+            publisher = PublisherAccess(
+                publish = publisher::publish,
+                remove = publisher::remove,
+                awaitStorage = { publisher.awaitStorage() },
+                removeUnfinished = publisher::removeUnfinished
+            ),
             canRead = { inputs.canRead(Uri.parse(it)) },
             conditions = watchConditions(context),
             hosts = AndroidHosts(context),

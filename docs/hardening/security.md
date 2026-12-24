@@ -74,5 +74,5 @@ All libraries are at their newest stable version. One licence was wrong on the l
 ## What is still open
 
 - FFmpeg and LibreOffice have processes of their own, and that keeps a crash away from the app. It is no wall: Android gives these processes the same rights as the app, so a fault that lets a file run its own code would reach the private files. Android has a stricter kind of process without rights. Neither library can work in it as it is, because both open their files by name. Keeping both up to date is what counts.
-- The privacy page of the blueprint promises that a crash report is saved on the phone and can be shared. Nothing does that yet. It is a feature, so it is not part of this stage. See decision 0020.
+- The privacy page of the blueprint promises that a crash report is saved on the phone and can be shared. Nothing did that when this was written. Stage 14 added it, see decision 0021.
 - Phone makers write their own decoders for pictures and video. A crafted file can attack those from any app, and Ta7weel hands them the file as every gallery does. Android runs them in a process of their own.

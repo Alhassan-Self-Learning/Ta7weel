@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 16
-        versionName = "0.15.0"
+        versionCode = 100
+        versionName = "1.0.0"
     }
 
     // Stands for the media storage of Android.
@@ -45,6 +45,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // No signature. sign_release.sh adds it, so that no part of the build ever sees the key.
+        }
+        // The release build with the tools of the failure drills inside, so that the drills test the code as R8 leaves
+        // it. The real release is tested from outside, by release_check.py.
+        create("rehearsal") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".rehearsal"
+            signingConfig = signingConfigs.getByName("debug")
         }
         // The release build with a speed test inside, and open to the tools that measure it.
         create("benchmark") {
@@ -64,6 +73,15 @@ android {
     for (type in listOf("release", "benchmark")) {
         sourceSets.getByName(type).kotlin.directories += "src/shipped/kotlin"
     }
+    // The test jobs, for the failure drills. The gallery is only in the debug build.
+    for (type in listOf("debug", "rehearsal")) {
+        sourceSets.getByName(type) {
+            kotlin.directories += "src/tools/kotlin"
+            res.directories += "src/tools/res"
+        }
+    }
+    // The made-up job is in the debug build of its module, which the rehearsal does not use.
+    sourceSets.getByName("rehearsal").kotlin.directories += "../core/jobs/src/debug/kotlin"
     sourceSets.getByName("benchmark").assets.directories += "../testing/src/main/assets"
 }
 

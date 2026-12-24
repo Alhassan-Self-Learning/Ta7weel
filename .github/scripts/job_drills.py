@@ -3,7 +3,8 @@
 
 Each drill starts jobs that only count, breaks something, and then checks three things: the job is in the right
 state, the finished file has every line exactly once, and nothing half written is left. The drills whose name begins
-with "video" break the same things during real conversions, and "engine" crashes FFmpeg. Needs the debug app.
+with "video" break the same things during real conversions, and "engine" crashes FFmpeg. Needs the debug app, or
+with TA7WEEL_APP=com.ta7weel.app.rehearsal the release build with the same tools, which needs `adb root`.
 
 Run all of them with `job_drills.py`, or some with `job_drills.py kill network`.
 """
@@ -20,7 +21,9 @@ import sys
 import tempfile
 import time
 
-APP = "com.ta7weel.app.debug"
+APP = os.environ.get("TA7WEEL_APP", "com.ta7weel.app.debug")
+# Android opens the private folder of a debug app to adb. Any other takes the rights of root.
+IS_DEBUG = APP.endswith(".debug")
 TEST_JOBS = f"{APP}/com.ta7weel.app.TestJobsActivity"
 MAIN = f"{APP}/com.ta7weel.app.MainActivity"
 SAVED = "/sdcard/Download/Ta7weel"
@@ -50,17 +53,44 @@ def shell(command, check=True):
     return adb("shell", command, check=check).decode(errors="replace").strip()
 
 
+def inside(command):
+    """[command] in the private folder of the app."""
+    return f"run-as {APP} {command}" if IS_DEBUG else f"cd /data/data/{APP} && {command}"
+
+
 def as_app(command, check=False):
-    return shell(f"run-as {APP} {command}", check=check)
+    return shell(inside(command), check=check)
 
 
-def query(sql):
+def give_to_app():
+    """What root has written belongs to root. The app may only open what has its own name and its own label."""
+    if not IS_DEBUG:
+        # `stat -c %C` would be shorter, but Android 10 gives a label with it that does not exist.
+        label = "$(ls -Zd . | grep -o 'u:object_r:[^ ]*')"
+        as_app(f"chown -R $(stat -c %u:%g .) files && chcon -R {label} files", check=True)
+
+
+def become_root():
+    if IS_DEBUG:
+        return
+
+    def is_root():
+        # The connection ends when the rights change, and once also by itself right after the start of an emulator.
+        adb("wait-for-device", timeout=60)
+        adb("root", check=False)
+        adb("wait-for-device", timeout=60)
+        return shell("id -u", check=False) == "0"
+
+    wait("the rights of root", is_root, 60)
+
+
+def query(sql, name="history.db"):
     """Copies the database out, because the emulators have no sqlite3. A copy taken during a write is tried again."""
     for _ in range(10):
         with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "history.db")
+            path = os.path.join(folder, name)
             for ending in ("-wal", ""):
-                data = adb("exec-out", f"run-as {APP} cat databases/history.db{ending} 2>/dev/null", check=False)
+                data = adb("exec-out", inside(f"cat databases/{name}{ending} 2>/dev/null"), check=False)
                 with open(path + ending, "wb") as file:
                     file.write(data)
             try:
@@ -295,6 +325,7 @@ def restart_phone():
     time.sleep(10)
     adb("wait-for-device", timeout=300)
     wait("the restart", lambda: shell("getprop sys.boot_completed", check=False) == "1", 300)
+    become_root()
     wait("the storage", lambda: shell(f"ls -d {SAVED[:7]}", check=False) and as_app("ls databases"), 120)
 
 
@@ -333,7 +364,8 @@ def drill_files():
     folder = "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
     settings = json.dumps({"save_folder": folder}).replace('"', '\\"')
     as_app("mkdir -p files/datastore", check=True)
-    shell(f"run-as {APP} sh -c 'echo \"{settings}\" > files/datastore/settings.json'")
+    as_app(f"sh -c 'echo \"{settings}\" > files/datastore/settings.json'")
+    give_to_app()
     start("Conversion", 5)
     wait_for_states(["Done"], 60)
     problem = query("SELECT folder_problem FROM output")[0]["folder_problem"]
@@ -414,6 +446,7 @@ def start_files(files, targets):
     as_app("mkdir -p files", check=True)
     for name in names:
         as_app(f"cp /data/local/tmp/files/{name} files/{name}", check=True)
+    give_to_app()
     before = len(jobs())
     lists = f"--es video {','.join(names)} --es target {','.join(targets)}"
     shell(f"am start -W -n {TEST_JOBS} {lists} --es name test{next(rounds)}")
@@ -424,6 +457,7 @@ def start_video(extra=""):
     adb("push", str(LONG_VIDEO), "/data/local/tmp/drill.mp4")
     as_app("mkdir -p files", check=True)
     as_app("cp /data/local/tmp/drill.mp4 files/drill.mp4", check=True)
+    give_to_app()
     shell(f"am start -W -n {TEST_JOBS} --es video drill.mp4 --es name test{next(rounds)} {extra}")
     return wait("the job to exist", jobs, 30)[0]["id"]
 
@@ -536,7 +570,7 @@ def freeze_ffmpeg():
         "for i in $(seq 2400); do for steps in files/staging/*/*steps*; do if [ -s $steps ]; "
         f"then kill -STOP $(pidof {ENGINE}); exit; fi; done; sleep 0.05; done; exit 1"
     )
-    return subprocess.Popen(["adb", "shell", f"run-as {APP} sh -c '{loop}'"], stdout=subprocess.DEVNULL)
+    return subprocess.Popen(["adb", "shell", inside(f"sh -c '{loop}'")], stdout=subprocess.DEVNULL)
 
 
 def drill_engine():
@@ -584,8 +618,23 @@ def sdk():
 
 def fresh():
     """An app that was just installed. Files it saved earlier are removed too."""
+    # Android 10 opens an app again whose data is deleted while it is on the screen. It loses track of that process,
+    # because it still clears up the old one, and then ends it with a fault of its own.
+    go_home()
     shell(f"pm clear {APP}")
-    shell(f"rm -rf {SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*", check=False)
+    shell(f"am force-stop {APP}")
+    wait("the end of the app", lambda: not shell(f"pidof {APP}", check=False), 20)
+    delete_saved(f"{SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*")
+
+
+def delete_saved(paths):
+    """Deletes what the app has saved. [paths] are for the shell, with a space between them."""
+    if not IS_DEBUG:
+        # Android does not notice when root deletes a file, and would keep its name for the app of before.
+        for name in ("%/Ta7weel/%", "%/Download/drill-input%"):
+            where = f"_data LIKE '{name}'"
+            shell(f'content delete --uri content://media/external/file --where "{where}"', check=False)
+    shell(f"rm -rf {paths}", check=False)
 
 
 def explain():
@@ -600,6 +649,7 @@ def explain():
 
 def main():
     names = sys.argv[1:] or list(DRILLS)
+    become_root()
     failed = []
     for name in names:
         print(f"Drill: {name}", flush=True)

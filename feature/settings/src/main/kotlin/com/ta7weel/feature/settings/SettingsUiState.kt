@@ -36,7 +36,8 @@ internal data class SettingsUiState(
     val downloads: DownloadSettings,
     val files: Int = 0,
     val fileBytes: Long = 0,
-    val unfinishedBytes: Long = 0
+    val unfinishedBytes: Long = 0,
+    val hasCrashReport: Boolean = false
 )
 
 @Immutable
@@ -55,5 +56,8 @@ internal class SettingsActions(
     val onKeepLocation: (Boolean) -> Unit = {},
     val onDownloads: (DownloadSettings) -> Unit = {},
     val onBackgroundHelp: () -> Unit = {},
-    val onLicences: () -> Unit = {}
+    val onLicences: () -> Unit = {},
+    val onPrivacy: () -> Unit = {},
+    val onReportProblem: () -> Unit = {},
+    val onCrashReport: () -> Unit = {}
 )

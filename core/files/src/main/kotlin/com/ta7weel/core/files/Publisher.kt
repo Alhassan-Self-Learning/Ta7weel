@@ -8,9 +8,14 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A verified result in the staging area, ready to be given to the user. */
 data class FinishedFile(
@@ -82,11 +87,26 @@ class Publisher(context: Context, private val io: CoroutineDispatcher = Dispatch
 
     fun releaseAccess(folder: Uri) = pickedFolder.releaseAccess(folder)
 
+    /**
+     * Waits until the shared storage is there, which takes a moment after the phone was restarted. Until then every
+     * file in it looks as if it were gone. Gives up after [atMost], because a broken storage never comes.
+     */
+    suspend fun awaitStorage(atMost: Duration = 1.minutes): Boolean = withContext(io) {
+        withTimeoutOrNull(atMost) {
+            while (!sharedFolders.areThere()) delay(LOOK_AGAIN)
+            true
+        } ?: false
+    }
+
     /** Deletes what was half written when the app was killed. Call when the app starts. */
     suspend fun removeUnfinished(folder: Uri? = null) = withContext(io) {
         sharedFolders.removeUnfinished()
         folder?.let(pickedFolder::removeUnfinished)
         pickedFolder.removeUnfinished()
+    }
+
+    private companion object {
+        val LOOK_AGAIN = 250.milliseconds
     }
 }
 

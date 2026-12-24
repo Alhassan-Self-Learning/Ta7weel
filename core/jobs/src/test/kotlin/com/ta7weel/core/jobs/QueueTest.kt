@@ -298,6 +298,17 @@ class QueueTest {
     }
 
     @Test
+    fun aJobThatStartsWhileItIsCancelledLeavesNothingBehind() {
+        repeat(150) { round ->
+            // The end of the first lets the second begin, while that one is cancelled as well.
+            val ids = phone.submit(conversion("a.mkv", seconds = 60), conversion("b.mkv", seconds = 60))
+            phone.waitFor(ids[0], JobState.Running)
+            runBlocking { phone.jobs.cancelAll(JobKind.Conversion) }
+            assertEquals("Round $round", emptyList<String>(), phone.stagingFiles())
+        }
+    }
+
+    @Test
     fun workThatIgnoresCancelStillLeavesNothingBehind() {
         val ended = AtomicBoolean()
         val stubborn = object : JobWork {

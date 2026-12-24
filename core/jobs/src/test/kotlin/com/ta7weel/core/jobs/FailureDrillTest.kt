@@ -106,6 +106,21 @@ class FailureDrillTest {
         assertComplete(id, seconds = 40)
     }
 
+    /** Android tells its own scheduler first, and the app a moment later. */
+    @Test
+    fun androidStopsTheDownloadBeforeTheAppKnowsThatTheNetworkIsGone() {
+        val (id) = phone.submit(download(seconds = 40))
+        phone.waitForPercent(id, 20, 40)
+        phone.stopHosts(HostStop.System)
+        phone.waitForHosts()
+        assertEquals(JobState.Queued, phone.waitFor(id, JobState.Queued).state)
+        phone.conditions.value = Conditions(NetworkState.None, tooHot = false)
+        assertEquals(ErrorCode.NoConnection, phone.waitFor(id, JobState.Waiting).errorCode)
+        phone.conditions.value = Conditions(NetworkState.Metered, tooHot = false)
+        phone.jobs.onAppVisible()
+        assertComplete(id, seconds = 40)
+    }
+
     // 3. Fill the storage during a job.
 
     @Test
@@ -137,6 +152,24 @@ class FailureDrillTest {
         phone.jobs.onAppVisible()
         ids.forEach { phone.waitFor(it, JobState.Done) }
         assertEquals(3, phone.sharedFiles().size)
+        phone.sharedFiles().values.forEach { assertEquals(CountingWork.expected(10), it) }
+    }
+
+    @Test
+    fun theStorageComesLaterThanTheAppAfterARestart() {
+        val inputs = listOf("content://org.example/1", "content://org.example/2")
+        val ids = phone.submit(*inputs.map { conversion().copy(inputUri = Uri.parse(it)) }.toTypedArray())
+        phone.waitForPercent(ids[0], 50, 10)
+        phone.kill()
+        phone.storageIsThere.value = false
+        phone.goneInputs += inputs
+        phone.restartApp()
+        phone.jobs.onAppVisible()
+        Thread.sleep(300)
+        assertTrue("Nothing is gone, only not there yet", phone.all().none { it.state == JobState.Paused })
+        phone.goneInputs -= inputs.toSet()
+        phone.storageIsThere.value = true
+        ids.forEach { phone.waitFor(it, JobState.Done) }
         phone.sharedFiles().values.forEach { assertEquals(CountingWork.expected(10), it) }
     }
 

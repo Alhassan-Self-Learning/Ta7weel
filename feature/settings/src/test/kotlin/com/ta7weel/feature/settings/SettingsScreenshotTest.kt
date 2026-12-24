@@ -2,9 +2,14 @@ package com.ta7weel.feature.settings
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performScrollTo
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
+import com.ta7weel.core.files.CrashReport
 import com.ta7weel.core.model.FolderProblem
 import com.ta7weel.core.settings.AppLanguage
 import com.ta7weel.core.settings.LinkHistory
@@ -36,7 +41,14 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
         OneLicence("settings_licence", {
             val ffmpeg = licences().libraries().first()
             LicenceTextScreen(ffmpeg.name, licences().paragraphs(ffmpeg.texts), onBack = {})
-        })
+        }),
+        AfterCrash("settings_after_crash", { Screen(sample.copy(hasCrashReport = true)) }),
+        Privacy("settings_privacy", {
+            val language = LocalConfiguration.current.locales[0].language
+            PrivacyScreen(PrivacyPage.read(LocalContext.current.assets, language), onBack = {})
+        }),
+        Crash("settings_crash", { CrashScreen(CrashReportState.Saved(CrashReport(REPORT, savedAt = REPORT_TIME))) }),
+        NoCrash("settings_crash_none", { CrashScreen(CrashReportState.None) })
     }
 
     @get:Rule(order = 0)
@@ -48,6 +60,8 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
     @Test
     fun looksRightAndIsAccessible() {
         compose.setContent { Ta7weelTheme { Surface { case.content() } } }
+        // What is new after a crash is at the end of the settings.
+        if (case == Case.AfterCrash) compose.onAllNodes(hasClickAction()).onLast().performScrollTo()
         compose.assertLooksLike("${case.fileName}_${variant.suffix}")
         compose.assertAccessible()
     }
@@ -58,6 +72,24 @@ class SettingsScreenshotTest(private val case: Case, private val variant: Screen
         fun parameters() = Case.entries.flatMap { case -> ScreenVariant.entries.map { arrayOf(case, it) } }
     }
 }
+
+private const val REPORT_TIME = 1_798_113_600_000
+
+private val REPORT = """
+    Ta7weel 1.0.0 (100), com.ta7weel.app
+    Android 15 (API 35), arm64-v8a
+    Xiaomi 2201122G
+    2026-12-24T12:00:00Z
+
+    java.lang.IllegalStateException
+    \tat com.ta7weel.feature.library.LibraryViewModel.open(LibraryViewModel.kt:42)
+    \tat android.os.Handler.dispatchMessage(Handler.java:103)
+    Caused by: java.io.IOException
+    \tat com.ta7weel.core.files.InputReader.open(InputReader.kt:31)
+""".trimIndent().replace("\\t", "\t")
+
+@Composable
+private fun CrashScreen(state: CrashReportState) = CrashReportScreen(state, onBack = {}, onShare = {}, onDelete = {})
 
 @Composable
 private fun licences() = Licences(LocalContext.current.assets)

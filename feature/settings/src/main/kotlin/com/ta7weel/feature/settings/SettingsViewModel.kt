@@ -6,6 +6,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ta7weel.core.database.HistoryDatabase
+import com.ta7weel.core.files.CrashReports
 import com.ta7weel.core.files.Publisher
 import com.ta7weel.core.files.SavedFiles
 import com.ta7weel.core.files.StagingArea
@@ -34,6 +35,7 @@ internal class SettingsViewModel @Inject constructor(
     private val store: SettingsStore,
     private val publisher: Publisher,
     private val staging: StagingArea,
+    private val crashes: CrashReports,
     database: HistoryDatabase
 ) : ViewModel() {
     private val outputs = database.outputs()
@@ -46,21 +48,26 @@ internal class SettingsViewModel @Inject constructor(
         combine(store.settings.map { it.saveFolder }.distinctUntilChanged(), looks) { address, _ ->
             address?.toUri()?.let { ChosenFolder(publisher.nameOf(it), publisher.findProblem(it)) }
         }
-    private val unfinishedBytes: Flow<Long> = looks.map { staging.usedBytes() }
+
+    /** The bytes of unfinished work, and whether there is a crash report. */
+    private val privateFiles: Flow<Pair<Long, Boolean>> = looks.map {
+        staging.usedBytes() to withContext(Dispatchers.IO) { crashes.exists() }
+    }
 
     val state: StateFlow<SettingsUiState> = combine(
         store.settings,
         folder,
         refused,
         outputs.observeTotals(),
-        unfinishedBytes
-    ) { settings, folder, refused, totals, unfinished ->
+        privateFiles
+    ) { settings, folder, refused, totals, (unfinished, hasCrashReport) ->
         settings.toUi().copy(
             folder = folder,
             refused = refused,
             files = totals.files,
             fileBytes = totals.bytes,
-            unfinishedBytes = unfinished
+            unfinishedBytes = unfinished,
+            hasCrashReport = hasCrashReport
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAY_MILLIS), AppSettings().toUi())
 

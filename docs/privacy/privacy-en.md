@@ -1,0 +1,56 @@
+# Privacy
+
+Ta7weel (تحويل) converts files on your phone and downloads files from links that you give it. This page says what it does with your data. It is valid from version 1.0.
+
+## In short
+
+Ta7weel collects nothing about you. It has no account, no ads and no tracking, and it sends nothing to its developer. Your files stay on your phone.
+
+## Your files
+
+Ta7weel opens only the files that you choose or share with it. It converts them on the phone, without the internet. While it works, it keeps a copy in its private folder and removes it when the task ends. Finished files go to the shared folders of your phone or to a folder that you choose. There other apps can see them, like every photo or download.
+
+The place where a photo was taken is removed from converted copies. You can keep it in the settings or for a single conversion.
+
+## The internet
+
+Ta7weel uses the internet only for a link that you give it. It then connects to the server in that link, to the servers that this one names for the file, and to the public interface of Mastodon, Bluesky, PeerTube, Wikimedia Commons, the Internet Archive or a podcast, if the link leads there. Opening such a post in Ta7weel already asks for it, so that you can choose from what is in it. The same happens with a link to another site that looks like such a post. For all other links, nothing is sent before you tap Download.
+
+These servers see what every website sees: your internet address, what is asked for, and the name and version of the app. Ta7weel sends no cookies. What a server does with this is described in its own privacy policy.
+
+For links to YouTube, TikTok, Instagram, Facebook, Snapchat, X and Reddit, Ta7weel sends nothing at all. It only shows how to share your files from their own apps.
+
+## What stays on your phone
+
+- The list of your tasks and of your finished files. You can clear it in Activity. Your files stay.
+- The address of a finished download, for 30 days. In the settings you can choose always, 7 days, 1 day or not at all. A private download leaves neither a task nor an address in the list.
+- Your settings and presets.
+- A report of the last crash, if there was one.
+
+Android can keep a copy of your settings and presets in your Google account, if backups are switched on in your phone. The list of tasks, links, files and the crash report are never part of it. Everything on this list is deleted when you remove the app. Your finished files stay.
+
+## Crash reports
+
+If Ta7weel stops by itself, it saves a report on your phone. The report has the version of the app and of Android, the model of the phone, the time, and the place in the code. It does not have the names of your files, any link or anything from inside your files. Nobody gets it unless you share it. You can read it and delete it in the settings.
+
+## The clipboard
+
+Ta7weel reads the clipboard only when you tap Paste.
+
+## Permissions
+
+- **Notifications**: to show the progress and the end of your tasks. Ta7weel works without it.
+- **Internet and network state**: to download, and to wait for Wi-Fi when you want that.
+- **Work in the background, keep the phone awake, start after a restart**: to finish the tasks that you started, also when the screen is off or the phone was restarted.
+
+Ta7weel does not ask for access to all your files, your photos, your contacts, your location, the camera or the microphone.
+
+## Children
+
+Ta7weel collects no data from anyone, and so none from children.
+
+## Changes and questions
+
+If this page changes, the new version comes with an update of the app, and all older versions stay readable in the public source code. You can ask questions and report problems here:
+
+https://github.com/Alhassan-Self-Learning/Ta7weel/issues

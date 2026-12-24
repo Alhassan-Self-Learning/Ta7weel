@@ -21,6 +21,10 @@ class MediaStorage : ContentProvider() {
     /** False while the storage is not there, such as just after the phone has started. */
     var isReady = true
 
+    /** False in the first moments after a restart of the phone, when Android has not found the storage itself yet. */
+    @Volatile
+    var isKnown = true
+
     /** Runs when the answer to a question is ready, and before it is given. */
     @Volatile
     var afterQuery: () -> Unit = {}
@@ -38,6 +42,7 @@ class MediaStorage : ContentProvider() {
     override fun getType(uri: Uri) = "image/jpeg"
 
     override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? {
+        require(isKnown) { "Volume external_primary not found" }
         if (!isReady) return null
         // Everything here is complete, so there is nothing for the clean-up of half written files.
         if (s.orEmpty().contains(MediaStore.MediaColumns.IS_PENDING)) return MatrixCursor(checkNotNull(p))

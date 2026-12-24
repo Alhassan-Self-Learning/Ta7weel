@@ -67,6 +67,8 @@ internal class Timing(
     val saveProgressEvery: Duration = 1.seconds,
     /** How long a stopping job is waited for. */
     val stopWithin: Duration = 2.seconds,
+    /** How long the news of a lost connection can take to get to the app. */
+    val hearWithin: Duration = 5.seconds,
     val firstRetry: Duration = 10.seconds,
     val longestRetry: Duration = 5.minutes,
     /** A shorter wait is not worth giving the background time back for. */
@@ -134,6 +136,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                     } finally {
                         windingDown.unlock()
                     }
+                    parts.scope.launch { watchForReason() }
                 }
             }
         }
@@ -160,6 +163,14 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         val blocks = jobs.map { job -> blockOf(job, conditions, settings).also { explain(job, it) } }
         val ready = jobs.filterIndexed { index, _ -> blocks[index].let { it == null || it == ErrorCode.TooHot } }
         return if (ready.isEmpty()) nextRun(jobs, settings) else NextRun(networkFor(ready, settings))
+    }
+
+    /**
+     * Android can stop a host for a lost connection a moment before the app itself hears of it. The jobs would then
+     * stand in line without a reason, until the connection is back.
+     */
+    private suspend fun watchForReason() {
+        withTimeoutOrNull(parts.timing.hearWithin) { parts.conditions.collect { if (!isOpen()) plan() } }
     }
 
     /** Moves a job between queued and waiting. Returns true when that changed anything. */
@@ -214,6 +225,9 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         private val scope = CoroutineScope(parts.scope.coroutineContext + supervisor)
         private val workers = ConcurrentHashMap<String, Job>()
         private val wake = Channel<Unit>(Channel.CONFLATED)
+
+        /** Held from the moment a job is running until its worker can be found, so that a cancel never misses it. */
+        private val starting = Mutex()
 
         val result: Deferred<NextRun?> = scope.async(start = CoroutineStart.LAZY) { run() }
 
@@ -305,10 +319,12 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             for (job in ready) {
                 val needed = slotsFor(job, slots)
                 if (needed > free || workers.containsKey(job.id)) return
-                val started = store.move(job.id, JobEvent.Start) ?: continue
-                free -= needed
-                workers[job.id] = scope.launch { execute(started) }.also { worker ->
-                    worker.invokeOnCompletion { wake.trySend(Unit) }
+                starting.withLock {
+                    val started = store.move(job.id, JobEvent.Start) ?: return@withLock
+                    free -= needed
+                    workers[job.id] = scope.launch { execute(started) }.also { worker ->
+                        worker.invokeOnCompletion { wake.trySend(Unit) }
+                    }
                 }
             }
         }
@@ -320,7 +336,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             ?: IDLE_CHECK
 
         suspend fun stopWorker(jobId: String) {
-            val worker = workers[jobId] ?: return
+            val worker = starting.withLock { workers[jobId] } ?: return
             // One that does not stop in time cleans up after itself when it does.
             withTimeoutOrNull(parts.timing.stopWithin) { worker.cancelAndJoin() }
         }
@@ -430,7 +446,8 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 else -> ErrorCode.Unknown
             }
             // The names of the user's files can be in a message, so the log gets only the kind of problem.
-            Log.w(TAG, "Job ended with $code after ${cause.javaClass.name}")
+            val kinds = generateSequence(cause) { it.cause }.take(MOST_CAUSES).joinToString { it.javaClass.name }
+            Log.w(TAG, "Job ended with $code after $kinds")
             return when {
                 cause is RetryLater -> tryAgain(job, code, cause)
 
@@ -480,6 +497,9 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
 
     internal companion object {
         const val MAX_RETRIES = 5
+
+        /** Exceptions can name each other as their cause. */
+        private const val MOST_CAUSES = 5
         private const val PARALLEL_CONVERSIONS = 2
         private const val TAG = "Ta7weelJobs"
 

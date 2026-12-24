@@ -53,6 +53,8 @@ One thing is not in "open files": the emulator keeps one connection to its graph
 
 Seen once and never again: on Android 13 the test process crashed while the emulator's own video decoder reported an error. In the app this would close it during a conversion. The cause is not proven.
 
+Seen in the release tests: when all data of the app is deleted while it is on the screen, Android 10 opens it again at once, forgets that process while it still clears up the old one, and then fails itself when a conversion begins (`ActiveServices.setServiceForegroundInnerLocked`). The app closes, Android starts it again, and the conversion goes on. Ta7weel can't prevent it. The tests now leave the app before they delete its data.
+
 ## The network while offline features are used
 
 `offline_capture.py` records every packet of the emulator, while the network is on, and converts pictures, video, sound, documents and Office files, one of which asks for pictures and a template on a server.
