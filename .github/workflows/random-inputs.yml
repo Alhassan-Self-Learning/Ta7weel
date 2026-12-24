@@ -59,7 +59,10 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
-          restore-keys: gradle-check-
+          # The copy of the last check can be gone. The one of the emulator tests has nearly the same files.
+          restore-keys: |
+            gradle-check-
+            gradle-emulator-
       - name: Try them
         env:
           TASKS: ${{ matrix.tasks }}
