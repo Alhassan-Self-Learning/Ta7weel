@@ -44,7 +44,7 @@ CHAIN = "ta7weel_check"
 
 def record():
     """Counts every packet of the app itself. Questions for names go through Android, so all of those are noted."""
-    user = re.search(r"userId=(\d+)", shell(f"dumpsys package {APP}")).group(1)
+    user = shell(f"stat -c %u /data/data/{APP}").strip()
     for tool in ("iptables", "ip6tables"):
         shell(f"{tool} -w -N {CHAIN}")
         shell(f"{tool} -w -A {CHAIN} -j RETURN")
@@ -76,7 +76,7 @@ def convert(files, targets):
 def tap_through():
     """Every place of the app, by its words on the screen."""
     phone.open_app()
-    for word in ("Library", "Activity", "Convert", "Settings", "Licences"):
+    for word in ("Library", "Activity", "Convert", "Settings", "Licenses"):
         find_and_tap(word)
         time.sleep(1)
     shell("input keyevent KEYCODE_BACK")

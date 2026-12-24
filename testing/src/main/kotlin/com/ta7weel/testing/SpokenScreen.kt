@@ -23,7 +23,9 @@ fun SemanticsNodeInteractionsProvider.spokenLines(): List<String> =
         .flatMap { (stops, parts) ->
             val names = parts.withDescendants().associate { it.id to it.nameFromParts() }
             val settings = stops.withDescendants().associate { it.id to it.config }
-            stopsIn(stops).map { (id, info) -> spoken(info, names[id].orEmpty(), settings.getValue(id)) }
+            val seen = stopsIn(stops)
+            seen.map { (id, info) -> spoken(info, names[id].orEmpty(), settings.getValue(id)) } +
+                stops.belowTheEdge(seen.map { it.first }.toSet(), names)
         }
 
 /** Keeps the lines of a screen in `build/spoken`, for a person to read. */
@@ -47,9 +49,20 @@ private fun stopsIn(root: SemanticsNode): List<Pair<Int, AccessibilityNodeInfo>>
     val ordered = nodes.keys.filter { it !in hasBefore }.flatMap { first ->
         generateSequence(first) { next[it] }.take(nodes.size).toList()
     }
-    return ordered.distinct().map { it to nodes.getValue(it) }.filter { (_, info) ->
-        info.isVisibleToUser &&
-            info.isStop()
+    return ordered.distinct().map { it to nodes.getValue(it) }.filter { (_, info) -> info.isStop() }
+}
+
+/** Android hears of these only after scrolling, so they come from what the screen says about itself. */
+private fun SemanticsNode.belowTheEdge(seen: Set<Int>, names: Map<Int, String>): List<String> {
+    val edge = boundsInRoot
+    return withDescendants().drop(1).filter { node ->
+        val stops = node.config.isMergingSemanticsOfDescendants || SemanticsProperties.Text in node.config
+        stops && node.id !in seen && (node.positionInRoot.y >= edge.bottom || node.boundsInRoot.isEmpty)
+    }.map { node ->
+        val role = node.config.getOrNull(SemanticsProperties.Role)
+        val heading = "heading".takeIf { SemanticsProperties.Heading in node.config }
+        listOfNotNull("After scrolling: ${names[node.id].orEmpty().ifBlank { NO_NAME }}", heading, role)
+            .joinToString(" | ").replace('\n', ' ').replace(marks, "")
     }
 }
 
