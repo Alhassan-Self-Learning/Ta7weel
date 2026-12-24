@@ -67,6 +67,8 @@ internal class Timing(
     val saveProgressEvery: Duration = 1.seconds,
     /** How long a stopping job is waited for. */
     val stopWithin: Duration = 2.seconds,
+    /** How long the news of a lost connection can take to get to the app. */
+    val hearWithin: Duration = 5.seconds,
     val firstRetry: Duration = 10.seconds,
     val longestRetry: Duration = 5.minutes,
     /** A shorter wait is not worth giving the background time back for. */
@@ -134,6 +136,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                     } finally {
                         windingDown.unlock()
                     }
+                    parts.scope.launch { watchForReason() }
                 }
             }
         }
@@ -160,6 +163,14 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
         val blocks = jobs.map { job -> blockOf(job, conditions, settings).also { explain(job, it) } }
         val ready = jobs.filterIndexed { index, _ -> blocks[index].let { it == null || it == ErrorCode.TooHot } }
         return if (ready.isEmpty()) nextRun(jobs, settings) else NextRun(networkFor(ready, settings))
+    }
+
+    /**
+     * Android can stop a host for a lost connection a moment before the app itself hears of it. The jobs would then
+     * stand in line without a reason, until the connection is back.
+     */
+    private suspend fun watchForReason() {
+        withTimeoutOrNull(parts.timing.hearWithin) { parts.conditions.collect { if (!isOpen()) plan() } }
     }
 
     /** Moves a job between queued and waiting. Returns true when that changed anything. */

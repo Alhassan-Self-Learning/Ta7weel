@@ -106,6 +106,21 @@ class FailureDrillTest {
         assertComplete(id, seconds = 40)
     }
 
+    /** Android tells its own scheduler first, and the app a moment later. */
+    @Test
+    fun androidStopsTheDownloadBeforeTheAppKnowsThatTheNetworkIsGone() {
+        val (id) = phone.submit(download(seconds = 40))
+        phone.waitForPercent(id, 20, 40)
+        phone.stopHosts(HostStop.System)
+        phone.waitForHosts()
+        assertEquals(JobState.Queued, phone.waitFor(id, JobState.Queued).state)
+        phone.conditions.value = Conditions(NetworkState.None, tooHot = false)
+        assertEquals(ErrorCode.NoConnection, phone.waitFor(id, JobState.Waiting).errorCode)
+        phone.conditions.value = Conditions(NetworkState.Metered, tooHot = false)
+        phone.jobs.onAppVisible()
+        assertComplete(id, seconds = 40)
+    }
+
     // 3. Fill the storage during a job.
 
     @Test

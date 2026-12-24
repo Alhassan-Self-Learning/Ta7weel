@@ -125,7 +125,7 @@ def saved():
 def expect_same_file():
     names = saved()
     expect(len(names) == 1, f"Expected one file, found {names}")
-    there = shell(f"sha256sum {MOVIES}/{names[0]}").split()[0]
+    there = shell(f"sha256sum '{MOVIES}/{names[0]}'").split()[0]
     expect(there == hashlib.sha256(Server.content).hexdigest(), "The checksum differs")
     phone.expect_empty_staging()
 
@@ -238,7 +238,7 @@ def main():
 
     def with_port(drill):
         def run():
-            shell(f"rm -rf {MOVIES}", check=False)
+            phone.delete_saved(MOVIES)
             drill(port)
         return run
 

@@ -619,7 +619,21 @@ def sdk():
 def fresh():
     """An app that was just installed. Files it saved earlier are removed too."""
     shell(f"pm clear {APP}")
-    shell(f"rm -rf {SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*", check=False)
+    wait("the end of the app", lambda: not shell(f"pidof {APP}", check=False), 20)
+    # Android 10 loses track of an app that starts again while it still clears up the old process, and then ends the
+    # new one with a fault of its own. Nobody opens an app that fast.
+    time.sleep(2)
+    delete_saved(f"{SAVED} {SAVED_VIDEOS} {SAVED_PICTURES} /sdcard/Download/drill-input*")
+
+
+def delete_saved(paths):
+    """Deletes what the app has saved. [paths] are for the shell, with a space between them."""
+    if not IS_DEBUG:
+        # Android does not notice when root deletes a file, and would keep its name for the app of before.
+        for name in ("%/Ta7weel/%", "%/Download/drill-input%"):
+            where = f"_data LIKE '{name}'"
+            shell(f'content delete --uri content://media/external/file --where "{where}"', check=False)
+    shell(f"rm -rf {paths}", check=False)
 
 
 def explain():

@@ -120,9 +120,7 @@ def version():
 
 def remove():
     adb("uninstall", APP, check=False)
-    # Android does not notice when root deletes a file, and would keep its name for the app of before.
-    shell("content delete --uri content://media/external/file --where \"_data LIKE '%/Ta7weel/%'\"", check=False)
-    shell(f"rm -rf {' '.join(FOLDERS)}", check=False)
+    phone.delete_saved(" ".join(FOLDERS))
 
 
 def share(name, kind):
