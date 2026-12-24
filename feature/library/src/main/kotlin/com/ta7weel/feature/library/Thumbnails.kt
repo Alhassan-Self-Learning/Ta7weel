@@ -1,6 +1,7 @@
 package com.ta7weel.feature.library
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.CancellationSignal
 import android.util.LruCache
@@ -45,8 +46,9 @@ internal class Thumbnails(private val resolver: ContentResolver) {
     }
 
     private fun read(file: Uri, signal: CancellationSignal): ImageBitmap? = try {
-        // Prepared here, so that it does not hold up the picture of the screen that first shows it.
-        resolver.loadThumbnail(file, Size(EDGE, EDGE), signal).apply { prepareToDraw() }.asImageBitmap()
+        val picture = resolver.loadThumbnail(file, Size(EDGE, EDGE), signal)
+        // Handed to the graphics here, because the first drawing would otherwise do it and hold up the scrolling.
+        (picture.copy(Bitmap.Config.HARDWARE, false) ?: picture).asImageBitmap()
     } catch (_: IOException) {
         null
     } catch (_: RuntimeException) {

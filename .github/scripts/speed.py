@@ -25,18 +25,19 @@ def scroll_and_count(name, package):
     for start, end in [(0.8, 0.25)] * 8 + [(0.3, 0.8)] * 8:
         shell(f"input swipe {width // 2} {int(height * start)} {width // 2} {int(height * end)} 150")
         time.sleep(0.6)
+    report = shell(f"dumpsys gfxinfo {package}")
     # An app can have several processes, and only one of them draws.
     counts = re.findall(
         r"Total frames rendered: (\d+).*?Janky frames: ([^\n]*).*?50th percentile: (\S+).*?99th percentile: (\S+)",
-        shell(f"dumpsys gfxinfo {package}"),
+        report,
         re.S,
     )
     total, late, half, most = max(counts, key=lambda count: int(count[0]))
-    if total == "0":
-        shell("uiautomator dump /data/local/tmp/screen.xml")
-        print(re.findall(r'text="([^"]+)"', shell("cat /data/local/tmp/screen.xml"))[:40])
-        print(shell(f"dumpsys gfxinfo {package}")[:3000])
     print(f"Scrolling {name}: {late} of {total} late, half need {half}, 99% need {most}")
+    # Why they were late: the code of the app, handing over pictures, drawing, or the graphics chip.
+    for line in re.findall(r"^(?:Number .*|\d+th gpu percentile.*)$", report, re.M):
+        if not re.search(r" 0$", line):
+            print(f"  {line}")
 
 
 def compare_scrolling():
@@ -45,10 +46,14 @@ def compare_scrolling():
     time.sleep(3)
     scroll_and_count("the settings of Android", "com.android.settings")
     shell("logcat -c")
+    # An open test would not look at what it is asked now.
+    shell("am force-stop com.ta7weel.app.benchmark")
     shell(f"am start -W -n {TEST} --es do fill")
     end = time.monotonic() + 300
     while "The library is full" not in shell("logcat -d -s Ta7weelSpeed") and time.monotonic() < end:
         time.sleep(3)
+    if time.monotonic() >= end:
+        sys.exit("::error::The library was not filled")
     shell("am force-stop com.ta7weel.app.benchmark")
     shell("am start -W -n com.ta7weel.app.benchmark/com.ta7weel.app.MainActivity")
     time.sleep(3)
