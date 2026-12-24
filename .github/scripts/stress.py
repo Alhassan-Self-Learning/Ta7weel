@@ -54,6 +54,7 @@ MOST_HANDLES = 25
 # too: see aVideoLeavesNothingOpenThatAndroidWouldNot in MediaFormatsTest. A phone has no such thing.
 OF_THE_EMULATOR = "/dev/goldfish_pipe"
 AGAIN = 16
+SETTINGS = "com.android.settings"
 SAVED = "/sdcard/Movies/Ta7weel /sdcard/Pictures/Ta7weel /sdcard/Music/Ta7weel /sdcard/Download/Ta7weel " \
     "/sdcard/Documents/Ta7weel"
 
@@ -171,6 +172,35 @@ def try_each(port):
         show_growth(name, handles)
 
 
+def screens(port):
+    """What opening and turning screens keeps, over a long time. Android's own settings show what is usual."""
+    def turn_settings():
+        shell(f"am start -W -n {SETTINGS}/.Settings")
+        turn(AGAIN)
+
+    def share_often():
+        for _ in range(AGAIN):
+            share()
+
+    def download_often():
+        repeat("Downloads", None, port)
+
+    for name, app, work in (("Turning Android's settings", SETTINGS, turn_settings), ("Turning", APP, lambda: turn(AGAIN)),
+                            ("Sharing", APP, share_often), ("Downloads", APP, download_often)):
+        if app == APP:
+            phone.open_app()
+        for part in range(8):
+            work()
+            process = shell(f"pidof {app}")
+            for _ in range(3):
+                shell(f"kill -10 {process}")
+                time.sleep(2)
+            memory = shell(f"dumpsys meminfo {process}")
+            native = number(r"^\s*Native Heap\s+(\d+)", memory)
+            total = number(r"TOTAL PSS:\s+(\d+)", memory)
+            print(f"{name}, {(part + 1) * AGAIN} times: native {native} kB, total {total} kB", flush=True)
+
+
 def repeat(name, target, port):
     """One kind of job, [AGAIN] times. The app is open and its list empty afterwards."""
     if target:
@@ -209,6 +239,13 @@ def compare(rounds):
 
 def main():
     each = sys.argv[1:] == ["each"]
+    if sys.argv[1:] == ["screens"]:
+        adb("root")
+        adb("wait-for-device")
+        phone.fresh()
+        phone.open_app()
+        screens(downloads.serve())
+        return
     minutes = int(sys.argv[1]) if len(sys.argv) > 1 and not each else 60
     adb("root")
     adb("wait-for-device")
