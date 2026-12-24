@@ -41,7 +41,21 @@ The review of 2026-12-24 went through the threat table of the blueprint, line by
 
 `.github/workflows/random-inputs.yml` runs this with each change of a reader, and with new numbers every week. A normal build tries a few of each. Every input comes from its number, so a failure can be repeated with `-PrandomInputs=1 -PrandomStart=<number>`.
 
-RANDOM_TABLE
+| What | Random inputs | Unhandled |
+| --- | --- | --- |
+| Links and shared texts, in the classifier | 2,000,000 | 0 |
+| Office files, 1,000,000 archives and 1,000,000 parts | 2,000,000 | 0 |
+| Beginnings of files, in the format check | 200,000 | 0 |
+| File names | 500,000 | 0 |
+| Names in the answer of a server | 500,000 | 0 |
+| Feeds, and answers of open platforms | 220,000 | 0 |
+| Lists of HLS and DASH | 100,000 | 0 |
+| Text and web pages | 100,000 | 0 |
+| TIFF, and what FFmpeg says about a file | 250,000 | 0 |
+| Drawings (SVG) | 20,000 | 0 |
+| PDF files | 10,000 | 0 |
+
+The last column counts what is left after the repairs above.
 
 A run counts as failed when an input closes the reader, takes longer than 30 seconds, or ends in anything but a result or a named problem.
 
