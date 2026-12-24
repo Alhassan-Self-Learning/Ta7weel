@@ -22,7 +22,11 @@ The yes to LibreOffice and its conditions are in [0017](0017-office-documents.md
 
 **Arabic letters.** Many Arabic documents ask for Traditional Arabic or fonts like it, which no phone has. The free font Scheherazade 2.100 stands in for them, because it is as wide, and the pages break where they should. It adds 0.4 MB. Arabic in all other fonts, such as Arial, takes Noto Naskh Arabic, which Android has.
 
-**Comments stay out of the PDF.** By default LibreOffice puts a mark for each comment on the page, and in tables the marks cover the cells beside them. `LibreOffice.kt` switches that off. A comment that its author left open for good in Excel is still drawn as a box. A field with the name of the file shows a neutral name such as `document.xlsx`, because LibreOffice gets a copy.
+**Comments stay out of the PDF.** By default LibreOffice puts a mark for each comment on the page, and in tables the marks cover the cells beside them. `LibreOffice.kt` switches that off. Patch 0003 leaves out the comments that their author left open in Excel, which came as boxes over the cells. A field with the name of the file shows a neutral name such as `document.xlsx`, because LibreOffice gets a copy.
+
+**Excel sheets stay on their pages.** On the phone, one document of the trial had nearly empty pages, because its sheets needed a little more than the paper. Patch 0003 makes such a sheet smaller, to 86% of its size at the least, when that saves a page whose content fills about a sixth of it or less. A wide sheet keeps its size and takes more pages, because smaller letters would be hard to read. Page breaks of the author stay.
+
+**Labels of charts.** Some files give the place of a label from the edge of the chart, and LibreOffice reads it as a shift from the usual place. The label left the chart, and the whole chart became smaller to fit both. With patch 0004 such a label takes the usual place, not exactly the one of Excel.
 
 **A trap on emulators:** `strncmp` in the emulator image of Android 14 for Intel processors can read past its limit into the next memory page, and LibreOffice ends when that page is closed. It showed with one presentation of 45 slides, on some runs only. The same test with Android's code for ARM processors found nothing, so phones are not affected.
 

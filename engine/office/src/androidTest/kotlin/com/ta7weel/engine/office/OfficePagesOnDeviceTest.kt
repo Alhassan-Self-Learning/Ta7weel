@@ -80,8 +80,9 @@ class OfficePagesOnDeviceTest {
 
     private fun problem(input: File) = (convert(input) as EngineEvent.Failed).code
 
-    /** How much of each page is not white, in thousandths. */
-    private fun ink(): List<Int> =
+    private class Picture(val width: Int, val height: Int, val pixels: IntArray)
+
+    private fun pages(): List<Picture> =
         PdfRenderer(ParcelFileDescriptor.open(output, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
             List(pdf.pageCount) { index ->
                 pdf.openPage(index).use { page ->
@@ -90,10 +91,15 @@ class OfficePagesOnDeviceTest {
                     page.render(picture, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     val pixels = IntArray(page.width * page.height)
                     picture.getPixels(pixels, 0, page.width, 0, 0, page.width, page.height)
-                    pixels.count { it != Color.WHITE } * 1000 / pixels.size
+                    Picture(page.width, page.height, pixels)
                 }
             }
         }
+
+    /** How much of each page is not white, in thousandths. */
+    private fun ink(): List<Int> = pages().map { page ->
+        page.pixels.count { it != Color.WHITE } * 1000 / page.pixels.size
+    }
 
     private fun officeProcess() = context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty()
         .find { it.processName == "${context.packageName}:office" }?.pid
@@ -119,6 +125,27 @@ class OfficePagesOnDeviceTest {
             assertFalse("$name shows a mark for its comment", Regex("/Subtype ?/Text\\b") in pdf)
             assertNull("The process is gone", officeProcess())
         }
+    }
+
+    /**
+     * The first sheet needs one column and a few rows more than its paper and has a comment that is always shown. The
+     * second needs three pages. The third has a chart whose labels are placed from the edge of the chart.
+     */
+    @Test
+    fun aSheetThatOverflowsALittleStaysOnItsPage() {
+        assertEquals(EngineEvent.Output(), convert(samples.copyTo(folder, "overflowing.xlsx")))
+        val pages = pages()
+        assertEquals("Pages: 1 for the first sheet, 3 for the wide one, 1 for the chart", 5, pages.size)
+        val yellow = pages.first().pixels.count { Color.blue(it) < 240 && Color.red(it) > 240 && Color.green(it) > 240 }
+        assertEquals("Pixels of the comment", 0, yellow)
+
+        // A label outside of the chart makes the chart smaller, because both have to fit into the same place. The frame
+        // of the chart is 198 points high, and it is the last thing to the right only when all labels are inside.
+        val chart = pages.last()
+        fun ink(x: Int) = (0 until chart.height).count { y -> chart.pixels[y * chart.width + x] != Color.WHITE }
+        val edge = (chart.width - 1 downTo 0).first { ink(it) > 0 }
+        val frame = maxOf(ink(edge), ink(edge - 1))
+        assertTrue("The frame at the right edge of the chart is $frame points high", frame in 190..205)
     }
 
     private val isLibreOfficeThere
