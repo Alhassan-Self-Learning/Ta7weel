@@ -60,8 +60,10 @@ cp -R "$built/share/filter" "$share/"
 for file in main.xcd res/registry_en-US.xcd; do
   "$source/android/mobile-config.py" "$built/share/registry/$file" "$share/registry/$file"
 done
-cp "$here/ta7weel.xcd" "$share/registry/"
 (cd "$built/share/config" && find . -path '*/simpress/*.xml' -exec cp --parents {} "$share/config/" \;)
+# Every document gets a window that nobody sees, and that is made from these.
+(cd "$built/share/config" && find soffice.cfg/{svt,vcl,sfx,svx} soffice.cfg/modules/{swriter,scalc,simpress,schart,smath} \
+  -name '*.ui' -exec cp --parents {} "$share/config/" \;)
 touch "$share/config/soffice.cfg/empty"
 find "$source/workdir/CustomTarget/i18npool/breakiterator" -maxdepth 1 -name '*.data' -exec cp {} "$share/" \;
 

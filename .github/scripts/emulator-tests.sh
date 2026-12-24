@@ -95,7 +95,7 @@ for attempt in 1 2 3; do
     echo 'Tests in each class, and those this version of Android cannot run:'
     grep -rhoE '<testsuite [^>]*|<testcase [^>]*[^/]>' \
       app/"$results" core/files/"$results" engine/*/"$results" --include='*.xml'
-    grep -rhoE 'Ta7weel(Timing|Images|Media).*' app/build/outputs engine/*/build/outputs --include='*.txt' | sort -u || true
+    grep -rhoE '(Ta7weel(Timing|Images|Media)|OfficePages).*' app/build/outputs engine/*/build/outputs --include='*.txt' | sort -u || true
     # Gradle removes the app after its tests.
     ./gradlew --stop > /dev/null
     wait_until_apps_install

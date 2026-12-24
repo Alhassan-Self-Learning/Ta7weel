@@ -46,6 +46,7 @@ gradlePlugin {
         convention("android.feature", "AndroidFeaturePlugin")
         convention("android.hilt", "AndroidHiltPlugin")
         convention("android.library", "AndroidLibraryPlugin")
+        convention("android.libreoffice", "AndroidLibreOfficePlugin")
         convention("android.robolectric", "AndroidRobolectricPlugin")
         convention("android.room", "AndroidRoomPlugin")
         convention("android.screenshots", "AndroidScreenshotsPlugin")

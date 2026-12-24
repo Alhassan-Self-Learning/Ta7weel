@@ -14,6 +14,9 @@ import com.ta7weel.engine.api.EngineEvent
 import com.ta7weel.engine.api.EngineId
 import com.ta7weel.engine.api.InputRef
 import com.ta7weel.engine.api.MediaInfo
+import com.ta7weel.engine.api.Route
+import com.ta7weel.engine.office.pages.OfficeProcess
+import com.ta7weel.engine.office.pages.PageMaker
 import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
@@ -29,23 +32,29 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 
-/** Takes the text out of Word, PowerPoint and OpenDocument files, and the tables out of Excel and OpenDocument ones. */
-class OfficeConverter(private val resolver: ContentResolver) : Converter {
-    constructor(context: Context) : this(context.contentResolver)
+/**
+ * Takes the text out of Word, PowerPoint and OpenDocument files, and the tables out of Excel and OpenDocument ones.
+ * With [pages], which is LibreOffice, all of them and the older ones become a PDF with their looks.
+ */
+class OfficeConverter(private val resolver: ContentResolver, private val pages: PageMaker) : Converter {
+    constructor(context: Context) : this(context.contentResolver, OfficeProcess(context))
 
     override val id = EngineId.Office
 
-    override suspend fun capabilities(): Set<Capability> = setOf(
-        Capability(id, FileFormat.Txt, texts),
-        Capability(id, FileFormat.Html, texts),
-        Capability(id, FileFormat.Csv, tables)
-    )
+    override suspend fun capabilities(): Set<Capability> = buildSet {
+        add(Capability(id, FileFormat.Txt, texts))
+        add(Capability(id, FileFormat.Html, texts))
+        add(Capability(id, FileFormat.Csv, tables))
+        if (pages.isAvailable) add(Capability(id, FileFormat.Pdf, texts + tables + old, Route.OwnCodec))
+    }
 
     override suspend fun probe(input: InputRef): MediaInfo? = null
 
     override fun convert(request: ConvertRequest): Flow<EngineEvent> = channelFlow {
         val folder = File(request.output.parentFile, "${request.output.name}.work")
         val end = try {
+            // From an attempt that ended together with the app.
+            folder.deleteRecursively()
             if (!folder.isDirectory && !folder.mkdirs()) throw IOException("There is no room to work")
             Conversion(request, folder, this, checkNotNull(currentCoroutineContext()[Job])).run()
         } catch (e: CancellationException) {
@@ -88,8 +97,9 @@ class OfficeConverter(private val resolver: ContentResolver) : Converter {
             }
         }
 
-        fun run(): EngineEvent.Output {
+        suspend fun run(): EngineEvent.Output {
             val file = local(request.input.uri)
+            if (request.target == FileFormat.Pdf) return drawPages(file)
             if (OldOffice.isOne(file)) {
                 throw if (OldOffice.isLocked(file, ::checkStop)) {
                     locked()
@@ -101,6 +111,28 @@ class OfficeConverter(private val resolver: ContentResolver) : Converter {
                 if (isLocked(archive)) throw locked()
                 if (request.target == FileFormat.Csv) writeTables(archive) else writeText(archive)
             }
+        }
+
+        private suspend fun drawPages(file: File): EngineEvent.Output {
+            if (!OldOffice.isOne(file)) {
+                OfficeArchive(file, ::checkStop).use { archive ->
+                    if (isLocked(archive)) throw locked()
+                    archive.checkForOtherReader()
+                }
+            } else if (request.input.format !in old) {
+                throw if (OldOffice.isLocked(file, ::checkStop)) {
+                    locked()
+                } else {
+                    FileProblem(ErrorCode.UnsupportedFormat, "An old file with a new name")
+                }
+            }
+            // LibreOffice goes by the end of the name, and puts files of its own beside the document.
+            val named = File(folder, "document.${request.input.format.extension}")
+            file.copyTo(named)
+            val made = File(folder, "pages.pdf")
+            pages.makePdf(named, made)
+            made.copyTo(request.output, overwrite = true)
+            return EngineEvent.Output()
         }
 
         private fun locked() = FileProblem(ErrorCode.PasswordNeeded, "The file is locked")
@@ -209,6 +241,7 @@ class OfficeConverter(private val resolver: ContentResolver) : Converter {
     private companion object {
         val texts = setOf(FileFormat.Docx, FileFormat.Pptx, FileFormat.Odt)
         val tables = setOf(FileFormat.Xlsx, FileFormat.Ods)
+        val old = setOf(FileFormat.Doc, FileFormat.Ppt, FileFormat.Xls)
     }
 }
 

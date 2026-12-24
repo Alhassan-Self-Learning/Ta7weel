@@ -97,6 +97,33 @@ internal class OfficeArchive(file: File, private val checkStop: () -> Unit, priv
     fun mainPart(usual: String): String =
         relations("").values.find { it.type == "officeDocument" && it.target in this }?.target ?: usual
 
+    /**
+     * For a reader that unpacks the parts itself: the sizes that the archive gives, and the start of every XML part,
+     * where a document type would name entities. A file that lies about its sizes only harms the process it is read in.
+     */
+    fun checkForOtherReader() {
+        var all = 0L
+        zip.entries().asSequence().forEach { entry ->
+            checkStop()
+            all += entry.size.coerceAtLeast(0)
+            val growsTooFast = entry.size > limits.growthFrom &&
+                entry.size / limits.growth > entry.compressedSize.coerceAtLeast(1)
+            if (entry.size > limits.tableBytes || all > limits.allBytes || growsTooFast) throw tooLarge()
+            if (entry.name.endsWith(".xml", ignoreCase = true) || entry.name.endsWith(".rels", ignoreCase = true)) {
+                refuseEntities(entry)
+            }
+        }
+    }
+
+    private fun refuseEntities(entry: ZipEntry) {
+        try {
+            zip.getInputStream(entry).use { XmlPart(it, checkStop) }
+        } catch (e: FileProblem) {
+            // Real documents have parts with other faults that nobody misses.
+            if (e.message == XmlPart.ENTITIES) throw e
+        }
+    }
+
     private fun resolve(prefix: String, target: String): String {
         val steps = mutableListOf<String>()
         (if (target.startsWith('/')) target else prefix + target).split('/').forEach { step ->

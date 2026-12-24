@@ -31,6 +31,9 @@ android {
         }
     }
 
+    // LibreOffice is 190 MB large. Packed, the download is half as big, and Android unpacks it when it installs the app.
+    packaging.jniLibs.useLegacyPackaging = true
+
     // The small streams that the tests of the engine use as well.
     sourceSets.getByName("androidTest").assets.srcDir("../engine/download/src/test/resources/streams")
 

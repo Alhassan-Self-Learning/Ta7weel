@@ -105,13 +105,17 @@ internal fun DownloadSheet(
         if (showsRights) Notice(stringResource(R.string.intake_download_rights), DesignR.drawable.ic_info)
         if (targets.isNotEmpty()) {
             ThenConvert(targets, target) { target = it }
-            if (FileFormat.fromName(name) in FileFormat.office) {
+            if (target != FileFormat.Pdf && FileFormat.fromName(name) in FileFormat.office &&
+                targets.any { it in asText }
+            ) {
                 Notice(stringResource(R.string.intake_download_text_only), DesignR.drawable.ic_document)
             }
         }
         PrivateSwitch(isPrivate, { isPrivate = it })
     }
 }
+
+private val asText = setOf(FileFormat.Txt, FileFormat.Html, FileFormat.Csv)
 
 @Composable
 private fun ThenConvert(targets: List<FileFormat>, chosen: FileFormat?, onChoose: (FileFormat?) -> Unit) {

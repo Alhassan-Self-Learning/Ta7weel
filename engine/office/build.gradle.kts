@@ -1,7 +1,10 @@
 plugins {
     alias(libs.plugins.ta7weel.android.library)
+    alias(libs.plugins.ta7weel.android.libreoffice)
     alias(libs.plugins.ta7weel.android.robolectric)
 }
+
+android.defaultConfig.consumerProguardFiles("consumer-rules.pro")
 
 // The same approved files count on a phone.
 android.sourceSets.getByName("androidTest").assets.directories.add("src/test/expected")

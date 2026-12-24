@@ -1,0 +1,6 @@
+Ta7weel uses LibreOffice to turn Office documents into PDF files. LibreOffice is by the LibreOffice contributors and The Document Foundation, under the Mozilla Public License 2.0. The names are trademarks of The Document Foundation, which does not make or check this app.
+
+It was built for this app from the official source, with a few changes. How it was built, the changes and the address of the source are here:
+https://github.com/Alhassan-Self-Learning/Ta7weel/tree/main/libreoffice
+
+The licence of LibreOffice and those of the works in it, among them its fonts, follow.

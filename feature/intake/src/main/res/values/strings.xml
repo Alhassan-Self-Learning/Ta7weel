@@ -24,7 +24,7 @@
     <string name="intake_download_convert">Then convert to</string>
     <string name="intake_download_keep">Keep as it is</string>
     <!-- Below the choice of a format, for Word, PowerPoint, Excel and OpenDocument files. -->
-    <string name="intake_download_text_only">Text only. A converted file has no pictures, charts or page layout, and hidden parts are left out.</string>
+    <string name="intake_download_text_only">TXT, HTML and CSV keep the text only, without pictures, charts or page layout. Hidden parts are left out.</string>
     <string name="intake_download_private">Private download</string>
     <string name="intake_download_private_body">The file is saved, but Activity and Library do not remember it.</string>
     <string name="intake_download_start">Download</string>

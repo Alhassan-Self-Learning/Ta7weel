@@ -61,7 +61,7 @@ class IntakeScreenshotTest(private val case: Case, private val variant: ScreenVa
                                 onStart = { _, _ -> },
                                 targets = when (case) {
                                     Case.LinkToConvert -> pictures
-                                    Case.LinkToText -> listOf(FileFormat.Txt, FileFormat.Html)
+                                    Case.LinkToText -> listOf(FileFormat.Pdf, FileFormat.Txt, FileFormat.Html)
                                     else -> emptyList()
                                 }
                             )

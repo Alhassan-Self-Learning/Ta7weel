@@ -27,7 +27,7 @@
     <string name="intake_download_http">هذا الرابط غير مشفّر. قد يرى آخرون على الشبكة نفسها الملف أو يغيّرونه أثناء نقله.</string>
     <string name="intake_download_convert">ثم التحويل إلى</string>
     <string name="intake_download_keep">إبقاؤه كما هو</string>
-    <string name="intake_download_text_only">نص فقط. لا يحتوي الملف المحوَّل على صور أو مخططات أو تنسيق صفحات، ولا يشمل الأجزاء المخفية.</string>
+    <string name="intake_download_text_only">تحتفظ صيغ TXT وHTML وCSV بالنص فقط، دون الصور والمخططات وتنسيق الصفحات. ولا تشمل الأجزاء المخفية.</string>
     <string name="intake_download_private">تنزيل خاص</string>
     <string name="intake_download_private_body">يُحفظ الملف، لكن لا يتذكره النشاط ولا المكتبة.</string>
     <string name="intake_download_start">تنزيل</string>
