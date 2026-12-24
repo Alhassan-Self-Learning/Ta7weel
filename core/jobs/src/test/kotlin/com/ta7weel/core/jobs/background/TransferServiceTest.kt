@@ -1,6 +1,8 @@
 package com.ta7weel.core.jobs.background
 
+import android.app.job.JobInfo
 import android.app.job.JobParameters
+import android.app.job.JobScheduler
 import android.content.ClipData
 import android.content.Intent
 import android.net.Network
@@ -20,6 +22,7 @@ import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +38,7 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 class TransferServiceTest {
     private val phone = TestPhone()
     private val service = Robolectric.buildService(TransferService::class.java).create().get()
+    private val transfers = service.getSystemService(JobScheduler::class.java)
     private lateinit var id: String
 
     @Before
@@ -72,6 +76,46 @@ class TransferServiceTest {
         waitFor(JobState.Queued)
     }
 
+    /** Android would let the same job wait, for minutes at times, although mobile data is there. */
+    @Test
+    fun aLostNetworkAsksForANewRunAtOnce() {
+        val run = run("on Wi-Fi")
+        service.onStartJob(run)
+        waitFor(JobState.Running)
+        lose(run)
+        assertEquals("Both the old and a new run were asked for", false, service.onStopJob(run))
+        val next = checkNotNull(transfers.allPendingJobs.singleOrNull())
+        assertEquals(NetworkNeed.Any.name, next.extras.getString(TransferService.NEED))
+        assertNotEquals("on Wi-Fi", next.extras.getString(TransferService.RUN))
+        waitFor(JobState.Queued)
+    }
+
+    /** In the background Android refuses a new one. Then the old one has to come back. */
+    @Test
+    fun aLostNetworkKeepsTheOldRunWhereANewOneIsRefused() {
+        shadowOf(transfers).failOnJob(TRANSFER_JOB)
+        val run = run("on Wi-Fi")
+        service.onStartJob(run)
+        waitFor(JobState.Running)
+        lose(run)
+        assertEquals(true, service.onStopJob(run))
+        assertEquals(emptyList<JobInfo>(), transfers.allPendingJobs)
+        waitFor(JobState.Queued)
+    }
+
+    private fun lose(run: JobParameters) {
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            run,
+            "setStopReason",
+            ClassParameter.from(
+                Int::class.javaPrimitiveType,
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY
+            ),
+            ClassParameter.from(Int::class.javaPrimitiveType, 0),
+            ClassParameter.from(String::class.java, "")
+        )
+    }
+
     private fun waitFor(state: JobState) {
         val end = System.nanoTime() + 5_000_000_000
         do {
@@ -91,7 +135,7 @@ class TransferServiceTest {
             JobParameters::class.java,
             ClassParameter.from(IBinder::class.java, Binder()),
             ClassParameter.from(String::class.java, null),
-            ClassParameter.from(Int::class.javaPrimitiveType, 7001),
+            ClassParameter.from(Int::class.javaPrimitiveType, TRANSFER_JOB),
             ClassParameter.from(PersistableBundle::class.java, extras),
             ClassParameter.from(Bundle::class.java, null),
             ClassParameter.from(ClipData::class.java, null),

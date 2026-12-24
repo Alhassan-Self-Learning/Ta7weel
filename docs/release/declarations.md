@@ -1,6 +1,6 @@
 # What stores and the law ask
 
-Answers for the forms of Google Play, taken from the code. The owner of the account sends them, and answers for them.
+Answers for the forms of Google Play, taken from the code. The route chosen for 1.0 has no forms, so there only the points for a lawyer count. The owner of the account sends them, and answers for them.
 
 ## Permissions
 
@@ -55,4 +55,4 @@ The downloader is what needs a look. Converting own files is not disputed.
 6. **Licences.** Ta7weel is under the GPL 3.0, with FFmpeg under the LGPL and LibreOffice under the MPL inside. Google Play's terms allow this today. Is anything missing in the notices?
 7. **Patents.** H.264, HEVC and AAC are written by the phone's own encoders, not by the app. Is that enough for a free app?
 
-If there is no lawyer, the owner can accept the risk in writing, as the plan allows. This sentence is enough: *"I have read docs/release/declarations.md, I know that no lawyer looked at the download features, and I accept the risk of releasing Ta7weel 1.0.0."* Route 1 of [routes.md](routes.md) keeps the risk small, because at most 50 known devices get the app.
+If there is no lawyer, the owner can accept the risk in writing, as the plan allows. This sentence is enough: *"I have read docs/release/declarations.md, I know that no lawyer looked at the download features, and I accept the risk of releasing Ta7weel 1.0.0."* With the chosen route 2 of [routes.md](routes.md) anyone can get the app. Route 1 would keep the risk smaller, because at most 50 known devices get it.

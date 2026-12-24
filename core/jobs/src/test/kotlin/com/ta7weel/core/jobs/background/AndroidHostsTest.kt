@@ -70,6 +70,8 @@ class AndroidHostsTest {
         hosts.schedule(JobKind.Download, NextRun(NetworkNeed.Any))
         val job = checkNotNull(transfer())
         assertTrue(job.isPersisted)
+        assertEquals("After a lost connection it waits too long", 10_000L, job.initialBackoffMillis)
+        assertEquals(JobInfo.BACKOFF_POLICY_LINEAR, job.backoffPolicy)
         val network = checkNotNull(job.requiredNetwork)
         assertTrue(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
         assertEquals(false, network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
