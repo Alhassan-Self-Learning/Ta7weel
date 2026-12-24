@@ -219,7 +219,8 @@ def repeat(name, target, port):
     phone.open_app()
     if target or name == "Downloads":
         wait("the jobs to exist", lambda: len(phone.jobs()) == AGAIN, 30)
-        wait(f"the end of {name}", ended, 600)
+        # This looks at the memory and not at the speed. Slow machines need 42 s for each long video.
+        wait(f"the end of {name}", ended, 1200)
     tidy_up()
     phone.open_app()
 
