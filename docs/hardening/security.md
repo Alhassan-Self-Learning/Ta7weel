@@ -23,6 +23,8 @@ The review of 2026-12-24 went through the threat table of the blueprint, line by
 | 13 | `:engine:image`, SVG | A drawing with an unknown prefix ended as "something went wrong" and not as damaged | "This file is damaged" |
 | 14 | `:engine:document`, web pages | Two web pages at the same time could fail, because Android's own reader shares a table between them | One after the other |
 
+The emulators of Android 13 found one more thing, which is not about security: that Android can say that it does not open AVIF, and open it. Ta7weel believed it and turned those photos away. It tries a small one now.
+
 ## The threat table
 
 | Threat | What stands against it | Evidence |
