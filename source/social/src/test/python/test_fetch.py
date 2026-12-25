@@ -239,6 +239,13 @@ class YoutubeDL:
             if ("old" if "/one" in url else "new") == road:
                 self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
                 return {"title": "t", "formats": []}
+        if "suspected" in url:
+            if self.params["extractor_args"]:
+                if "/nowhere" in url: raise Exception("Video unavailable. Playback on other websites is disabled")
+                return {"title": "t", "formats": [{"format_id": "w", "url": "https://e.org/w", "protocol": "https",
+                    "ext": "mp4", "height": 360, "width": 640, "vcodec": "h264", "acodec": "aac"}]}
+            self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
+            return {"title": "t", "formats": []}
         if "bot" in url:
             self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
             self.params["logger"].warning("No video formats found!")
@@ -345,7 +352,9 @@ class Running(unittest.TestCase):
         self.assertEqual(720, found['items'][0]['versions'][0]['lines'])
         self.assertEqual('done', self.ask(task='fetch', url='https://youtu.be/riddle', quickjs='/qjs', wanted='720')[-1]['event'])
         self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/riddle')[-1]['kind'])
-        self.assertEqual([None, '/qjs'], [w['quickjs'] for w in fetch.ways({'site': 'youtube', 'quickjs': '/qjs'})])
+        ways = fetch.ways({'site': 'youtube', 'quickjs': '/qjs'})
+        self.assertEqual([(None, None), ('/qjs', None), ('/qjs', 'web_embedded')],
+                         [(way['quickjs'], way.get('client')) for way in ways])
         self.assertEqual(1, len(fetch.ways({'site': 'x', 'quickjs': '/qjs'})))
 
     def test_a_site_that_turns_one_address_away_is_asked_from_the_other(self):
@@ -363,6 +372,13 @@ class Running(unittest.TestCase):
                     answer = self.ask(url=url, site=site, proxy='old', proxy6='new', quickjs='/js', **order)[-1]
                     self.assertIn(answer['event'], ('found', 'done'))
                     self.assertEqual(roads, asked.read_text())
+
+    def test_the_player_for_other_pages_is_asked_when_both_addresses_are_suspected(self):
+        roads = {'proxy': 'old', 'proxy6': 'new', 'quickjs': '/js'}
+        for order in ({'task': 'look'}, {'task': 'fetch', 'wanted': '720'}):
+            self.assertIn(self.ask(url='https://e.org/suspected', **roads, **order)[-1]['event'], ('found', 'done'))
+        # That it may not be shown elsewhere is not the reason.
+        self.assertEqual('busy', self.ask(task='look', url='https://e.org/suspected/nowhere', **roads)[-1]['kind'])
 
     def test_the_reason_of_the_site_stays_when_the_other_address_does_not_work(self):
         answer = self.ask(task='look', url='https://e.org/one/away', proxy='old', proxy6='new')[-1]

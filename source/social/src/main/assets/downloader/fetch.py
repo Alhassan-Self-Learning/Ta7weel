@@ -271,6 +271,7 @@ def options(order, logger):
         'proxy': order.get('proxy') or '',
         'cachedir': order['cache'],
         'js_runtimes': {'quickjs': {'path': order['quickjs']}} if order.get('quickjs') else {},
+        'extractor_args': {'youtube': {'player_client': [order['client']]}} if order.get('client') else {},
         'noplaylist': True,
         'playlist_items': f'1:{MAX_ITEMS}',
         'socket_timeout': 25,
@@ -590,13 +591,18 @@ def ways(order):
     With IPv4 many homes share one address, so YouTube often suspects it, and IPv6 comes first there.
 
     YouTube also answers some of its own apps without a riddle in JavaScript. A phone can need a minute for that
-    riddle, so it is only solved when there is no other way."""
+    riddle, so it is only solved when there is no other way.
+
+    The last is the player for other web pages. It often answers an address that YouTube suspects, but has fewer
+    versions, and none of a video that may not be shown elsewhere."""
     is_youtube = order['site'] == 'youtube'
     roads = [order.get('proxy'), *([order['proxy6']] if order.get('proxy6') else [])]
     if is_youtube:
         roads.reverse()
-    engines = [None, order['quickjs']] if is_youtube and order.get('quickjs') else [order.get('quickjs')]
-    return [{**order, 'proxy': road, 'quickjs': engine} for engine in engines for road in roads]
+    manners = [{}]
+    if is_youtube and order.get('quickjs'):
+        manners = [{'quickjs': None}, {}, {'client': 'web_embedded'}]
+    return [{**order, 'proxy': road, **manner} for manner in manners for road in roads]
 
 
 def run(task, yt_dlp, order, logger, turn):
@@ -610,7 +616,7 @@ def run(task, yt_dlp, order, logger, turn):
         except Exception as error:  # noqa: BLE001
             kind = explain(error)
             # What the site says is worth more than that another way did not work.
-            if answer is None or kind not in ('connection', 'broken'):
+            if answer is None or kind not in ('connection', 'broken') and not way.get('client'):
                 answer = error
             if kind == 'connection':
                 left = [other for other in left if other['proxy'] != way['proxy']]
@@ -618,7 +624,7 @@ def run(task, yt_dlp, order, logger, turn):
                 break
             elif kind != 'busy':
                 # The site has answered, so another address would hear the same.
-                left = [other for other in left if other['proxy'] == way['proxy']]
+                left = [other for other in left if other['proxy'] == way['proxy'] and not other.get('client')]
     raise answer
 
 
