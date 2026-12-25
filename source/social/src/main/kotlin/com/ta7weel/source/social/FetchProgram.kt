@@ -62,6 +62,7 @@ internal class PythonProgram(
                     .put("cache", File(home, "cache").path)
                     .put("quickjs", File(programs, "libqjs.so").path)
                     .put("proxy", door.address)
+                    .put("proxy6", door.addressOfIpv6)
                 talk(start(), complete, onEvent)
             }
         }

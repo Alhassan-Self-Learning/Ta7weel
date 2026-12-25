@@ -224,7 +224,7 @@ class YoutubeDL:
     def extract_info(self, url, download, process=True, ie_key=None):
         print("this must not reach the output")
         if "gone" in url: raise Exception("Video unavailable")
-        if "/photo/" in url: raise Exception("Media #1 is not a video")
+        if "/photo/" in url or "gif" in url and "/video/" in url: raise Exception("Media #1 is not a video")
         if "still" in url:
             self.twitter._extract_status("AB")
             return {"_type": "url", "url": "https://example.org/another-page", "title": "t"}
@@ -232,6 +232,13 @@ class YoutubeDL:
             mark = os.path.join(self.params["paths"]["home"], "refused")
             with open(mark, "a") as f: f.write("x")
             if os.path.getsize(mark) < 3: raise Exception("unable to download video data: HTTP Error 403: Forbidden")
+        if "/one" in url or "/other" in url:
+            road = self.params["proxy"]
+            with open(os.path.join(self.params["cachedir"], "roads"), "a") as f: f.write(road + " ")
+            if road == "new" and "/away" in url: raise Exception("Tunnel connection failed: 502 Bad Gateway: timed out")
+            if ("old" if "/one" in url else "new") == road:
+                self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
+                return {"title": "t", "formats": []}
         if "bot" in url:
             self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
             self.params["logger"].warning("No video formats found!")
@@ -247,7 +254,7 @@ class YoutubeDL:
         if "empty" in url:
             self.params["logger"].warning("This account is private")
             return {"title": "t", "formats": []}
-        if "whole" in url:
+        if "whole" in url or "gif" in url:
             return {"title": "t", "duration": 10, "formats": [
                 {"format_id": "h264", "url": "https://e.org/w", "protocol": "https", "ext": "mp4", "height": 720,
                  "width": 1280, "vcodec": "h264", "acodec": "aac", "filesize": 4}]}
@@ -327,6 +334,12 @@ class Running(unittest.TestCase):
         *_, done = self.ask(task='fetch', url=address, wanted='photo', site='x', place=1)
         self.assertEqual([['photo', True]], [[f['kind'], f['plain']] for f in done['files']])
 
+    def test_a_gif_of_x_is_found_with_a_link_that_calls_it_a_video(self):
+        for address in ('https://x.com/gif/status/1', 'https://x.com/gif/status/1/video/1?s=46'):
+            found = self.ask(task='look', url=address, site='x')[-1]
+            self.assertEqual('found', found['event'], address)
+            self.assertEqual([720], [v['lines'] for v in found['items'][0]['versions']])
+
     def test_the_riddle_of_youtube_is_only_solved_when_nothing_else_helps(self):
         found, = self.ask(task='look', url='https://youtu.be/riddle', quickjs='/qjs')
         self.assertEqual(720, found['items'][0]['versions'][0]['lines'])
@@ -334,6 +347,26 @@ class Running(unittest.TestCase):
         self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/riddle')[-1]['kind'])
         self.assertEqual([None, '/qjs'], [w['quickjs'] for w in fetch.ways({'site': 'youtube', 'quickjs': '/qjs'})])
         self.assertEqual(1, len(fetch.ways({'site': 'x', 'quickjs': '/qjs'})))
+
+    def test_a_site_that_turns_one_address_away_is_asked_from_the_other(self):
+        for site, url, roads in (
+            ('youtube', 'https://e.org/one', 'new '),
+            ('youtube', 'https://e.org/other', 'new old '),
+            ('youtube', 'https://e.org/other/away', 'new old '),
+            ('tiktok', 'https://e.org/one', 'old new '),
+            ('tiktok', 'https://e.org/other', 'old '),
+        ):
+            for order in ({'task': 'look'}, {'task': 'fetch', 'wanted': '720'}):
+                with self.subTest(site=site, url=url, **order):
+                    asked = self.root / 'roads'
+                    asked.unlink(missing_ok=True)
+                    answer = self.ask(url=url, site=site, proxy='old', proxy6='new', quickjs='/js', **order)[-1]
+                    self.assertIn(answer['event'], ('found', 'done'))
+                    self.assertEqual(roads, asked.read_text())
+
+    def test_the_reason_of_the_site_stays_when_the_other_address_does_not_work(self):
+        answer = self.ask(task='look', url='https://e.org/one/away', proxy='old', proxy6='new')[-1]
+        self.assertEqual('busy', answer['kind'])
 
     def test_a_refused_file_is_asked_for_again(self):
         *_, done = self.ask(task='fetch', url='https://youtu.be/refused', wanted='720')

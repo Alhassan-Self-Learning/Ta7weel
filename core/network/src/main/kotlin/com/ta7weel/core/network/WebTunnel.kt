@@ -25,18 +25,29 @@ class WebTunnel(
      * Connects to a host that may be reached, and throws a [WebProblem] for any other. In the app this is always the
      * one of [WebClient.tunnel].
      */
-    private val connect: (host: String, port: Int) -> Socket
+    private val connect: (host: String, port: Int, way: Way) -> Socket
 ) : Closeable {
+    /**
+     * A phone often has two addresses on the internet, an older short one and a newer long one. A site can turn away
+     * one of them and answer the other, so the program may choose. Both ways have the same checks.
+     */
+    enum class Way { Usual, OnlyIpv6 }
+
     private val door = ServerSocket(0, WAITING, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
     private val password = ByteArray(PASSWORD_BYTES).also(SecureRandom()::nextBytes).toByteString().hex()
-    private val expected = "Basic " + "$USER:$password".encodeUtf8().base64()
+    private val expected = Way.entries.associateBy { "Basic " + "${it.user}:$password".encodeUtf8().base64() }
     private val open: MutableSet<Socket> = Collections.synchronizedSet(mutableSetOf())
 
     @Volatile
     private var isClosed = false
 
     /** Where the program finds its proxy. */
-    val address = "http://$USER:$password@127.0.0.1:${door.localPort}"
+    val address = addressOf(Way.Usual)
+
+    /** The same door for a program that wants the site to see the newer address of the phone. */
+    val addressOfIpv6 = addressOf(Way.OnlyIpv6)
+
+    private fun addressOf(way: Way) = "http://${way.user}:$password@127.0.0.1:${door.localPort}"
 
     init {
         run("Ta7weelDoor") {
@@ -59,14 +70,15 @@ class WebTunnel(
         visitor.soTimeout = GREETING_MILLIS
         val request = readHead(visitor.getInputStream())
         val target = targetOf(request.first())
+        val way = request.firstNotNullOfOrNull { wayOf(it) }
         when {
-            request.none { it.isPassword() } -> visitor.answer("407 Proxy Authentication Required")
+            way == null -> visitor.answer("407 Proxy Authentication Required")
 
             target == null -> visitor.answer("403 Forbidden")
 
             else -> {
                 val site = try {
-                    connect(target.first, target.second)
+                    connect(target.first, target.second, way)
                 } catch (e: WebProblem) {
                     visitor.answer(if (e.canRetry) "502 Bad Gateway" else "403 Forbidden")
                     return@keep
@@ -92,9 +104,10 @@ class WebTunnel(
         open -= socket
     }
 
-    private fun String.isPassword(): Boolean {
-        val (name, value) = split(": ", limit = 2).takeIf { it.size == 2 } ?: return false
-        return name.equals("Proxy-Authorization", ignoreCase = true) && value.trim() == expected
+    /** Null for a [line] without the password. */
+    private fun wayOf(line: String): Way? {
+        val (name, value) = line.split(": ", limit = 2).takeIf { it.size == 2 } ?: return null
+        return expected[value.trim()].takeIf { name.equals("Proxy-Authorization", ignoreCase = true) }
     }
 
     /** Copies until one side has nothing more to say, and tells the other. */
@@ -121,7 +134,7 @@ class WebTunnel(
     }
 
     internal companion object {
-        private const val USER = "ta7weel"
+        private val Way.user get() = if (this == Way.OnlyIpv6) "ta7weel6" else "ta7weel"
         private const val PASSWORD_BYTES = 24
         private const val WAITING = 50
         private const val LONGEST_HEAD = 16 * 1024

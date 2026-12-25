@@ -12,6 +12,7 @@ import com.ta7weel.source.api.Resolution
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.net.InetAddress
 import java.net.Socket
 import java.security.KeyStore
@@ -42,6 +43,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -61,13 +63,22 @@ class PythonOnDeviceTest {
     private var post = POST
     private var player = PLAYER
     private var isSlow = false
+    private var hasIpv6 = false
+
+    @Volatile
+    private var turnedAway: WebTunnel.Way? = null
+
+    @Volatile
+    private var lastWay = WebTunnel.Way.Usual
     private val folder = File(context.cacheDir, "post")
 
     private val program = PythonProgram(
         context,
         openDoor = {
-            WebTunnel { host, _ ->
+            WebTunnel { host, _, way ->
                 asked += host
+                if (way == WebTunnel.Way.OnlyIpv6 && !hasIpv6) throw IOException("No IPv6")
+                lastWay = way
                 Socket(InetAddress.getByName("127.0.0.1"), server.port)
             }
         },
@@ -113,7 +124,7 @@ class PythonOnDeviceTest {
 
                     path == "/watch" -> MockResponse.Builder().body(PAGE).build()
 
-                    path == "/youtubei/v1/player" -> json(player)
+                    path == "/youtubei/v1/player" -> json(if (lastWay == turnedAway) NOT_A_BOT else player)
 
                     path == "/videoplayback" -> film(request.headers["Range"])
 
@@ -143,7 +154,7 @@ class PythonOnDeviceTest {
     private fun running() = File("/proc").listFiles { file -> file.name.all(Char::isDigit) }.orEmpty().count {
         try {
             File(it, "cmdline").readText().contains("libpythonrun")
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             false
         }
     }
@@ -216,10 +227,36 @@ class PythonOnDeviceTest {
     }
 
     @Test
+    fun youTubeIsAskedFromTheOtherAddressWhenItTurnsOneAway() = runBlocking {
+        startSites()
+        hasIpv6 = true
+        val link = checkNotNull(Link.parse(VIDEO))
+        for (way in WebTunnel.Way.entries) {
+            turnedAway = way
+            val downloads = downloads()
+            assertTrue("$way", downloads.sources.single { it.matches(link) }.resolve(link) is Resolution.Items)
+            val files = downloads.fetch(SocialPlatform.YouTube, VIDEO, PostChoice(0, "360"), folder) { _, _ -> }
+            assertEquals(2, files.size)
+            assertNotEquals(way, lastWay)
+        }
+    }
+
+    @Test
+    fun aGifIsSavedFromALinkThatCallsItAVideo() = runBlocking {
+        startSites()
+        post = GIF
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse("$ADDRESS/video/1"))
+        val found = downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items
+        assertEquals(listOf("0/0"), found.items.map { it.choice })
+        val file = downloads.fetch(SocialPlatform.X, link.address, PostChoice(0, "0"), folder) { _, _ -> }.single()
+        assertArrayEquals(film, file.file.readBytes())
+    }
+
+    @Test
     fun youTubeSaysWhyItGivesNothing() = runBlocking {
         startSites()
-        player = """{"playabilityStatus":{"status":"LOGIN_REQUIRED",
-            "reason":"Sign in to confirm you\u2019re not a bot"}}"""
+        player = NOT_A_BOT
         val link = checkNotNull(Link.parse(VIDEO))
         val answer = downloads().sources.single { it.matches(link) }.resolve(link)
         assertEquals(Resolution.Refused(PostProblem.Busy), answer)
@@ -271,7 +308,7 @@ class PythonOnDeviceTest {
         startSites()
         val strict = PythonProgram(
             context,
-            openDoor = { WebTunnel { _, _ -> Socket(InetAddress.getByName("127.0.0.1"), server.port) } }
+            openDoor = { WebTunnel { _, _, _ -> Socket(InetAddress.getByName("127.0.0.1"), server.port) } }
         )
         // The list of the certificates is only written once for each program.
         val downloads = SocialDownloads(strict, ytDlp(), mayUpdate = { false }, CoroutineScope(Dispatchers.IO))
@@ -363,6 +400,17 @@ class PythonOnDeviceTest {
             ]}}]}}}}}}
         """.trimIndent()
 
+        /** X keeps a GIF as a film without sound, and says nothing about its size. */
+        val GIF = """
+            {"data":{"tweetResult":{"result":{"__typename":"Tweet",
+            "legacy":{"full_text":"A GIF","id_str":"1234567890123456789","extended_entities":{"media":[
+            {"id_str":"1","type":"animated_gif","media_url_https":"https://pbs.twimg.com/tweet_video_thumb/G.jpg",
+            "video_info":{"aspect_ratio":[16,9],"variants":[
+            {"bitrate":0,"content_type":"video/mp4","url":"https://video.twimg.com/tweet_video/G.mp4"}]}}]}}}}}}
+        """.trimIndent()
+
+        const val NOT_A_BOT = """{"playabilityStatus":{"status":"LOGIN_REQUIRED",
+            "reason":"Sign in to confirm you\u2019re not a bot"}}"""
         const val PAGE = """<html><script>var ytInitialData = {"contents":{"a":1}};</script></html>"""
         val PLAYER = """
             {"playabilityStatus":{"status":"OK"},

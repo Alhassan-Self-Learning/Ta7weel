@@ -32,7 +32,7 @@ PHOTO = 'photo'
 USUAL_SOUND = 128
 
 # After these, asking the site in another way would only take longer.
-FINAL = ('connection', 'full', 'live', 'refused', 'elsewhere')
+FINAL = ('full', 'live', 'refused', 'elsewhere')
 
 # Names of the parts of yt-dlp that may answer. The one for unknown web pages is not among them, and neither are
 # searches, channels and anything else that is more than one post.
@@ -358,19 +358,29 @@ def post_of_x(ydl, url):
     read = getattr(extractor, '_extract_status', None)
     if read:
         def remember(number):
-            posts.append(read(number))
-            return posts[-1]
+            known = next((post for asked, post in posts if asked == number), None)
+            posts.append((number, known or read(number)))
+            return posts[-1][1]
         extractor._extract_status = remember
 
     # With the number of a photo yt-dlp only says that it is no video.
-    info = ydl.extract_info(re.sub(r'/photo/\d+/?(?=[?#]|$)', '', url), download=False, process=False)
+    url = re.sub(r'/photo/\d+/?(?=[?#]|$)', '', url)
+    whole = re.sub(r'/video/\d+/?(?=[?#]|$)', '', url)
+    try:
+        info = ydl.extract_info(url, download=False, process=False)
+    except Exception as error:  # noqa: BLE001
+        # X calls a GIF a video in its links, and yt-dlp does not. Without the number it finds the GIF.
+        if whole == url or not any('is not a video' in str(e) for e in causes(error)):
+            raise
+        url = whole
+        info = ydl.extract_info(url, download=False, process=False)
     for _ in range(3):
-        photos = photos_of_x(posts[-1]) if posts else []
+        photos = photos_of_x(posts[-1][1]) if posts else []
         # A post without a video leads to the first link in its text, which is not what was asked for.
         if photos or info.get('_type') not in ('url', 'url_transparent'):
             break
         info = ydl.extract_info(info['url'], download=False, process=False, ie_key=info.get('ie_key'))
-    if not photos or re.search(r'/video/\d+', url):
+    if not photos or url != whole:
         return info
     about = {key: info.get(key) for key in ('title', 'uploader', 'uploader_id')}
     videos = [e for e in flat(info) if e.get('formats')]
@@ -517,6 +527,9 @@ def fetch(yt_dlp, order, logger, turn=0):
             raise Refused('gone')
         entry = with_photo(resolved(ydl, entries[order['place']]), order['site'])
         refuse_live(entry)
+        if not entry.get('formats') and not entry.get('url'):
+            # yt-dlp would only say that there is nothing, and not why.
+            raise Refused(reason(logger, order['site']))
         meter.expect(choose(entry.get('formats'), order['wanted']), entry.get('duration'))
         ydl.process_ie_result(entry, download=True, extra_info=origin(order))
     if not chosen:
@@ -573,23 +586,40 @@ def explain(error):
 
 
 def ways(order):
-    """YouTube answers some of its own apps without a riddle in JavaScript. A phone can need a minute for that riddle,
-    so it is only solved when there is no other way."""
-    if order['site'] == 'youtube' and order.get('quickjs'):
-        return [{**order, 'quickjs': None}, order]
-    return [order]
+    """In which order a site is asked. A site can turn away one of the two addresses of a phone and answer the other.
+    With IPv4 many homes share one address, so YouTube often suspects it, and IPv6 comes first there.
+
+    YouTube also answers some of its own apps without a riddle in JavaScript. A phone can need a minute for that
+    riddle, so it is only solved when there is no other way."""
+    is_youtube = order['site'] == 'youtube'
+    roads = [order.get('proxy'), *([order['proxy6']] if order.get('proxy6') else [])]
+    if is_youtube:
+        roads.reverse()
+    engines = [None, order['quickjs']] if is_youtube and order.get('quickjs') else [order.get('quickjs')]
+    return [{**order, 'proxy': road, 'quickjs': engine} for engine in engines for road in roads]
 
 
 def run(task, yt_dlp, order, logger, turn):
-    *first, last = ways(order)
-    for way in first:
+    left = ways(order)
+    answer = None
+    while left:
+        way = left.pop(0)
+        logger.warnings.clear()
         try:
             return knock(task, yt_dlp, way, logger, turn)
         except Exception as error:  # noqa: BLE001
-            if explain(error) in FINAL:
-                raise
-            logger.warnings.clear()
-    return knock(task, yt_dlp, last, logger, turn)
+            kind = explain(error)
+            # What the site says is worth more than that another way did not work.
+            if answer is None or kind not in ('connection', 'broken'):
+                answer = error
+            if kind == 'connection':
+                left = [other for other in left if other['proxy'] != way['proxy']]
+            elif kind in FINAL:
+                break
+            elif kind != 'busy':
+                # The site has answered, so another address would hear the same.
+                left = [other for other in left if other['proxy'] == way['proxy']]
+    raise answer
 
 
 def knock(task, yt_dlp, order, logger, turn):

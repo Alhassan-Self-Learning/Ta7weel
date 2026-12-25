@@ -30,6 +30,7 @@ class WebTunnelTest {
     private val local = InetAddress.getByName("127.0.0.1")
     private val site = ServerSocket(0, 50, local)
     private val asked = CopyOnWriteArrayList<String>()
+    private val ways = CopyOnWriteArrayList<WebTunnel.Way>()
 
     init {
         thread(isDaemon = true) {
@@ -52,8 +53,9 @@ class WebTunnelTest {
         }
     }
 
-    private val tunnel = WebTunnel { host, port ->
+    private val tunnel = WebTunnel { host, port, way ->
         asked += "$host:$port"
+        ways += way
         when (host) {
             "youtube.com" -> throw WebProblem(ErrorCode.RestrictedPlatform, "No")
             "silent.example.org" -> throw WebProblem(ErrorCode.ServerProblem, "No answer", canRetry = true)
@@ -110,8 +112,48 @@ class WebTunnelTest {
     }
 
     @Test
-    fun everyDoorHasItsOwnPassword() = WebTunnel { _, _ -> throw IOException() }.use {
+    fun everyDoorHasItsOwnPassword() = WebTunnel { _, _, _ -> throw IOException() }.use {
         assertNotEquals(URI(tunnel.address).userInfo, URI(it.address).userInfo)
+    }
+
+    @Test
+    fun theProgramChoosesWhichAddressTheSiteSees() {
+        for (address in listOf(tunnel.address, tunnel.addressOfIpv6)) {
+            assertEquals("HELLO", knock(tunnel, "CONNECT a.org:443 HTTP/1.1", URI(address).userInfo).say("hello"))
+        }
+        assertEquals(listOf(WebTunnel.Way.Usual, WebTunnel.Way.OnlyIpv6), ways)
+    }
+
+    @Test
+    fun onlyIpv6NeverFallsBackToTheOtherAddress() {
+        val (old, new) = listOf("192.0.2.1", "2001:db8::1").map(InetAddress::getByName)
+        assertEquals(old, WebClient.placeFor(WebTunnel.Way.Usual, listOf(new, old)))
+        assertEquals(new, WebClient.placeFor(WebTunnel.Way.Usual, listOf(new)))
+        assertEquals(new, WebClient.placeFor(WebTunnel.Way.OnlyIpv6, listOf(old, new)))
+        assertEquals(null, WebClient.placeFor(WebTunnel.Way.OnlyIpv6, listOf(old)))
+    }
+
+    @Test
+    fun ipv6HasTheSameRulesAndIsOnlyWaitedForOnce() {
+        val looked = CopyOnWriteArrayList<String>()
+        val client = WebClient(
+            guard = { url -> ErrorCode.RestrictedPlatform.takeIf { "facebook.com" in url } },
+            version = "1",
+            lookUp = {
+                looked += it
+                listOf(InetAddress.getByName(if (it.startsWith("home")) "fd00::1" else "8.8.8.8"))
+            }
+        )
+        client.tunnel().use { door ->
+            val password = URI(door.addressOfIpv6).userInfo
+            fun answer(host: String) = knock(door, "CONNECT $host:443 HTTP/1.1", password).answer
+            assertEquals("HTTP/1.1 403 Forbidden", answer("www.facebook.com"))
+            assertEquals("HTTP/1.1 403 Forbidden", answer("home.example.org"))
+            // This one has no address of the newer kind, so nothing connects to it.
+            assertEquals("HTTP/1.1 502 Bad Gateway", answer("files.example.org"))
+            assertEquals("HTTP/1.1 502 Bad Gateway", answer("other.example.org"))
+        }
+        assertEquals(listOf("home.example.org", "files.example.org"), looked)
     }
 
     @Test

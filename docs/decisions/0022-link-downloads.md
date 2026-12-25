@@ -26,9 +26,13 @@
 
 **TikTok names two servers for each file**, and one can close connections while the other answers. The script tries four times, each time with the next server. After that the job waits and tries again, like every download.
 
-**YouTube is asked twice at most.** It answers one of its own apps without a riddle in JavaScript, with the same qualities. That way comes first. Only when it gives nothing does QuickJS solve the riddle, which takes seconds on a PC and longer on a phone. A file that YouTube refuses with 403 is asked for up to three times with new addresses.
+**A phone has two addresses on the internet.** An IPv4 address is often shared by many homes, an IPv6 address belongs to one. YouTube asks a suspected address to sign in ("confirm you're not a bot"), and it judges the two apart from each other. So the script can choose: `WebTunnel` has one proxy address for each. YouTube is asked over IPv6 first and then over IPv4, the other sites the other way round. Only a site that turns the address away is asked again from the other one, and only once. The checks of the tunnel are the same for both. A run never mixes them, because YouTube makes its file addresses for the address that asked. When IPv6 does not answer, the rest of the run does without it.
+
+**YouTube's riddle comes last.** YouTube answers one of its own apps without a riddle in JavaScript, with the same qualities. Only when that gives nothing at either address does QuickJS solve the riddle, which takes seconds on a PC and longer on a phone. A file that YouTube refuses with 403 is asked for up to three times with new addresses.
 
 **Photos of X** are not known to yt-dlp. The script reads them from the same answer, in the size that was uploaded. It uses an inner function of yt-dlp for that. If a newer yt-dlp loses it, photos of X stop and videos go on. **Photos of Instagram** come without their sizes, the best one last.
+
+**GIFs of X** are films without sound, and are saved as MP4. X writes `/video/1` in their links, and yt-dlp then refuses them because they are no video. The script asks again for the whole post.
 
 **Pausing** ends the process and keeps the parts. yt-dlp continues them where they stopped.
 
@@ -46,5 +50,7 @@
 X names only the highest rate of a video, which made one three times as large as it was. So the app shows no size for these before the download.
 
 **The first check on a phone**, 1.1.0 on a Xiaomi on 2026-12-25: videos of X and Instagram downloaded. A photo of Instagram came as a copy of 150 x 150, because the script took the first of several without a size. A video of YouTube got the answer "Nothing is there". The same link works on a PC at the same place. The script had covered what YouTube said with a sentence of yt-dlp, so the true reason is not known. 1.1.1 repairs the photo and the sentence, adds photos of X, and asks YouTube in the way that worked on the PC. On that PC the repaired script loaded photos of two posts of X and two of Instagram in full size, and the video of YouTube with its sound. Asked for the sound alone, YouTube refused once with 403.
+
+**The second check on a phone**, 1.1.1 on the same day: YouTube turned the phone away as a possible bot, and a GIF of X counted as "no file". A trial on the PC in the same network showed why: over IPv4 YouTube refused both videos and seven of its own apps, and over IPv6 it answered everything. Windows prefers IPv6, and the tunnel of the app always took IPv4. 1.1.2 repairs both.
 
 Photos on TikTok were not tried with real posts. QuickJS was not part of these trials, because Windows blocks the unsigned program there. The same version, built for Linux, solved both tasks of YouTube's player of that day in 6 seconds. A phone takes longer, and yt-dlp keeps the result for the next link.
