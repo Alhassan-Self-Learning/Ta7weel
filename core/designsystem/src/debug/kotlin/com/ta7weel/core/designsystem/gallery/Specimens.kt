@@ -225,6 +225,17 @@ private fun JobRowSpecimen() {
             onClick = {},
             selected = true
         )
+        listOf(true, false).forEach { ticked ->
+            JobRow(
+                title = "IMG_2041.HEIC",
+                source = "HEIC",
+                target = "JPEG",
+                status = JobRowStatus.Done(stringResource(R.string.ds_sample_smaller, format.percent(71))),
+                onClick = {},
+                ticked = ticked,
+                onLongClick = {}
+            )
+        }
     }
 }
 

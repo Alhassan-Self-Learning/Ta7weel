@@ -275,6 +275,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 ) {
                     add(JobAction.ConvertAgain)
                 }
+                add(JobAction.Delete)
             }
         }
     }

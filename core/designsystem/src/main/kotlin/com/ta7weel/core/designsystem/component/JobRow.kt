@@ -2,12 +2,14 @@ package com.ta7weel.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,8 +23,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import com.ta7weel.core.designsystem.R
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.designsystem.theme.Sizes
@@ -59,23 +59,28 @@ fun JobRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
-    action: RowAction? = null
+    action: RowAction? = null,
+    /** While rows are being ticked, whether this one is. The tick takes the place of the [action]. */
+    ticked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null
 ) {
     val live = status is JobRowStatus.Running || status is JobRowStatus.Waiting || status is JobRowStatus.Paused
     val container = when {
-        selected -> MaterialTheme.colorScheme.secondaryContainer
+        ticked ?: selected -> MaterialTheme.colorScheme.secondaryContainer
         live -> MaterialTheme.colorScheme.surfaceBright
         else -> Color.Transparent
     }
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { if (selected) this.selected = true },
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = container,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+            modifier = Modifier
+                .tickable(ticked, selected, onClick, onLongClick, onLongClickLabel)
+                .padding(horizontal = Spacing.l, vertical = Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Row(
@@ -84,7 +89,9 @@ fun JobRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 FileNameText(title, MaterialTheme.typography.titleMedium, Modifier.weight(1f))
-                if (action?.icon != null) {
+                if (ticked != null) {
+                    Box(Modifier.size(Sizes.touch), contentAlignment = Alignment.Center) { Tick(ticked) }
+                } else if (action?.icon != null) {
                     RoundButton(action.icon, action.label, action.onClick)
                 }
             }
@@ -105,7 +112,7 @@ fun JobRow(
 
                 else -> Unit
             }
-            if (action != null && action.icon == null) {
+            if (ticked == null && action != null && action.icon == null) {
                 InlineButton(action.label, action.onClick)
             }
         }

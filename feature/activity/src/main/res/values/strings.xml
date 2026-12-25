@@ -27,6 +27,20 @@
         <item quantity="other">Older than %1$s days</item>
     </plurals>
     <string name="activity_keep">Keep it</string>
+    <string name="activity_choose_several">Choose several</string>
+    <string name="activity_tick_all">Choose all finished</string>
+    <!-- Only the entry in the list of tasks goes away, never the file. -->
+    <string name="activity_delete">Delete from list</string>
+    <string name="activity_delete_body">Your files are not deleted. They stay on the phone and in the Library.</string>
+    <!-- How many tasks are chosen. %1$s is a number. -->
+    <plurals name="activity_ticked">
+        <item quantity="one">%1$s task</item>
+        <item quantity="other">%1$s tasks</item>
+    </plurals>
+    <plurals name="activity_delete_title">
+        <item quantity="one">Delete %1$s task from the list?</item>
+        <item quantity="other">Delete %1$s tasks from the list?</item>
+    </plurals>
     <!-- A download that is converted afterwards. %1$s and %2$s are 1 and 2, %3$s is the rest, such as "About 5 min left". -->
     <string name="activity_step">Step %1$s of %2$s. %3$s</string>
     <string name="activity_original_saved">The conversion did not work, so Ta7weel saved the original file.</string>
