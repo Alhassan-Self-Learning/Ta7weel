@@ -32,16 +32,20 @@ class RandomPostsTest {
         "versions":[{"lines":1080,"size":5000},{"lines":240,"size":null}]},
         {"place":1,"thumbnail":null,"seconds":null,"photo":"jpg","sound":null,"versions":[]}]}"""
 
+    /** One for all threads, as in the app. Two of them would tidy the same folder at the same time. */
+    private val ytDlp by lazy {
+        YtDlp(context, WebClient(guard = { null }, version = "1", lookUp = { throw UnknownHostException(it) })) { null }
+    }
+
     @Test
     fun everyAnswerHasAnEnd() = RandomInputs.tryAll("Answers about posts", usual = 2_000, share = 10) {
         var answer = JSONObject()
         val program = object : FetchProgram {
             override suspend fun run(order: JSONObject, ytDlp: File, onEvent: (JSONObject) -> Unit) = answer
         }
-        val offline = WebClient(guard = { null }, version = "1", lookUp = { throw UnknownHostException(it) })
         val downloads = SocialDownloads(
             program,
-            YtDlp(context, offline) { null },
+            ytDlp,
             mayUpdate = { false },
             CoroutineScope(Dispatchers.Unconfined)
         )
