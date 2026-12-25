@@ -37,14 +37,30 @@ dependencyResolutionManagement {
             }
             filter { includeModule("com.ta7weel.libreoffice", "libreoffice") }
         }
-        // Our own build of FFmpeg, from the releases of this repository. See ffmpeg/README.md.
-        ivy("https://github.com/Alhassan-Self-Learning/Ta7weel/releases/download") {
-            patternLayout {
-                ivy("ffmpeg-[revision]/ffmpeg-[revision].ivy.xml")
-                artifact("ffmpeg-[revision]/ffmpeg-[revision].[ext]")
+        // Our own builds of FFmpeg and Python, from the releases of this repository. See their folders.
+        for (own in listOf("ffmpeg", "python")) {
+            exclusiveContent {
+                forRepository {
+                    ivy("https://github.com/Alhassan-Self-Learning/Ta7weel/releases/download") {
+                        patternLayout {
+                            ivy("$own-[revision]/$own-[revision].ivy.xml")
+                            artifact("$own-[revision]/$own-[revision].[ext]")
+                        }
+                        metadataSources { ivyDescriptor() }
+                    }
+                }
+                filter { includeModule("com.ta7weel", own) }
             }
-            metadataSources { ivyDescriptor() }
-            content { includeModule("com.ta7weel", "ffmpeg") }
+        }
+        // The official releases of yt-dlp. The file has no ending there.
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/yt-dlp/yt-dlp/releases/download") {
+                    patternLayout { artifact("[revision]/yt-dlp") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("yt-dlp", "yt-dlp") }
         }
     }
 }
@@ -76,4 +92,5 @@ include(":feature:settings")
 include(":source:api")
 include(":source:direct")
 include(":source:open")
+include(":source:social")
 include(":testing")

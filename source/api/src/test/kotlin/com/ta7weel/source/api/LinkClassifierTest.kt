@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +27,23 @@ class LinkClassifierTest {
     @Test
     fun restrictedPlatformsAreHandedOff() {
         mapOf(
+            "https://www.threads.com/@user/post/abc" to "threads",
+            "https://www.facebook.com/share/v/abc/" to "facebook",
+            "https://fb.watch/abc/" to "facebook",
+            "https://www.snapchat.com/spotlight/abc" to "snapchat",
+            "https://t.snapchat.com/abc" to "snapchat",
+            "https://www.reddit.com/r/a/s/abc" to "reddit",
+            "https://v.redd.it/abc" to "reddit",
+            "https://i.redd.it/abc.jpg" to "reddit",
+            "https://t.me/channel/1" to "telegram",
+            "https://wa.me/123" to "whatsapp"
+        ).forEach { (link, id) -> assertEquals(link, "handoff $id", platform(link)) }
+    }
+
+    /** See docs/decisions/0022. */
+    @Test
+    fun platformsWithPostsThatTa7weelCanLoadAreOpen() {
+        mapOf(
             "https://www.youtube.com/watch?v=abc" to "youtube",
             "https://m.youtube.com/shorts/abc" to "youtube",
             "https://music.youtube.com/watch?v=abc" to "youtube",
@@ -37,23 +55,16 @@ class LinkClassifierTest {
             "https://v16-webapp.tiktokcdn.com/a.mp4" to "tiktok",
             "https://www.instagram.com/reel/abc/" to "instagram",
             "https://scontent-lhr8-1.cdninstagram.com/a.mp4" to "instagram",
-            "https://www.threads.com/@user/post/abc" to "threads",
-            "https://www.facebook.com/share/v/abc/" to "facebook",
-            "https://fb.watch/abc/" to "facebook",
-            "https://video.xx.fbcdn.net/a.mp4" to "facebook",
-            "https://www.snapchat.com/spotlight/abc" to "snapchat",
-            "https://t.snapchat.com/abc" to "snapchat",
+            "https://video.xx.fbcdn.net/a.mp4" to "instagram",
             "https://x.com/user/status/1" to "x",
             "https://twitter.com/user/status/1" to "x",
             "https://t.co/abc" to "x",
             "https://video.twimg.com/a.mp4" to "x",
-            "https://www.reddit.com/r/a/s/abc" to "reddit",
-            "https://v.redd.it/abc" to "reddit",
-            "https://i.redd.it/abc.jpg" to "reddit",
-            "https://t.me/channel/1" to "telegram",
-            "https://wa.me/123" to "whatsapp",
             "http://YOUTUBE.com.:80/watch" to "youtube"
-        ).forEach { (link, id) -> assertEquals(link, "handoff $id", platform(link)) }
+        ).forEach { (link, id) ->
+            assertEquals(link, "open $id", platform(link))
+            assertNotNull("$link still has the other way", (route(link) as LinkRoute.Open).platform.guide)
+        }
     }
 
     @Test
@@ -94,7 +105,7 @@ class LinkClassifierTest {
 
     @Test
     fun theListNamesEveryPlatformInBothLanguages() {
-        val route = route("https://youtube.com") as LinkRoute.HandOff
+        val route = route("https://youtube.com") as LinkRoute.Open
         assertEquals("YouTube", route.platform.name("en"))
         assertEquals("يوتيوب", route.platform.name("ar"))
     }

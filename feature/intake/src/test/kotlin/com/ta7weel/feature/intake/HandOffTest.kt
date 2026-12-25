@@ -31,7 +31,11 @@ import org.robolectric.Shadows.shadowOf
 
 private fun platform(link: Link): Platform {
     val classifier = LinkClassifier.load(ApplicationProvider.getApplicationContext<Context>())
-    return (classifier.classify(link) as LinkRoute.HandOff).platform
+    return when (val route = classifier.classify(link)) {
+        is LinkRoute.HandOff -> route.platform
+        is LinkRoute.Open -> route.platform
+        else -> error("${link.host} has no guide")
+    }
 }
 
 private fun link(address: String) = checkNotNull(Link.parse(address))
@@ -39,14 +43,14 @@ private fun link(address: String) = checkNotNull(Link.parse(address))
 /** The guides as they are in the app. The first one is also drawn in the dark and with large text. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class HandOffScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
-    enum class Case(val host: String) {
-        YouTube("youtu.be"),
-        TikTok("vm.tiktok.com"),
-        Instagram("instagram.com"),
+    enum class Case(val host: String, val reason: HandOffReason = HandOffReason.NeverContacted) {
+        YouTube("youtu.be", HandOffReason.NotAPost),
+        TikTok("vm.tiktok.com", HandOffReason.PostRefused),
+        Instagram("instagram.com", HandOffReason.NotAPost),
         Threads("threads.com"),
         Facebook("fb.watch"),
         Snapchat("snapchat.com"),
-        X("x.com"),
+        X("x.com", HandOffReason.PostRefused),
         Reddit("redd.it"),
         Telegram("t.me"),
         WhatsApp("wa.me")
@@ -61,7 +65,9 @@ class HandOffScreenshotTest(private val case: Case, private val variant: ScreenV
     @Test
     fun looksRightAndIsAccessible() {
         val link = link("https://${case.host}/a")
-        compose.setContent { Ta7weelTheme { Surface { HandOffSheet(platform(link), link, onClose = {}) } } }
+        compose.setContent {
+            Ta7weelTheme { Surface { HandOffSheet(platform(link), link, onClose = {}, reason = case.reason) } }
+        }
         compose.assertLooksLike("handoff_${case.name.lowercase()}_${variant.suffix}")
         compose.assertAccessible()
     }

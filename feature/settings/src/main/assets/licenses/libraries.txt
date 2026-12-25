@@ -7,6 +7,10 @@ Ogg | BSD | ogg |
 Vorbis | BSD | vorbis |
 WebP | BSD | webp |
 CPU features | Apache 2.0 | apache-2.0 |
+yt-dlp | Unlicense | yt-dlp |
+Python | PSF 2.0 | python, python-parts | com.ta7weel:python:3.14.9-1
+OpenSSL | Apache 2.0 | apache-2.0 |
+QuickJS-ng | MIT | quickjs |
 LibreOffice | MPL 2.0 | libreoffice, mpl-2.0, libreoffice-parts |
 AndroidX, Jetpack Compose and Media3 | Apache 2.0 | apache-2.0 | androidx.*
 Kotlin | Apache 2.0 | apache-2.0 | org.jetbrains.kotlin, org.jetbrains.kotlinx, org.jetbrains

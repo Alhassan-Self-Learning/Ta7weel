@@ -1,8 +1,8 @@
 # Ta7weel (تحويل)
 
-An Android app that converts photos, video, audio and documents on the phone, and downloads from links that allow it. No ads, no accounts, no tracking.
+An Android app that converts photos, video, audio and documents on the phone, and downloads from links. No ads, no accounts, no tracking.
 
-The app converts photos, video, audio, PDF and text files, makes GIFs, takes the text and tables out of Office documents, downloads from direct links, and keeps what it made in a library. It also saves from open platforms, and shows how to share from the closed ones. The plan is in [docs/blueprint.md](docs/blueprint.md).
+The app converts photos, video, audio, PDF and text files, makes GIFs, takes the text and tables out of Office documents, downloads from direct links, and keeps what it made in a library. It also saves public posts from open platforms and, with [yt-dlp](https://github.com/yt-dlp/yt-dlp), from Instagram, TikTok, X and YouTube, and shows how to share from the other closed ones. The terms of those four forbid it, so read [decision 0022](docs/decisions/0022-link-downloads.md) first. The plan is in [docs/blueprint.md](docs/blueprint.md).
 
 ## Build
 
@@ -24,4 +24,4 @@ Something does not work? [Report it](https://github.com/Alhassan-Self-Learning/T
 
 ## Licence
 
-Ta7weel is free software under the [GNU General Public License 3.0](LICENSE). The libraries it uses keep their own licences, which the app lists under **Settings**, **Licenses**. FFmpeg is built from source in [ffmpeg/](ffmpeg/README.md) under the LGPL 3.0.
+Ta7weel is free software under the [GNU General Public License 3.0](LICENSE). The libraries it uses keep their own licences, which the app lists under **Settings**, **Licenses**. FFmpeg is built from source in [ffmpeg/](ffmpeg/README.md) under the LGPL 3.0, and Python in [python/](python/README.md).

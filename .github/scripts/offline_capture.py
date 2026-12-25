@@ -108,7 +108,8 @@ def tap_through():
 
 
 def find_and_tap(word):
-    for _ in range(4):
+    before = None
+    for _ in range(20):
         shell("uiautomator dump /data/local/tmp/screen.xml")
         screen = shell("cat /data/local/tmp/screen.xml")
         found = re.search(rf'(?:text|content-desc)="{word}[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
@@ -116,6 +117,10 @@ def find_and_tap(word):
             left, top, right, bottom = map(int, found.groups())
             shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
             return
+        if screen == before:
+            # The end of the list.
+            break
+        before = screen
         size = [int(part) for part in re.search(r"(\d+)x(\d+)", shell("wm size")).groups()]
         shell(f"input swipe {size[0] // 2} {size[1] * 3 // 4} {size[0] // 2} {size[1] // 4} 300")
     raise DrillFailed(f"{word} is not on the screen")
@@ -147,7 +152,7 @@ def main():
         expect(states == ["Done"] * len(files), f"A conversion failed: {states}")
         shell(
             f"am start -W -a android.intent.action.SEND -t text/plain -n {APP}/com.ta7weel.app.ShareActivity "
-            "--es android.intent.extra.TEXT https://www.instagram.com/p/abcdefghijk/"
+            "--es android.intent.extra.TEXT https://www.facebook.com/share/v/abcdefghijk/"
         )
         time.sleep(10)
         shell("input keyevent KEYCODE_BACK")
@@ -157,7 +162,7 @@ def main():
         print(f"Packets that the app sent: {sent}")
         print(f"Names that anything on the phone looked up: {asked}")
         expect(sent == 0, f"The app sent {sent} packets")
-        curious = [name for name in asked if "example" in name or "instagram" in name]
+        curious = [name for name in asked if "example" in name or "facebook" in name or "fbcdn" in name]
         expect(not curious, f"Someone looked up {curious}")
 
         # The same recording has to see a download, or its silence means nothing.

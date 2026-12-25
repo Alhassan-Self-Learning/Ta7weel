@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Asks an open platform what is in a post, and hands over what the user picks from it. */
+/** Asks a platform what is in a post, and hands over what the user picks from it. */
 @HiltViewModel
 internal class PostViewModel @Inject constructor(
     private val sources: Lazy<OpenSources>,
@@ -124,12 +124,12 @@ internal class PostViewModel @Inject constructor(
             kind = JobKind.Download,
             inputName = name,
             inputSize = item.size,
-            // Of the file, and not of the post. Forgetting the links then forgets everything.
+            // Of the file where it has one. Forgetting the links then forgets everything.
             sourceLink = item.link.address,
             targetFormat = FileFormat.fromName(name),
             options = DownloadOptions(
                 allowHttp = !item.link.isSecure,
-                picked = PickedFile(found.post?.author, found.post?.licence)
+                picked = PickedFile(found.post?.author, found.post?.licence, item.choice)
             ).toJson(),
             isPrivate = isPrivate
         )

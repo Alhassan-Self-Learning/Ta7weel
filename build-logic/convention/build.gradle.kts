@@ -50,6 +50,7 @@ gradlePlugin {
         convention("android.robolectric", "AndroidRobolectricPlugin")
         convention("android.room", "AndroidRoomPlugin")
         convention("android.screenshots", "AndroidScreenshotsPlugin")
+        convention("android.ytdlp", "AndroidYtDlpPlugin")
         convention("jvm.library", "JvmLibraryPlugin")
         convention("root", "RootPlugin")
     }

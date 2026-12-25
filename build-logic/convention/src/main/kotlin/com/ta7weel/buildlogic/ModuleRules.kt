@@ -17,7 +17,7 @@ object ModuleRules {
         setOf(":engine:image", ":engine:media", ":engine:ffmpeg", ":engine:document", ":engine:office")
     private val features =
         setOf(":feature:intake", ":feature:convert", ":feature:activity", ":feature:library", ":feature:settings")
-    private val sources = setOf(":source:direct", ":source:open")
+    private val sources = setOf(":source:direct", ":source:open", ":source:social")
 
     val allowed: Map<String, Set<String>> = buildMap {
         put(

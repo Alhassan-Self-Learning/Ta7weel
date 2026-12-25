@@ -9,8 +9,9 @@ import com.ta7weel.source.api.OpenSources
 
 /** Every platform with a documented interface. Create it once, because it remembers who asked for a break. */
 object OpenPlatforms {
-    fun create(web: WebClient, classifier: () -> LinkClassifier): OpenSources =
-        OpenSources(classifier, resolvers(OpenWeb(web), classifier))
+    /** [others] know their platform by its host, so they are asked first. */
+    fun create(web: WebClient, classifier: () -> LinkClassifier, others: List<OpenSource> = emptyList()): OpenSources =
+        OpenSources(classifier, others + resolvers(OpenWeb(web), classifier))
 
     /** An address can fit more than one. The first one is asked, so the vague ones come last. */
     internal fun resolvers(web: OpenWeb, classifier: () -> LinkClassifier): List<OpenSource> {

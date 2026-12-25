@@ -14,7 +14,12 @@ data class DownloadOptions(
         .put(VERSION, 1)
         .put(ALLOW_HTTP, allowHttp)
         // A null value leaves the name out.
-        .put(PICKED, picked?.let { JSONObject().put(AUTHOR, it.author).put(LICENCE, it.licence) })
+        .put(
+            PICKED,
+            picked?.let {
+                JSONObject().put(AUTHOR, it.author).put(LICENCE, it.licence).put(CHOICE, it.choice)
+            }
+        )
         .toString()
 
     companion object {
@@ -23,6 +28,7 @@ data class DownloadOptions(
         private const val PICKED = "picked"
         private const val AUTHOR = "author"
         private const val LICENCE = "licence"
+        private const val CHOICE = "choice"
 
         /** Null when the text belongs to another kind of job. */
         fun fromJson(text: String): DownloadOptions? = try {
@@ -33,7 +39,8 @@ data class DownloadOptions(
             null
         }
 
-        private fun pickedFile(entry: JSONObject) = PickedFile(entry.text(AUTHOR), entry.text(LICENCE))
+        private fun pickedFile(entry: JSONObject) =
+            PickedFile(entry.text(AUTHOR), entry.text(LICENCE), entry.text(CHOICE))
 
         private fun JSONObject.text(name: String): String? = if (has(name)) getString(name) else null
     }
@@ -43,4 +50,9 @@ data class DownloadOptions(
  * A file the user picked from a post. Its address and name are known, so nobody has to ask for them again.
  * The rest is kept with the file, because licences ask for the name of the author.
  */
-data class PickedFile(val author: String? = null, val licence: String? = null)
+data class PickedFile(
+    val author: String? = null,
+    val licence: String? = null,
+    /** Set when the link of the job leads to a post. Says what to load from it, in the words of its source. */
+    val choice: String? = null
+)

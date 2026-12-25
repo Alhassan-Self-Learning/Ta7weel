@@ -15,7 +15,12 @@ class DownloadOptionsTest {
 
     @Test
     fun remembersWhoMadeAPickedFile() {
-        listOf(PickedFile("Ann \"A\"", "CC BY-SA 4.0"), PickedFile("آن", null), PickedFile()).forEach {
+        listOf(
+            PickedFile("Ann \"A\"", "CC BY-SA 4.0"),
+            PickedFile("آن", null),
+            PickedFile(choice = "0/1080"),
+            PickedFile()
+        ).forEach {
             val options = DownloadOptions(picked = it)
             assertEquals(options, DownloadOptions.fromJson(options.toJson()))
         }

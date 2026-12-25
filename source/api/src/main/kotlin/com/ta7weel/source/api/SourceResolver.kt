@@ -16,7 +16,7 @@ interface SourceResolver {
     suspend fun resolve(link: Link, allowHttp: Boolean = false): Resolution
 }
 
-/** A platform that publishes its media through a documented interface. */
+/** A platform that Ta7weel can ask what is in a post. */
 interface OpenSource : SourceResolver {
     /** The same as in `platforms.json`, where it can be switched off. */
     val id: String
@@ -79,7 +79,19 @@ enum class PostProblem {
     Live,
 
     /** A file out of a player. Only the page of the video says whether it may be downloaded. */
-    NeedsPage
+    NeedsPage,
+
+    /** With copy protection. */
+    Protected,
+
+    /** Only for people in some countries. */
+    OtherCountry,
+
+    /** The platform has changed something, and this version cannot read its answer. */
+    NotUnderstood,
+
+    /** What reads this platform does not run on the processor of this phone. */
+    OtherPhone
 }
 
 /** A file on the internet, as the server describes it. The content decides later whether that is true. */
@@ -94,5 +106,7 @@ data class RemoteItem(
     /** A small picture of it. */
     val preview: Link? = null,
     /** Chosen already when the list opens. */
-    val isSuggested: Boolean = true
+    val isSuggested: Boolean = true,
+    /** Set when [link] leads to the post and not to a file. The source then knows from this what to load from it. */
+    val choice: String? = null
 )

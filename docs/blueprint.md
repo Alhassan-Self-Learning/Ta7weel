@@ -8,12 +8,14 @@ Dec 22, 2026 · @IX\_Special
 
 Ta7weel can be an excellent offline converter and a dependable downloader for shared files, direct links and open platforms. It cannot lawfully be a paste-any-link downloader for YouTube, TikTok, Instagram, Facebook, Snapchat or X: their terms prohibit automated extraction, and Google Play policy bars apps that break a service’s terms.
 
+**Changed on 24 December 2026.** The owner of the project decided that public posts on Instagram, TikTok, X and YouTube are downloaded all the same, knowing these limits. How that works, what stays out and what it costs is in [0022](decisions/0022-link-downloads.md). Where this plan says otherwise about these four, that decision counts.
+
 The plan therefore gets media into the app by four routes, and conversion is the centre of the product:
 
 1. **Shared files.** Any app that can share a photo, video, voice note or document can send it to Ta7weel. This covers WhatsApp, Telegram, Discord and most galleries and file managers.
 2. **Direct links.** A link that points straight at a file downloads with progress, pause and resume.
 3. **Open platforms.** Mastodon, PeerTube, Bluesky, Wikimedia Commons, the Internet Archive and podcast feeds publish media through documented public interfaces.
-4. **Guided hand-off.** For a restricted platform, Ta7weel recognises the link, makes no request to that site, and shows how to save with the platform’s own button and share the file back.
+4. **Guided hand-off.** For a restricted platform, which now means Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp, Ta7weel recognises the link, makes no request to that site, and shows how to save with the platform’s own button and share the file back.
 
 ### Key decisions
 
@@ -24,7 +26,7 @@ The plan therefore gets media into the app by four routes, and conversion is the
 | Media conversion | Media3 Transformer first, FFmpeg second | Media3 uses the phone’s video hardware. FFmpeg covers MP3, GIF and older containers |
 | FFmpeg licence | LGPL build made from source, no x264 or x265 | Keeps the choice of app licence open |
 | Office to PDF | Text and CSV extraction first, LibreOffice engine only if it passes a trial | The engine adds about 78 MB for one processor type |
-| Social extraction (yt-dlp and similar) | Not included | Breaks platform terms, risks anti-circumvention law, and fails often |
+| Social extraction (yt-dlp) | Instagram, TikTok, X and YouTube, public posts only, since [0022](decisions/0022-link-downloads.md) | Breaks platform terms, risks anti-circumvention law, and fails often. The owner accepted that |
 | Backend | None | No server means no accounts, no logs and no running cost |
 
 ### Decisions needed from you
@@ -62,12 +64,12 @@ Show how to save · and share it back
 | WhatsApp | Yes: photos, videos, voice notes, documents | Not applicable | End-to-end encrypted, so the user must share each item. Status folders are covered below |
 | Telegram | Yes, unless the chat blocks saving | Guided hand-off | A full client is possible under the [Telegram API terms](https://core.telegram.org/api/terms), but needs the user’s login and is out of scope |
 | Discord | Yes | Yes, for attachment links until they expire | Attachment links are [signed and carry an expiry time](https://docs.discord.com/developers/reference.md). Automating a user account is out |
-| YouTube | Only the user’s own exported files | Guided hand-off to YouTube, or Google Takeout for own uploads | [Terms](https://www.youtube.com/static?template=terms) bar downloading and automated access. The [API policies](https://developers.google.com/youtube/terms/developer-policies) also bar storing video or separating its audio |
-| TikTok | Yes, after the user saves a video in TikTok | Guided hand-off | Its [US terms](https://oag.ca.gov/sites/default/files/TikTok%20California%20AB%20587%20Report%20%28Q3%20%26%20Q4%202025%29.pdf/TikTok%20California%20AB%20587%20Report%20%28Q3%20%26%20Q4%202025%29.pdf) bar automated extraction. The [Display API](https://developers.tiktok.com/doc/display-api-overview/) returns metadata for the signed-in user’s own videos |
-| Instagram | Yes, after the user downloads a public reel in Instagram | Guided hand-off | [Meta bars automated access](https://developers.facebook.com/docs/development/terms-and-policies/automated-data-collection/) outside its APIs. Its [oEmbed endpoints](https://developers.facebook.com/blog/post/2026/06/15/tokenless-access-to-meta-oembed-apis/) return embed code, not files |
+| YouTube | Only the user’s own exported files | Public posts, with yt-dlp ([0022](decisions/0022-link-downloads.md)). Otherwise the hand-off, or Google Takeout for own uploads | [Terms](https://www.youtube.com/static?template=terms) bar downloading and automated access. The [API policies](https://developers.google.com/youtube/terms/developer-policies) also bar storing video or separating its audio |
+| TikTok | Yes, after the user saves a video in TikTok | Public posts, with yt-dlp ([0022](decisions/0022-link-downloads.md)). Otherwise the hand-off | Its [US terms](https://oag.ca.gov/sites/default/files/TikTok%20California%20AB%20587%20Report%20%28Q3%20%26%20Q4%202025%29.pdf/TikTok%20California%20AB%20587%20Report%20%28Q3%20%26%20Q4%202025%29.pdf) bar automated extraction. The [Display API](https://developers.tiktok.com/doc/display-api-overview/) returns metadata for the signed-in user’s own videos |
+| Instagram | Yes, after the user downloads a public reel in Instagram | Public posts, with yt-dlp ([0022](decisions/0022-link-downloads.md)). Otherwise the hand-off | [Meta bars automated access](https://developers.facebook.com/docs/development/terms-and-policies/automated-data-collection/) outside its APIs. Its [oEmbed endpoints](https://developers.facebook.com/blog/post/2026/06/15/tokenless-access-to-meta-oembed-apis/) return embed code, not files |
 | Facebook | Yes, for photos the user saves | Guided hand-off, or the user’s own account export | Same Meta rules as Instagram |
 | Snapchat | Own Memories exported by the user | Guided hand-off | [Snap’s terms](https://www.snap.com/terms) bar downloading content and unapproved third-party apps |
-| X | Yes, for images the user saves | Guided hand-off | [Terms](https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-x-corp-policy-1.pdf) bar scraping. The API is paid per use, [about $0.005 a post](https://postproxy.dev/blog/x-api-pricing-2026/), and would need a server to protect the key |
+| X | Yes, for images the user saves | Public posts, with yt-dlp ([0022](decisions/0022-link-downloads.md)). Otherwise the hand-off | [Terms](https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-x-corp-policy-1.pdf) bar scraping. The API is paid per use, [about $0.005 a post](https://postproxy.dev/blog/x-api-pricing-2026/), and would need a server to protect the key |
 | Reddit | Yes, after the user saves media in Reddit | Guided hand-off | Reddit stopped taking new API requests on 31 October 2026 and [ends public API access in March 2027](https://www.techrepublic.com/article/news-reddit-rss-public-api-shutdown/) |
 | Mastodon, PeerTube, Bluesky | Yes | Yes | Public interfaces: [Mastodon media](https://docs.joinmastodon.org/entities/MediaAttachment/), [PeerTube](https://docs.joinpeertube.org/api-rest-getting-started), [Bluesky blobs](https://atproto.com/specs/blob). Author and instance settings still apply |
 | Wikimedia, Internet Archive, podcasts | Yes | Yes | Open catalogues and feeds. The licence is shown before download |
@@ -82,7 +84,9 @@ Most of these networks let people download their own data as an archive. A later
 
 Android blocks apps from [picking `Android/data`](https://developer.android.com/training/data-storage/shared/documents-files), but its documentation does not list `Android/media`, where WhatsApp keeps media. A user-chosen folder could therefore expose viewed statuses. This stays an optional experiment, because statuses belong to contacts who expect them to disappear.
 
-### Why there is no yt-dlp option
+### Why there was no yt-dlp option
+
+These reasons are still true. The owner weighed them on 24 December 2026 and decided for it, see [0022](decisions/0022-link-downloads.md).
 
 - **Law.** In January 2026 a US federal court [let a claim proceed](https://torrentfreak.com/ripping-clips-for-youtube-reaction-videos-can-violate-the-dmca-court-rules/) that bypassing YouTube’s rolling cipher is circumvention. It is an early ruling, not a final one. Oman’s copyright law also [prohibits circumvention and tools made for it](https://www.wipo.int/wipolex/en/text/589897) in Article 40.
 - **Store policy.** Google Play bars apps that [use a service against its terms](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en), and lists [unauthorised copying of copyrighted media](https://support.google.com/googleplay/android-developer/answer/9888072?hl=en) as infringement.
@@ -169,6 +173,7 @@ Versions are the latest stable releases found on 22 December 2026. Stage 0 confi
 | SVG and Markdown input | AndroidSVG, commonmark-java | 1.4, 0.33.0 |
 | PDF | Android PdfRenderer and PdfDocument, PdfBox-Android | 2.0.27.0 |
 | Network | OkHttp, kotlinx.serialization, jsoup | 5.5.1, 1.13.0, 1.24.1 |
+| Links to four platforms ([0022](decisions/0022-link-downloads.md)) | [yt-dlp](https://github.com/yt-dlp/yt-dlp), run by [CPython](https://www.python.org/) with [QuickJS-ng](https://github.com/quickjs-ng/quickjs), both built from source | 2026.12.12, 3.14.9, 0.19.0 |
 | Images in the UI | Coil | 3.7.0 |
 | Tests | JUnit 4, Robolectric, Roborazzi, Turbine, MockWebServer | 4.13.2, 4.18.1, 1.82.0, 1.2.1, 5.5.1 |
 | Device tests | [UI Automator, Macrobenchmark](https://developer.android.com/jetpack/androidx/versions) | 2.4.1, 1.5.0 |
@@ -191,6 +196,7 @@ Versions are the latest stable releases found on 22 December 2026. Stage 0 confi
 | `:engine:image`, `:media`, `:ffmpeg`, `:document`, `:office` | One engine each | Engine contracts, files |
 | `:engine:download` | Resumable transfer | Network, files, engine contracts |
 | `:source:api`, `:source:direct`, `:source:open` | Link classification and resolvers | Network, model |
+| `:source:social` | yt-dlp for Instagram, TikTok, X and YouTube, and the Python that runs it | `:source:api`, network, model |
 | `:testing`, `:benchmark`, `build-logic` | Fakes, sample files, performance tests, build conventions | As needed |
 
 ### Core contracts
@@ -315,7 +321,8 @@ Downloads run through one OkHttp-based engine that can stop at any byte and cont
 - Run 2 downloads at once by default and at most 4. Never split one file across connections, which strains small servers.
 - Retry timeouts and 5xx errors up to 5 times with growing, randomised delays. Obey `Retry-After`. Never retry 401, 403, 404 or 410.
 - Check free space before starting and while running. Keep 200 MB free.
-- Identify honestly as Ta7weel. Do not imitate a browser or another app.
+- Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because the four platforms answer nothing else ([0022](decisions/0022-link-downloads.md)).
+- Hosts that the app contacts by itself: only `github.com` and the servers it leads to, for a newer yt-dlp, after a link to one of the four platforms was used. The user can switch it off.
 
 ### Link rules
 
@@ -585,17 +592,18 @@ Read CLAUDE.md, docs/blueprint.md and docs/decisions/. Implement Stage N only.
    Mark phone checks as "waiting for you". Never claim one passed.
 ```
 
-Rules for `CLAUDE.md`: engines never touch shared storage, only the job system changes job state, every text appears in both languages, no code contacts a restricted platform, and no test is weakened to make a build pass.
+Rules for `CLAUDE.md`: engines never touch shared storage, only the job system changes job state, every text appears in both languages, no code contacts a restricted platform other than the four of decision 0022, and no test is weakened to make a build pass.
 
 If a stage fails its acceptance criteria twice for the same reason, stop. Record what was learned, change the design in the blueprint, then try again. The place to look first is the stage’s brief in Stage briefs.
 
 ## Risks and mitigations
 
-The two risks most likely to hurt the project are users expecting social downloads and phones stopping background work. Likelihood and impact are my judgement.
+The two risks most likely to hurt the project are social downloads that stop working and phones stopping background work. Likelihood and impact are my judgement.
 
 | Risk | Likelihood | Impact | Mitigation | Stage |
 | --- | --- | --- | --- | --- |
-| Users expect any social link to download | High | High | Lead with conversion, make hand-off fast, never advertise platform downloads | 4, 10 |
+| One of the four platforms changes, and its links stop working | High | High | yt-dlp renews itself, the sheet says what is wrong, and the hand-off stays ([0022](decisions/0022-link-downloads.md)) | After 14 |
+| A platform or an owner of rights objects to the downloads | Medium | High | Public posts only, no accounts, nothing protected, never advertised by name. Each platform can be switched off in one place | After 14 |
 | Phone makers stop long jobs | High | High | Save state often, resume cleanly, test on Samsung or Xiaomi early | 3 |
 | Encoders behave differently between phones | High | Medium | Check at run time, fall back to H.264, verify every output | 5, 6 |
 | Official apps change their share or save buttons | High | Low | Dated hand-off steps, rechecked at each release | 10 |
@@ -928,7 +936,7 @@ Post links from open platforms download, and restricted links lead to a useful n
 - [ ] Each resolver can be switched off in one place without breaking the build.
 - [ ] **Phone check:** follow every hand-off guide in the current official app, and correct the text where it differs.
 
-**Not in this stage:** any resolver for a restricted platform.
+**Not in this stage:** any resolver for a restricted platform. Four of them got one later, see [0022](decisions/0022-link-downloads.md).
 
 ## Stage 11: Library, history and batch
 

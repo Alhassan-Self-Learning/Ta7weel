@@ -46,7 +46,12 @@ internal class PostScreenshotTest(private val case: Case, private val variant: S
         NeedsPage("needs_page", peerTube, { refused(PostProblem.NeedsPage) }),
         AsksForHttp("asks_http", podcast, { PostState.AsksForHttp }),
         NoAnswer("no_answer", archive, { PostState.NoAnswer(ErrorCode.ServerProblem) }),
-        Elsewhere("elsewhere", podcast, { PostState.NoAnswer(ErrorCode.RestrictedPlatform) })
+        Elsewhere("elsewhere", podcast, { PostState.NoAnswer(ErrorCode.RestrictedPlatform) }),
+        OwnApp("own_app", youTube, { refused(PostProblem.Private) }),
+        Protected("protected", youTube, { refused(PostProblem.Protected) }),
+        OtherCountry("country", youTube, { refused(PostProblem.OtherCountry) }),
+        NotUnderstood("not_understood", youTube, { refused(PostProblem.NotUnderstood) }),
+        OtherPhone("other_phone", youTube, { refused(PostProblem.OtherPhone) })
     }
 
     @get:Rule(order = 0)
@@ -75,11 +80,20 @@ internal class PostScreenshotTest(private val case: Case, private val variant: S
     fun looksRightAndIsAccessible() {
         val picture = PictureSamples(RuntimeEnvironment.getApplication()).reference().asImageBitmap()
         val actions = NoActions(picture, showsRights = case == Case.Versions)
+        val ownApp: (() -> Unit)? = if (case.platform == youTube) ({}) else null
         compose.setContent {
             val arabic = LocalConfiguration.current.locales[0].language == "ar"
             Ta7weelTheme {
                 Surface {
-                    PostSheet(case.state(arabic), case.platform.run { if (arabic) second else first }, actions, {})
+                    PostSheet(
+                        case.state(arabic),
+                        case.platform.run {
+                            if (arabic) second else first
+                        },
+                        actions,
+                        {},
+                        onOwnApp = ownApp
+                    )
                 }
             }
         }
@@ -101,6 +115,7 @@ private val peerTube = "PeerTube" to "بيرتيوب"
 private val bluesky = "Bluesky" to "بلوسكاي"
 private val archive = "Internet Archive" to "أرشيف الإنترنت"
 private val commons = "Wikimedia Commons" to "ويكيميديا كومنز"
+private val youTube = "YouTube" to "يوتيوب"
 private val podcast = "Podcast feeds" to "خلاصات البودكاست"
 
 private fun item(name: String, label: String?, size: Long? = null, preview: Boolean = false, http: Boolean = false) =

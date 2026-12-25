@@ -128,9 +128,12 @@ class SettingsViewModelTest {
 
     @Test
     fun theOthersAreKept() {
-        model.change(DownloadSettings(wifiOnly = true, parallel = 4, LinkHistory.Off))
+        model.change(DownloadSettings(wifiOnly = true, parallel = 4, LinkHistory.Off, updateDownloader = false))
         model.keepLocation(true)
         val state = waitFor { it.keepLocation }
-        assertEquals(DownloadSettings(wifiOnly = true, parallel = 4, LinkHistory.Off), state.downloads)
+        assertEquals(
+            DownloadSettings(wifiOnly = true, parallel = 4, LinkHistory.Off, updateDownloader = false),
+            state.downloads
+        )
     }
 }

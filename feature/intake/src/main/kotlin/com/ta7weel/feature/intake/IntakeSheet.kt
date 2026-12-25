@@ -43,7 +43,7 @@ fun IntakeSheet(
 
             is IntakeState.Files -> convert(state, leftOutNote(state.leftOut))
 
-            is IntakeState.HandOff -> HandOffSheet(state.platform, state.link, onClose)
+            is IntakeState.HandOff -> HandOffSheet(state.platform, state.link, onClose, reason = state.reason)
 
             is IntakeState.Download -> download(state)
 

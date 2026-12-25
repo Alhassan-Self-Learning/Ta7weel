@@ -20,14 +20,29 @@ sealed interface IntakeState {
     /** A link that may be downloaded. It has not been contacted. [platform] can be asked what is behind it. */
     data class Download(val link: Link, val platform: Platform?) : IntakeState
 
-    /** The site does not allow downloads, and is never contacted. */
-    data class HandOff(val platform: Platform, val link: Link) : IntakeState
+    /** Nothing is sent to the site. [reason] says why its own app is the way. */
+    data class HandOff(
+        val platform: Platform,
+        val link: Link,
+        val reason: HandOffReason = HandOffReason.NeverContacted
+    ) : IntakeState
 
     /** This version of Ta7weel leaves the platform alone, although it allows downloads. */
     data class SwitchedOff(val platform: Platform) : IntakeState
 
     /** Nothing can be done with it, and [problem] says why. */
     data class Refused(val problem: IntakeProblem, val files: Int = 1) : IntakeState
+}
+
+enum class HandOffReason {
+    /** Ta7weel downloads nothing from this site. */
+    NeverContacted,
+
+    /** Ta7weel can load single posts from it, and this is a channel, a profile or a page. */
+    NotAPost,
+
+    /** The post was looked at, and Ta7weel does not get it. */
+    PostRefused
 }
 
 enum class IntakeProblem {

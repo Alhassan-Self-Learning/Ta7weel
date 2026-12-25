@@ -61,12 +61,25 @@ internal fun PostRoute(
     val state by model.state.collectAsStateWithLifecycle()
     val title by model.started.collectAsStateWithLifecycle()
     ReactTo(title, model::seen, onStarted)
-    if (state ==
-        PostState.NotHere
-    ) {
-        otherwise()
-    } else {
-        PostSheet(state, platform.name(language()), model, onClose, modifier)
+    var showsGuide by rememberSaveable(link.address) { mutableStateOf(false) }
+    when {
+        state == PostState.NotHere -> otherwise()
+
+        showsGuide -> HandOffSheet(platform, link, onClose, modifier, HandOffReason.PostRefused)
+
+        else -> {
+            val guide = { showsGuide = true }
+            PostSheet(
+                state,
+                platform.name(language()),
+                model,
+                onClose,
+                modifier,
+                guide.takeIf {
+                    platform.guide != null
+                }
+            )
+        }
     }
 }
 
@@ -95,7 +108,9 @@ internal fun PostSheet(
     platform: String,
     actions: PostActions,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shows how the official app saves it. Null where there is no guide. */
+    onOwnApp: (() -> Unit)? = null
 ) = Box(modifier) {
     val close = stringResource(R.string.intake_close)
     when (state) {
@@ -104,7 +119,14 @@ internal fun PostSheet(
         PostState.Looking, PostState.NotHere -> Waiting(stringResource(R.string.intake_post_looking, platform))
 
         is PostState.Refused -> Scrolling {
-            EmptyState(refusalTitle(state.problem, platform), refusalBody(state, platform), Modifier, close, onClose)
+            val way = onOwnApp?.takeIf { state.problem in helpedByOwnApp }
+            val action = if (way == null) close else stringResource(R.string.intake_post_own_app, platform)
+            EmptyState(
+                refusalTitle(state.problem, platform),
+                refusalBody(state, platform),
+                actionLabel = action,
+                onAction = way ?: onClose
+            )
         }
 
         PostState.AsksForHttp -> Scrolling {
@@ -135,6 +157,10 @@ internal fun PostSheet(
         }
     }
 }
+
+/** What someone who is signed in to the official app can often still save there. */
+private val helpedByOwnApp =
+    setOf(PostProblem.Private, PostProblem.NoMedia, PostProblem.Busy, PostProblem.NotUnderstood, PostProblem.OtherPhone)
 
 /** The address goes on to a place where Ta7weel never goes. */
 private val elsewhere = setOf(ErrorCode.RestrictedPlatform, ErrorCode.PrivateAddress)
@@ -260,6 +286,10 @@ private fun refusalTitle(problem: PostProblem, platform: String): String = when 
     PostProblem.Busy -> stringResource(R.string.intake_post_busy_title, platform)
     PostProblem.Live -> stringResource(R.string.intake_post_live_title)
     PostProblem.NeedsPage -> stringResource(R.string.intake_post_page_title)
+    PostProblem.Protected -> stringResource(R.string.intake_post_protected_title)
+    PostProblem.OtherCountry -> stringResource(R.string.intake_post_country_title)
+    PostProblem.NotUnderstood -> stringResource(R.string.intake_post_changed_title, platform)
+    PostProblem.OtherPhone -> stringResource(R.string.intake_post_phone_title)
 }
 
 @Composable
@@ -271,6 +301,10 @@ private fun refusalBody(refused: PostState.Refused, platform: String): String = 
     PostProblem.Busy -> refused.wait?.let { waitText(it) } ?: stringResource(R.string.intake_post_busy_body)
     PostProblem.Live -> stringResource(R.string.intake_post_live_body)
     PostProblem.NeedsPage -> stringResource(R.string.intake_post_page_body)
+    PostProblem.Protected -> stringResource(R.string.intake_post_protected_body)
+    PostProblem.OtherCountry -> stringResource(R.string.intake_post_country_body, platform)
+    PostProblem.NotUnderstood -> stringResource(R.string.intake_post_changed_body)
+    PostProblem.OtherPhone -> stringResource(R.string.intake_post_phone_body, platform)
 }
 
 /** Rounded up, so that the next try is never too early. */

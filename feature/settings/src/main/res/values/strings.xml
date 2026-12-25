@@ -46,6 +46,8 @@
     <string name="settings_links_body">How long Activity remembers the address of a finished download. Your files always stay.</string>
     <string name="settings_links_off">Not at all</string>
     <string name="settings_links_forever">Always</string>
+    <string name="settings_updates">Update the video downloader</string>
+    <string name="settings_updates_body">The sites behind links change often. Once a day at most, and only after you use a link to YouTube, Instagram, TikTok or X, Ta7weel looks on GitHub for a new version of yt-dlp.</string>
     <!-- %1$s is the number, already formatted. -->
     <plurals name="settings_links_days">
         <item quantity="one">%1$s day</item>
@@ -53,7 +55,7 @@
     </plurals>
     <string name="settings_about">About</string>
     <string name="settings_version">Ta7weel %1$s</string>
-    <string name="settings_about_body">Converts photos, videos, sound, PDFs and Office files on your phone, and downloads files from links that allow it.</string>
+    <string name="settings_about_body">Converts photos, videos, sound, PDFs and Office files on your phone, and downloads files from links.</string>
     <string name="settings_licences">Licenses</string>
     <!-- GPL is the name of a licence and stays as it is. -->
     <string name="settings_licences_own">License of Ta7weel</string>

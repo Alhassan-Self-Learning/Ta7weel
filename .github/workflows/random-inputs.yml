@@ -38,6 +38,7 @@ jobs:
             tasks: >-
               :source:api:testDebugUnitTest --tests *Random*
               :source:open:testDebugUnitTest --tests *Random*
+              :source:social:testDebugUnitTest --tests *Random*
               :core:files:testDebugUnitTest --tests *Random*
               :core:network:testDebugUnitTest --tests *Random*
               :engine:document:testDebugUnitTest --tests *Random*
@@ -58,7 +59,10 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-check-${{ hashFiles('**/*.gradle.kts', 'gradle/**') }}
-          restore-keys: gradle-check-
+          # The copy of the last check can be gone. The one of the emulator tests has nearly the same files.
+          restore-keys: |
+            gradle-check-
+            gradle-emulator-
       - name: Try them
         env:
           TASKS: ${{ matrix.tasks }}

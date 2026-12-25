@@ -1,5 +1,7 @@
 # What stores and the law ask
 
+**Google Play would refuse this version**, because it downloads from platforms whose terms forbid it, and because yt-dlp renews itself ([0022](../decisions/0022-link-downloads.md)). The answers below stay for a version without both.
+
 Answers for the forms of Google Play, taken from the code. The route chosen for 1.0 has no forms, so there only the points for a lawyer count. The owner of the account sends them, and answers for them.
 
 ## Permissions
@@ -29,7 +31,7 @@ Google Play asks for a text and a short video for each type. Record the video on
 
 | Question | Answer | Why |
 | --- | --- | --- |
-| Does the app collect or share data? | No | Nothing goes to the developer. Links go only to the server that the user names, because the user asked for it |
+| Does the app collect or share data? | No | Nothing goes to the developer. Links go only to the server that the user names, because the user asked for it. GitHub is asked for a newer yt-dlp, and learns nothing about links |
 | Is data encrypted on its way? | Asked only if data is collected | HTTPS is the rule. For a link without it the app warns and asks first |
 | Can users ask to delete their data? | Asked only if data is collected | Everything is on the phone, and goes away with the app |
 | Crash reports | Not collected | They stay on the phone. The user may share one by hand |
@@ -48,7 +50,7 @@ Address of the privacy policy: `https://github.com/Alhassan-Self-Learning/Ta7wee
 The downloader is what needs a look. Converting own files is not disputed.
 
 1. **Copying.** The English text of Oman's copyright law has [no general exception for private copies](https://www.wipo.int/wipolex/en/text/589897). Is the notice in the app enough: "Only download files that are yours or that you have permission to save"?
-2. **Closed platforms.** The app sends no request to YouTube, TikTok, Instagram, Facebook, Snapchat, X or Reddit. It shows how to use the share button of their own apps. Is that hand-off clean, and may the app name them inside for it?
+2. **Closed platforms.** Public posts on YouTube, TikTok, Instagram and X are downloaded with yt-dlp. Their terms forbid that. For YouTube, yt-dlp also solves the puzzles that its player gets, which a US court has let a claim about circumvention go ahead for, and Oman's law forbids tools for circumvention in Article 40. Nobody signs in, and files with DRM are refused. Is that acceptable for an app that is given to others, and does it differ from one that only its owner uses? Facebook, Snapchat and Reddit get no request.
 3. **Open platforms.** It uses the public interfaces of Mastodon, Bluesky, PeerTube, Wikimedia Commons, the Internet Archive and podcasts, and shows author and licence when they name them. Does that need more?
 4. **Who answers for it.** What does the person who publishes the app under their name owe to users and holders of rights, and which law counts, when the app is free and without an account?
 5. **Privacy.** Does the policy cover Oman's law on personal data, given that nothing is collected?

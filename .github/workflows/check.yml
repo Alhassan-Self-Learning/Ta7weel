@@ -33,6 +33,8 @@ jobs:
           restore-keys: gradle-check-
       - name: Run every check that needs no device
         run: ./gradlew ciCheck --continue
+      - name: Test the script that asks yt-dlp
+        run: python3 source/social/src/test/python/test_fetch.py
       # The build writes the schemas again. A difference means that a table changed without a new version.
       - name: Check that the exported database schemas are committed
         run: |

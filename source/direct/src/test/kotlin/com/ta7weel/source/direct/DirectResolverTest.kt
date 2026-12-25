@@ -112,9 +112,21 @@ class DirectResolverTest {
 
     @Test
     fun aRedirectToARestrictedPlatformBecomesAHandOff() {
-        answer = { response(302, "Location" to "https://youtu.be/abc") }
-        assertEquals("youtube", (resolve("/short") as Resolution.NeedsHandOff).platform.id)
+        answer = { response(302, "Location" to "https://fb.watch/abc") }
+        assertEquals("facebook", (resolve("/short") as Resolution.NeedsHandOff).platform.id)
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun aRedirectToAPostIsNoFile() {
+        answer = {
+            if (it.url.encodedPath != "/short") {
+                response(200, "Content-Type" to "video/mp4")
+            } else {
+                response(302, "Location" to "http://youtu.be:${server.port}/jNQXAC9IVRw")
+            }
+        }
+        assertEquals("youtube", (resolve("/short") as Resolution.NeedsHandOff).platform.id)
     }
 
     @Test

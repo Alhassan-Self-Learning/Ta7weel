@@ -20,6 +20,8 @@
     </plurals>
     <string name="intake_handoff_title">احفظه في %1$s أولًا</string>
     <string name="intake_handoff_body">لا يُنزّل تحويل من %1$s. لكن يمكنك حفظ الملف بتطبيقه نفسه، إن كان %1$s يسمح بذلك.</string>
+    <string name="intake_handoff_body_posts">يُنزّل تحويل المنشورات العامة من %1$s واحدًا واحدًا، وهذا الرابط لشيء آخر. لكن يمكنك حفظ الملف بتطبيقه نفسه، إن كان %1$s يسمح بذلك.</string>
+    <string name="intake_handoff_body_refused">لا يستطيع تحويل الحصول على هذا المنشور. لكن يمكنك حفظ الملف بتطبيق %1$s نفسه، إن كان يسمح بذلك.</string>
     <string name="intake_handoff_open">فتح %1$s</string>
     <string name="intake_handoff_date">هذه الخطوات بتاريخ %1$s. وقد يغيّر %2$s تطبيقه في أي وقت.</string>
     <string name="intake_download_from">من %1$s</string>
@@ -59,6 +61,15 @@
     <string name="intake_post_live_body">حاول مرة أخرى عندما ينتهي البث.</string>
     <string name="intake_post_page_title">استخدم رابط الصفحة</string>
     <string name="intake_post_page_body">يقود هذا الرابط إلى الملف مباشرة. صفحة الفيديو وحدها تبيّن هل يُسمح بتنزيله. شارك رابط الصفحة بدلًا منه.</string>
+    <string name="intake_post_protected_title">هذا الفيديو محمي</string>
+    <string name="intake_post_protected_body">عليه حماية من النسخ، وتحويل لا يزيلها.</string>
+    <string name="intake_post_country_title">غير متاح في بلدك</string>
+    <string name="intake_post_country_body">يعرض %1$s هذا في بعض البلدان فقط.</string>
+    <string name="intake_post_changed_title">غيّر %1$s شيئًا</string>
+    <string name="intake_post_changed_body">لا يفهم تحويل جوابه. يُصلَح ذلك غالبًا خلال أيام قليلة، فحاول مرة أخرى لاحقًا.</string>
+    <string name="intake_post_phone_title">هذا لا يعمل على هاتفك</string>
+    <string name="intake_post_phone_body">لا يستطيع تحويل قراءة منشورات %1$s إلا على الهواتف ذات معالج 64 بت.</string>
+    <string name="intake_post_own_app">حفظه بتطبيق %1$s</string>
     <string name="intake_post_http_title">هل تريد فتحه دون تشفير؟</string>
     <string name="intake_post_http_continue">المتابعة على أي حال</string>
     <string name="intake_post_elsewhere_title">يقود هذا الرابط إلى مكان آخر</string>

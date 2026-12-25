@@ -119,7 +119,7 @@ def turn(times):
 def share():
     shell(
         f"am start -W -a android.intent.action.SEND -t text/plain -n {APP}/com.ta7weel.app.ShareActivity "
-        "--es android.intent.extra.TEXT https://www.tiktok.com/@a/video/1234567890123456789"
+        "--es android.intent.extra.TEXT https://www.facebook.com/share/v/1234567890123456789/"
     )
     time.sleep(1)
     shell("input keyevent KEYCODE_BACK")

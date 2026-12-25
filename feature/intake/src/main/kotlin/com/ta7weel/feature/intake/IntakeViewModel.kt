@@ -87,8 +87,18 @@ class IntakeViewModel @Inject constructor(
 
             is LinkRoute.Open, LinkRoute.Direct -> when (val match = sources.get().find(found.link)) {
                 is OpenSources.Match.On -> IntakeState.Download(found.link, match.platform)
+
                 is OpenSources.Match.Off -> IntakeState.SwitchedOff(match.platform)
-                null -> IntakeState.Download(found.link, null)
+
+                null -> {
+                    // A channel or a page of settings, on a platform where only posts can be read.
+                    val platform = (route as? LinkRoute.Open)?.platform?.takeIf { it.guide != null }
+                    if (platform == null) {
+                        IntakeState.Download(found.link, null)
+                    } else {
+                        IntakeState.HandOff(platform, found.link, HandOffReason.NotAPost)
+                    }
+                }
             }
         }
     }

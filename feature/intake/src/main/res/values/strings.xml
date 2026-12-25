@@ -14,6 +14,8 @@
     <!-- %1$s is the name of an app, such as YouTube. -->
     <string name="intake_handoff_title">Save it in %1$s first</string>
     <string name="intake_handoff_body">Ta7weel does not download from %1$s. Where %1$s allows it, you can save the file with its own app.</string>
+    <string name="intake_handoff_body_posts">Ta7weel downloads single public posts from %1$s, and this link is something else. Where %1$s allows it, you can save the file with its own app.</string>
+    <string name="intake_handoff_body_refused">Ta7weel cannot get this post. Where %1$s allows it, you can save the file with its own app.</string>
     <string name="intake_handoff_open">Open %1$s</string>
     <!-- %1$s is a date, and %2$s the name of an app. -->
     <string name="intake_handoff_date">These steps are from %1$s. %2$s can change its app at any time.</string>
@@ -57,6 +59,15 @@
     <string name="intake_post_live_body">Try again when the broadcast has ended.</string>
     <string name="intake_post_page_title">Use the link of the page</string>
     <string name="intake_post_page_body">This link leads straight to the file. Only the page of the video says whether it may be downloaded. Share the link of the page instead.</string>
+    <string name="intake_post_protected_title">This video is protected</string>
+    <string name="intake_post_protected_body">It has copy protection, and Ta7weel does not remove that.</string>
+    <string name="intake_post_country_title">Not available in your country</string>
+    <string name="intake_post_country_body">%1$s only shows this in some countries.</string>
+    <string name="intake_post_changed_title">%1$s has changed something</string>
+    <string name="intake_post_changed_body">Ta7weel does not understand its answer. This is often repaired within a few days, so try again later.</string>
+    <string name="intake_post_phone_title">This does not work on your phone</string>
+    <string name="intake_post_phone_body">Ta7weel can only read posts from %1$s on phones with a 64-bit processor.</string>
+    <string name="intake_post_own_app">Save it with the %1$s app</string>
     <string name="intake_post_http_title">Open it without encryption?</string>
     <string name="intake_post_http_continue">Continue anyway</string>
     <string name="intake_post_elsewhere_title">This link leads somewhere else</string>

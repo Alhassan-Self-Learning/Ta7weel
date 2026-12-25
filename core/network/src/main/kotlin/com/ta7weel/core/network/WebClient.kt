@@ -2,15 +2,20 @@ package com.ta7weel.core.network
 
 import com.ta7weel.core.model.ErrorCode
 import java.io.IOException
+import java.net.ConnectException
+import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
+import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
 import java.net.UnknownHostException
 import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -88,6 +93,65 @@ class WebClient(
         } finally {
             ending.cancel()
         }
+    }
+
+    /** A door for a program that makes its own requests. It lets nothing through that this client would refuse. */
+    fun tunnel(): WebTunnel {
+        val isIpv6Silent = AtomicBoolean()
+        return WebTunnel { host, port, way ->
+            if (way == WebTunnel.Way.OnlyIpv6) {
+                // Some networks promise IPv6 and then swallow it. Waiting for that once is enough.
+                if (isIpv6Silent.get()) throw explain(ConnectException("No IPv6"))
+                try {
+                    connect(host, port, way)
+                } catch (e: WebProblem) {
+                    if (e.canRetry) isIpv6Silent.set(true)
+                    throw e
+                }
+            } else {
+                connect(host, port, way)
+            }
+        }
+    }
+
+    private fun connect(host: String, port: Int, way: WebTunnel.Way): Socket {
+        val url = HttpUrl.Builder().scheme("https").host(host).port(port).build()
+        check(url, allowHttp = false)
+        val proxy = proxies.select(url.toUri()).first()
+        val address = proxy.address() as? InetSocketAddress
+        val socket = if (proxy.type() == Proxy.Type.SOCKS) Socket(proxy) else Socket()
+        try {
+            when (proxy.type()) {
+                Proxy.Type.HTTP -> {
+                    val place = checkNotNull(address)
+                    socket.connect(InetSocketAddress(place.hostString, place.port), CONNECT_MILLIS)
+                    askProxy(socket, host, port)
+                }
+
+                // Looks the name up by itself.
+                Proxy.Type.SOCKS -> socket.connect(InetSocketAddress.createUnresolved(host, port), CONNECT_MILLIS)
+
+                else -> connectToOne(socket, publicAddresses(host), port, way)
+            }
+            return socket
+        } catch (e: IOException) {
+            socket.close()
+            throw explain(e)
+        }
+    }
+
+    private fun connectToOne(socket: Socket, addresses: List<InetAddress>, port: Int, way: WebTunnel.Way) {
+        val place = placeFor(way, addresses) ?: throw UnknownHostException("No address")
+        val patience = if (way == WebTunnel.Way.OnlyIpv6) IPV6_MILLIS else CONNECT_MILLIS
+        socket.connect(InetSocketAddress(place, port), patience)
+    }
+
+    private fun askProxy(socket: Socket, host: String, port: Int) {
+        socket.getOutputStream().write("CONNECT $host:$port HTTP/1.1\r\nHost: $host:$port\r\n\r\n".toByteArray())
+        socket.soTimeout = CONNECT_MILLIS
+        val answer = WebTunnel.readHead(socket.getInputStream()).first()
+        socket.soTimeout = 0
+        if (answer.split(' ').getOrNull(1) != "200") throw IOException("The proxy of the phone says $answer")
     }
 
     private fun answer(call: Call): Response = try {
@@ -169,6 +233,8 @@ class WebClient(
 
     companion object {
         private const val CONNECT_SECONDS = 20L
+        private const val CONNECT_MILLIS = CONNECT_SECONDS.toInt() * 1000
+        private const val IPV6_MILLIS = 6_000
         private const val MAX_REDIRECTS = 10
         private val redirects = setOf(301, 302, 303, 307, 308)
 
@@ -180,6 +246,12 @@ class WebClient(
                 return WebProblem(ErrorCode.InsecureLink, "The certificate is not valid", cause = failure)
             }
             return WebProblem(ErrorCode.ServerProblem, "The connection broke", canRetry = true, cause = failure)
+        }
+
+        /** Usually IPv4, because a name can have an address of the newer kind that this network cannot reach. */
+        internal fun placeFor(way: WebTunnel.Way, addresses: List<InetAddress>): InetAddress? = when (way) {
+            WebTunnel.Way.Usual -> addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull()
+            WebTunnel.Way.OnlyIpv6 -> addresses.firstOrNull { it is Inet6Address }
         }
 
         private const val MAX_CAUSES = 10

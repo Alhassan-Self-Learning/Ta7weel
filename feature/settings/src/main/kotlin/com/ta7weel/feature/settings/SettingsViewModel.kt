@@ -73,7 +73,7 @@ internal class SettingsViewModel @Inject constructor(
 
     private fun AppSettings.toUi() = SettingsUiState(
         keepLocation = keepLocation,
-        downloads = DownloadSettings(wifiOnly, parallelDownloads, linkHistory)
+        downloads = DownloadSettings(wifiOnly, parallelDownloads, linkHistory, updateDownloader)
     )
 
     fun look() {
@@ -114,7 +114,8 @@ internal class SettingsViewModel @Inject constructor(
         it.copy(
             wifiOnly = downloads.wifiOnly,
             parallelDownloads = downloads.parallel,
-            linkHistory = downloads.linkHistory
+            linkHistory = downloads.linkHistory,
+            updateDownloader = downloads.updateDownloader
         )
     }
 

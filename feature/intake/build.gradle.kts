@@ -16,5 +16,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(project(":testing"))
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.kotlinx.coroutines.test)
 }

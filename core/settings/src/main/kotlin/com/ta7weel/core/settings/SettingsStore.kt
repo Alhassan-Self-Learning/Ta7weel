@@ -44,6 +44,7 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
     private const val PARALLEL_DOWNLOADS = "parallel_downloads"
     private const val KEEP_LOCATION = "keep_location"
     private const val LINK_HISTORY = "link_history"
+    private const val UPDATE_DOWNLOADER = "update_downloader"
 
     override val defaultValue = AppSettings()
 
@@ -60,7 +61,8 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
                 .takeIf { it in AppSettings.PARALLEL_DOWNLOADS } ?: defaultValue.parallelDownloads,
             keepLocation = json.optBoolean(KEEP_LOCATION, defaultValue.keepLocation),
             linkHistory = LinkHistory.entries.find { it.name == json.optString(LINK_HISTORY) }
-                ?: defaultValue.linkHistory
+                ?: defaultValue.linkHistory,
+            updateDownloader = json.optBoolean(UPDATE_DOWNLOADER, defaultValue.updateDownloader)
         )
     }
 
@@ -71,6 +73,7 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
             .put(PARALLEL_DOWNLOADS, t.parallelDownloads)
             .put(KEEP_LOCATION, t.keepLocation)
             .put(LINK_HISTORY, t.linkHistory.name)
+            .put(UPDATE_DOWNLOADER, t.updateDownloader)
         output.write(json.toString().encodeToByteArray())
     }
 }

@@ -88,6 +88,29 @@ class PostViewModelTest {
         assertEquals(setOf(2), picked())
     }
 
+    /** Its files have no address of their own, so the job gets the post and what to load from it. */
+    @Test
+    fun aChoiceFromAPostGoesIntoTheJob() {
+        val post = link("https://bsky.app/profile/a/post/1")
+        platform.answer = {
+            Resolution.Items(
+                listOf(
+                    RemoteItem(post, "a.mp4", null, null, choice = "0/1080"),
+                    RemoteItem(post, "a.m4a", null, null, choice = "0/sound")
+                )
+            )
+        }
+        open()
+        model.start(isPrivate = false)
+        shadowOf(context.mainLooper).idle()
+        val jobs = submitted.single().second
+        assertEquals(setOf(post.address), jobs.map { it.sourceLink }.toSet())
+        assertEquals(
+            listOf("0/1080", "0/sound"),
+            jobs.map { DownloadOptions.fromJson(it.options)?.picked?.choice }
+        )
+    }
+
     @Test
     fun whatIsPickedBecomesOneBatch() {
         platform.answer = {

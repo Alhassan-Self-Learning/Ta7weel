@@ -29,7 +29,7 @@ How a version gets from `main` to a phone. A person does every step that can't b
 1. In `app/build.gradle.kts`, raise `versionCode` by at least one, and set `versionName`. Android refuses an update with a lower number.
 2. Put the tag of the last release, such as `v1.0.0`, into `.github/previous-release.env`. The tests then update from it.
 3. Write what is new into `fastlane/metadata/android/*/changelogs/<versionCode>.txt`, in both languages.
-4. Look for new versions of FFmpeg, LibreOffice and PdfBox. Most of their updates close holes that files can use.
+4. Look for new versions of FFmpeg, LibreOffice, PdfBox and Python (`python/`), and take the latest yt-dlp (`ytdlp` in `gradle/libs.versions.toml`, and its checksum). Most of their updates close holes that files can use.
 5. Check the steps in [handoff-apps.md](../handoff-apps.md) with the apps of today.
 6. Merge it, and wait until **Check** and **Release app** are green on `main`. The second installs the release app on five versions of Android, updates it from the last one, and runs the failure drills.
 7. Open **Actions**, **Release**, **Run workflow**, and type the version. GitHub stops before it signs, and asks you to approve.

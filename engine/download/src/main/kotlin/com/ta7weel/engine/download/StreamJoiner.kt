@@ -16,6 +16,7 @@ import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.Transformer
 import com.ta7weel.core.files.FileProblem
 import com.ta7weel.core.files.NotEnoughSpace
@@ -33,12 +34,18 @@ import kotlinx.coroutines.withContext
 /** Puts the parts of a stream into one MP4 file. Picture and sound are copied as they are. */
 @OptIn(UnstableApi::class)
 internal class StreamJoiner(private val context: Context) {
-    suspend fun join(source: MediaSource.Factory, item: MediaItem, file: File): Downloaded.AFile {
+    suspend fun join(
+        source: MediaSource.Factory,
+        item: MediaItem,
+        file: File,
+        onlySound: Boolean = false
+    ): Downloaded.AFile {
         // Media3 wants one thread with a queue for all its calls.
         val thread = HandlerThread("Ta7weelJoin").apply { start() }
         try {
-            val result = export(source, item, file, thread)
-            val hasPicture = result.videoMimeType != null || result.width > 0
+            val edited = EditedMediaItem.Builder(item).setRemoveVideo(onlySound).build()
+            val result = export(source, edited, file, thread)
+            val hasPicture = !onlySound && (result.videoMimeType != null || result.width > 0)
             return Downloaded.AFile(
                 file,
                 if (hasPicture) FileFormat.Mp4 else FileFormat.M4a,
@@ -51,7 +58,7 @@ internal class StreamJoiner(private val context: Context) {
         }
     }
 
-    private suspend fun export(source: MediaSource.Factory, item: MediaItem, file: File, thread: HandlerThread) =
+    private suspend fun export(source: MediaSource.Factory, item: EditedMediaItem, file: File, thread: HandlerThread) =
         suspendCancellableCoroutine { waiting ->
             val handler = Handler(thread.looper)
             val listener = object : Transformer.Listener {
@@ -71,10 +78,12 @@ internal class StreamJoiner(private val context: Context) {
                 val transformer = Transformer.Builder(context)
                     .setLooper(thread.looper)
                     .setAssetLoaderFactory(loaders)
+                    // Android's own writer refuses some kinds of video in an MP4 file.
+                    .setMuxerFactory(InAppMp4Muxer.Factory().setAttemptStreamableOutputEnabled(false))
                     .addListener(listener)
                     .build()
                 waiting.invokeOnCancellation { handler.post(transformer::cancel) }
-                if (waiting.isActive) transformer.start(EditedMediaItem.Builder(item).build(), file.path)
+                if (waiting.isActive) transformer.start(item, file.path)
             }
         }
 

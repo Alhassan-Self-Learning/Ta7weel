@@ -1,6 +1,6 @@
 # How the official apps share media
 
-Ta7weel sends nothing to these platforms. Its hand-off sheet explains how to save a file with the official app instead. The steps are in `source/api/src/main/assets/platforms.json`, in English and Arabic. Change them there and here together, with a new date.
+Ta7weel sends nothing to Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp. Its hand-off sheet explains how to save a file with the official app instead. Public posts on YouTube, TikTok, Instagram and X are downloaded ([0022](decisions/0022-link-downloads.md)). There the sheet is for links that are no posts, and for posts that Ta7weel cannot get. The steps are in `source/api/src/main/assets/platforms.json`, in English and Arabic. Change them there and here together, with a new date.
 
 **No row has been followed in the real app yet.** The steps come from the pages below, read on the date in the table. The menus in Arabic are translations and may have other names in the app. After a check on a phone, write the app's version into the last column, and as `testedVersion` into the list.
 
