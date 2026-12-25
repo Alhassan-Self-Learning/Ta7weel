@@ -43,7 +43,7 @@ class Choosing(unittest.TestCase):
         file('18', height=360, width=640, vcodec='avc1', acodec='mp4a', tbr=400),
         video('134', 360, tbr=300), video('137', 1080, tbr=4000), video('248', 1080, 'vp9', tbr=5000),
         video('401', 2160, 'av01.0', tbr=9000), video('313', 2160, 'vp9', tbr=9500),
-        sound('140', abr=129), sound('251', 'opus', abr=160),
+        sound('140', abr=129, language_preference=10), sound('251', 'opus', abr=160, language_preference=10),
         sound('140-dub', abr=129, language_preference=-1),
     ]
 
@@ -57,6 +57,12 @@ class Choosing(unittest.TestCase):
 
     def test_the_sound_is_the_original_in_a_format_that_plays_everywhere(self):
         self.assertEqual(['140'], names(fetch.choose(self.youtube, 'sound')))
+
+    def test_a_list_without_a_word_about_the_sound_loses_against_a_file(self):
+        listed = file('233', protocol='m3u8_native', vcodec='none', quality=-1)
+        formats = [listed, sound('139', abr=48, quality=2, language_preference=-1),
+                   sound('140', abr=129, quality=3, language_preference=-1)]
+        self.assertEqual(['140'], names(fetch.choose(formats, 'sound')))
 
     def test_an_upright_video_is_named_by_its_short_side(self):
         self.assertEqual(1080, fetch.lines_of({'width': 1080, 'height': 1920}))
@@ -117,7 +123,25 @@ class Choosing(unittest.TestCase):
             {'url': 'https://e.org/l.webp?x=1', 'width': 99, 'height': 99}]}, 'instagram')
         self.assertEqual('webp', fetch.choose(entry['formats'], 'photo')[0]['ext'])
         self.assertEqual([], fetch.choose(self.youtube, 'photo'))
+        unknown = fetch.photo({'thumbnails': [{'url': 'https://e.org/small.jpg'}, {'url': 'https://e.org/best.jpg'}]})
+        self.assertEqual('https://e.org/best.jpg', unknown['url'])
         self.assertNotIn('formats', fetch.with_photo({'thumbnails': [{'url': 'a'}]}, 'youtube'))
+
+    def test_the_photos_of_x_come_in_the_size_that_was_uploaded(self):
+        def media(name, kind='photo'):
+            return {'type': kind, 'media_url_https': f'https://pbs.twimg.com/{name}',
+                    'original_info': {'width': 4000, 'height': 3000}}
+
+        first, second = fetch.photos_of_x({'extended_entities': {'media': [
+            media('media/A-b_c.jpg'), media('ext_tw_video_thumb/1/pu/img/v.jpg', 'video'), media('media/D.png')]}})
+        self.assertEqual('https://pbs.twimg.com/media/A-b_c?format=jpg&name=orig', first['formats'][0]['url'])
+        self.assertEqual(['photo'], names(fetch.choose(first['formats'], 'photo')))
+        self.assertEqual('png', second['formats'][0]['ext'])
+        quoted = {'quoted_status': {'extended_entities': {'media': [media('media/Q.jpg')]}}}
+        self.assertEqual(['Q'], [p['id'] for p in fetch.photos_of_x(quoted)])
+        self.assertEqual([], fetch.photos_of_x({}))
+        self.assertEqual([], fetch.photos_of_x({'extended_entities': {'media': [
+            {'type': 'photo', 'media_url_https': 'https://example.org/media/A.jpg'}]}}))
 
     def test_a_size_is_only_given_when_all_of_it_is_known(self):
         self.assertEqual(30, fetch.size([file('a', filesize=10), file('b', filesize_approx=20)], None))
@@ -125,7 +149,8 @@ class Choosing(unittest.TestCase):
         self.assertEqual(125_000, fetch.size([video('b', 10, tbr=100)], 10))
         self.assertEqual(16_000, fetch.size([sound('s')], 1))
         # X names a rate that its files never reach.
-        self.assertIsNone(fetch.size([video('b', 10, tbr=100, url='https://video.twimg.com/b.mp4')], 10))
+        self.assertIsNone(fetch.size([video('b', 10, tbr=100, filesize_approx=125_000,
+                                            url='https://video.twimg.com/b.mp4')], 10))
 
     def test_only_one_ordinary_file_is_plain(self):
         self.assertTrue(fetch.is_plain(file('a')))
@@ -184,13 +209,27 @@ class Explaining(unittest.TestCase):
 
 FAKE = '''
 import os
+class Twitter:
+    def _extract_status(self, number):
+        return {"extended_entities": {"media": [{"type": "photo", "original_info": {"width": 40, "height": 30},
+            "media_url_https": f"https://pbs.twimg.com/media/{n}.jpg"} for n in number]}}
 class YoutubeDL:
-    def __init__(self, params): self.params = params
+    def __init__(self, params):
+        self.params = params
+        self.twitter = Twitter()
+    def get_info_extractor(self, key): return self.twitter
     def __enter__(self): return self
     def __exit__(self, *rest): pass
     def extract_info(self, url, download, process=True, ie_key=None):
         print("this must not reach the output")
         if "gone" in url: raise Exception("Video unavailable")
+        if "/photo/" in url: raise Exception("Media #1 is not a video")
+        if "still" in url:
+            self.twitter._extract_status("AB")
+            return {"_type": "url", "url": "https://example.org/another-page", "title": "t"}
+        if "riddle" in url and not self.params["js_runtimes"]:
+            self.params["logger"].warning("This video is unavailable")
+            return {"title": "t", "formats": []}
         if "short" in url: return {"_type": "url", "url": "https://x.com/a", "ie_key": "Twitter"}
         if "empty" in url:
             self.params["logger"].warning("This account is private")
@@ -205,12 +244,13 @@ class YoutubeDL:
             {"format_id": "s", "url": "https://e.org/s", "protocol": "https", "ext": "m4a", "vcodec": "none",
              "acodec": "mp4a", "filesize": 2}]}
     def process_ie_result(self, entry, download, extra_info):
+        if not download: return entry
         for part in self.params["format"](entry):
             name = self.params["outtmpl"]["default"] % {**part}
             with open(os.path.join(self.params["paths"]["home"], name), "w") as f: f.write("data")
             for hook in self.params["progress_hooks"]:
-                hook({"info_dict": part, "status": "finished", "downloaded_bytes": part["filesize"],
-                      "total_bytes": part["filesize"]})
+                hook({"info_dict": part, "status": "finished", "downloaded_bytes": part.get("filesize", 4),
+                      "total_bytes": part.get("filesize", 4)})
 '''
 
 
@@ -266,6 +306,21 @@ class Running(unittest.TestCase):
     def test_it_follows_a_short_link(self):
         *_, done = self.ask(task='fetch', url='https://t.co/short', wanted='sound', site='x')
         self.assertEqual(['sound'], [f['kind'] for f in done['files']])
+
+    def test_it_saves_the_photos_of_x(self):
+        for address in ('https://x.com/still/status/1', 'https://x.com/still/status/1/photo/2?s=46'):
+            found, = self.ask(task='look', url=address, site='x')
+            self.assertEqual([[0, 'jpg'], [1, 'jpg']], [[i['place'], i['photo']] for i in found['items']])
+        *_, done = self.ask(task='fetch', url=address, wanted='photo', site='x', place=1)
+        self.assertEqual([['photo', True]], [[f['kind'], f['plain']] for f in done['files']])
+
+    def test_the_riddle_of_youtube_is_only_solved_when_nothing_else_helps(self):
+        found, = self.ask(task='look', url='https://youtu.be/riddle', quickjs='/qjs')
+        self.assertEqual(720, found['items'][0]['versions'][0]['lines'])
+        self.assertEqual('done', self.ask(task='fetch', url='https://youtu.be/riddle', quickjs='/qjs', wanted='720')[-1]['event'])
+        self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/riddle')[-1]['kind'])
+        self.assertEqual([None, '/qjs'], [w['quickjs'] for w in fetch.ways({'site': 'youtube', 'quickjs': '/qjs'})])
+        self.assertEqual(1, len(fetch.ways({'site': 'x', 'quickjs': '/qjs'})))
 
     def test_it_explains(self):
         self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/gone')[-1]['kind'])

@@ -30,6 +30,9 @@ PHOTO = 'photo'
 # Kilobits a second, where a site does not say how large the sound is.
 USUAL_SOUND = 128
 
+# After these, asking the site in another way would only take longer.
+FINAL = ('connection', 'full', 'live', 'refused', 'elsewhere')
+
 # Names of the parts of yt-dlp that may answer. The one for unknown web pages is not among them, and neither are
 # searches, channels and anything else that is more than one post.
 EXTRACTORS = {
@@ -157,8 +160,9 @@ def picture_rank(f):
 def sound_rank(f):
     codec = str(f.get('acodec') or '')
     known = 1 if codec.startswith(('mp4a', 'aac')) else 0
-    # Dubbed versions have a lower number than the original.
-    return f.get('language_preference') or 0, known, f.get('quality') or 0, rate(f)
+    # Dubbed versions have a lower number than the original. Files of unknown language have -1, or no number at all.
+    language = f.get('language_preference')
+    return -1 if language is None else language, known, f.get('quality') or 0, rate(f)
 
 
 def best_sound(formats):
@@ -197,7 +201,8 @@ def photo(entry):
     known = [t for t in entry.get('thumbnails') or [] if t.get('url')]
     if not known:
         return None
-    best = max(known, key=lambda t: (t.get('width') or 0) * (t.get('height') or 0))
+    # yt-dlp puts the best one last, which decides where a site does not say how large they are.
+    best = max(reversed(known), key=lambda t: (t.get('width') or 0) * (t.get('height') or 0))
     ending = re.search(r'\.(jpe?g|png|webp|heic)$', best['url'].split('?')[0], re.IGNORECASE)
     return {
         'format_id': PHOTO, 'url': best['url'], 'ext': ending[1].lower() if ending else 'jpg', 'protocol': 'https',
@@ -236,10 +241,10 @@ def size(parts, seconds):
     """Null as soon as one part is unknown."""
     total = 0
     for f in parts:
-        known = number(f.get('filesize')) or number(f.get('filesize_approx'))
-        kilobits = rate(f) or (0 if has(f, 'vcodec') else USUAL_SOUND)
-        # X only names the most that a second can have, often three times what it has.
+        # X only names the most that a second can have, often three times what it has. yt-dlp makes a size of that too.
         is_most = '.twimg.com/' in f['url']
+        known = number(f.get('filesize')) or (None if is_most else number(f.get('filesize_approx')))
+        kilobits = rate(f) or (0 if has(f, 'vcodec') else USUAL_SOUND)
         if not known and seconds and kilobits and not is_most:
             known = int(kilobits * 125 * seconds)
         if not known:
@@ -313,9 +318,67 @@ def with_photo(entry, site):
     return entry
 
 
+def photos_of_x(status):
+    """yt-dlp only reads videos out of a post of X. Its photos stand beside them, in the size that was uploaded."""
+    for post in (status, status.get('quoted_status') or {}):
+        media = (post.get('extended_entities') or {}).get('media') or []
+        if media:
+            return [f for f in map(photo_of_x, media) if f]
+    return []
+
+
+def photo_of_x(media):
+    address = re.fullmatch(r'(https://pbs\.twimg\.com/[\w/-]+)\.(jpe?g|png|webp)', str(media.get('media_url_https')))
+    if media.get('type') != 'photo' or not address:
+        return None
+    sides = media.get('original_info') or {}
+
+    def named(name):
+        return f'{address[1]}?format={address[2]}&name={name}'
+
+    return {
+        'id': address[1].rsplit('/', 1)[1],
+        'thumbnail': named('small'),
+        'formats': [{
+            # Every other name is a smaller copy.
+            'format_id': PHOTO, 'url': named('orig'), 'ext': address[2], 'protocol': 'https',
+            'vcodec': 'none', 'acodec': 'none', 'width': sides.get('width'), 'height': sides.get('height'),
+        }],
+    }
+
+
+def post_of_x(ydl, url):
+    """The videos of a post and then its photos, not yet processed."""
+    posts = []
+    extractor = ydl.get_info_extractor('Twitter')
+    # Not part of what yt-dlp documents. Without it there are no photos, and videos still work.
+    read = getattr(extractor, '_extract_status', None)
+    if read:
+        def remember(number):
+            posts.append(read(number))
+            return posts[-1]
+        extractor._extract_status = remember
+
+    # With the number of a photo yt-dlp only says that it is no video.
+    info = ydl.extract_info(re.sub(r'/photo/\d+/?(?=[?#]|$)', '', url), download=False, process=False)
+    for _ in range(3):
+        photos = photos_of_x(posts[-1]) if posts else []
+        # A post without a video leads to the first link in its text, which is not what was asked for.
+        if photos or info.get('_type') not in ('url', 'url_transparent'):
+            break
+        info = ydl.extract_info(info['url'], download=False, process=False, ie_key=info.get('ie_key'))
+    if not photos or re.search(r'/video/\d+', url):
+        return info
+    about = {key: info.get(key) for key in ('title', 'uploader', 'uploader_id')}
+    videos = [e for e in flat(info) if e.get('formats')]
+    return {**about, '_type': 'playlist', 'entries': [*videos, *({**about, **still} for still in photos)]}
+
+
 def reason(logger):
     """Why a post has nothing to download, as far as the site has said it."""
-    for message in reversed(logger.warnings):
+    # The last one is always about the choice of a format, and comes from yt-dlp itself.
+    said = [message for message in logger.warnings if not message.startswith('Requested format')]
+    for message in reversed(said):
         for kind, pattern in REASONS:
             if pattern.search(message):
                 return kind
@@ -324,8 +387,12 @@ def reason(logger):
 
 def look(yt_dlp, order, logger, _turn=0):
     with yt_dlp.YoutubeDL({**options(order, logger), 'skip_download': True}) as ydl:
-        info = ydl.extract_info(order['url'], download=False)
-    entries = flat(info)
+        if order['site'] == 'x':
+            info = post_of_x(ydl, order['url'])
+            entries = [ydl.process_ie_result(entry, download=False, extra_info=origin(order)) for entry in flat(info)]
+        else:
+            info = ydl.extract_info(order['url'], download=False)
+            entries = flat(info)
     items = []
     for place, entry in enumerate(entries):
         refuse_live(entry)
@@ -395,6 +462,12 @@ class Meter:
         say('progress', done=done, total=max(whole, done) if whole else None)
 
 
+def origin(order):
+    """What yt-dlp wants to know about a part that it is given on its own."""
+    return {'extractor': order['site'], 'extractor_key': order['site'], 'webpage_url': order['url'],
+            'original_url': order['url']}
+
+
 def resolved(ydl, info, depth=3):
     """Follows an answer that only names another address, such as the one behind a short link."""
     while depth and info.get('_type') in ('url', 'url_transparent'):
@@ -431,16 +504,17 @@ def fetch(yt_dlp, order, logger, turn=0):
         'progress_hooks': [meter.hook],
     }
     with yt_dlp.YoutubeDL(params) as ydl:
-        info = resolved(ydl, ydl.extract_info(order['url'], download=False, process=False))
+        if order['site'] == 'x':
+            info = post_of_x(ydl, order['url'])
+        else:
+            info = resolved(ydl, ydl.extract_info(order['url'], download=False, process=False))
         entries = flat(info)
         if order['place'] >= len(entries):
             raise Refused('gone')
         entry = with_photo(resolved(ydl, entries[order['place']]), order['site'])
         refuse_live(entry)
         meter.expect(choose(entry.get('formats'), order['wanted']), entry.get('duration'))
-        extra = {'extractor': order['site'], 'extractor_key': order['site'], 'webpage_url': order['url'],
-                 'original_url': order['url']}
-        ydl.process_ie_result(entry, download=True, extra_info=extra)
+        ydl.process_ie_result(entry, download=True, extra_info=origin(order))
     if not chosen:
         raise Refused(reason(logger))
     if not all(os.path.isfile(part['file']) for part in chosen):
@@ -494,6 +568,26 @@ def explain(error):
     return 'broken'
 
 
+def ways(order):
+    """YouTube answers some of its own apps without a riddle in JavaScript. A phone can need a minute for that riddle,
+    so it is only solved when there is no other way."""
+    if order['site'] == 'youtube' and order.get('quickjs'):
+        return [{**order, 'quickjs': None}, order]
+    return [order]
+
+
+def run(task, yt_dlp, order, logger, turn):
+    *first, last = ways(order)
+    for way in first:
+        try:
+            return task(yt_dlp, way, logger, turn)
+        except Exception as error:  # noqa: BLE001
+            if explain(error) in FINAL:
+                raise
+            logger.warnings.clear()
+    return task(yt_dlp, last, logger, turn)
+
+
 def main():
     order = json.loads(sys.stdin.buffer.readline())
     end_with_the_app()
@@ -509,7 +603,7 @@ def main():
         task = {'look': look, 'fetch': fetch}.get(order['task'])
         for attempt in range(TRIES if task else 0):
             try:
-                task(yt_dlp, order, logger, attempt)
+                run(task, yt_dlp, order, logger, attempt)
                 break
             except Exception as error:  # noqa: BLE001
                 # TikTok in particular closes the connection now and then, and answers the next time.

@@ -57,6 +57,7 @@ class PythonOnDeviceTest {
     private val server = MockWebServer()
     private val asked = CopyOnWriteArrayList<String>()
     private val film = byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray() + Random(1).nextBytes(FILM)
+    private val still = byteArrayOf(-1, -40, -1, -32) + Random(2).nextBytes(STILL)
     private var post = POST
     private var isSlow = false
     private val folder = File(context.cacheDir, "post")
@@ -106,6 +107,10 @@ class PythonOnDeviceTest {
                     path.endsWith("/guest/activate.json") -> json("""{"guest_token":"1"}""")
                     path.endsWith("/TweetResultByRestId") -> json(post)
                     path.endsWith(".mp4") -> film(request.headers["Range"])
+
+                    path == "/media/P" && request.url.queryParameter("name") == "orig" ->
+                        MockResponse.Builder().body(Buffer().write(still)).build()
+
                     else -> MockResponse.Builder().code(404).build()
                 }
             }
@@ -171,6 +176,20 @@ class PythonOnDeviceTest {
         assertEquals(film.size.toLong(), heard.last())
         assertEquals(setOf("api.x.com", "x.com", "video.twimg.com"), asked.toSet())
         assertEquals(0, running())
+    }
+
+    @Test
+    fun aPhotoIsSavedInTheSizeThatWasUploaded() = runBlocking {
+        startX()
+        post = PHOTOS
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse("$ADDRESS/photo/1"))
+        val found = downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items
+        assertEquals(listOf("0/photo", "1/photo"), found.items.map { it.choice })
+        val file = downloads.fetch(SocialPlatform.X, link.address, PostChoice(0, PostChoice.PHOTO), folder) { _, _ -> }
+            .single()
+        assertTrue(file.isPlain)
+        assertArrayEquals(still, file.file.readBytes())
     }
 
     @Test
@@ -287,6 +306,7 @@ class PythonOnDeviceTest {
     private companion object {
         const val ADDRESS = "https://x.com/somebody/status/1234567890123456789"
         const val FILM = 3_000_000
+        const val STILL = 300_000
         const val SLOW_BYTES = 200_000L
         val PASSWORD = "test".toCharArray()
         val POST = """
@@ -298,6 +318,17 @@ class PythonOnDeviceTest {
             {"bitrate":256000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/480x270/small.mp4"},
             {"bitrate":2176000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/1280x720/large.mp4"}
             ]}}]}}}}}}
+        """.trimIndent()
+
+        /** With a link in the text, because yt-dlp alone would follow that one. */
+        val PHOTOS = """
+            {"data":{"tweetResult":{"result":{"__typename":"Tweet",
+            "legacy":{"full_text":"Photos","id_str":"1234567890123456789",
+            "entities":{"urls":[{"expanded_url":"https://example.org/page"}]},"extended_entities":{"media":[
+            {"id_str":"1","type":"photo","media_url_https":"https://pbs.twimg.com/media/P.jpg",
+            "original_info":{"width":4000,"height":3000}},
+            {"id_str":"2","type":"photo","media_url_https":"https://pbs.twimg.com/media/R.png",
+            "original_info":{"width":40,"height":30}}]}}}}}}
         """.trimIndent()
     }
 }
