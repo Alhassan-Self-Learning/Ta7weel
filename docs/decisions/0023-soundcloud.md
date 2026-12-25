@@ -11,3 +11,5 @@
 **Short links.** The app of SoundCloud shares `on.soundcloud.com/…`, which yt-dlp does not know. `fetch.py` follows it through the same door, and looks where it ends before it asks yt-dlp. Only one song goes on.
 
 **No title inside the file.** SoundCloud's files carry none, and Ta7weel adds none. The name of the file is the title of the song.
+
+**Tried with real links** on 2026-12-25, with this script and yt-dlp 2026.12.12 on a PC at home, not in the app. Four of four public songs opened in about 5 seconds and downloaded in 8 to 14. SoundCloud offered none of them as MP3: three came as AAC with 160 kbit/s and one with 96. So in practice nearly every song is converted on the phone. A song that does not exist was refused as gone, and one of a large label as not available in this country. Not tried with real links: a copy-protected song, a sample of 30 seconds, and a short link from the app. Those are only proven with made-up answers.
