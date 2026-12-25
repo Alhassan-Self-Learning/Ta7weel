@@ -320,4 +320,27 @@ class LinkedJobsTest {
         runBlocking { phone.jobs.clearHistory() }
         assertEquals(download to conversion, snapshot().let { it.job.id to it.next?.job?.id })
     }
+
+    @Test
+    fun deletingOneEntryKeepsItsFileAndTheOthers() {
+        val (_, conversion) = submit()
+        phone.waitFor(conversion, JobState.Done)
+        val (other, otherConversion) = submit()
+        phone.waitFor(otherConversion, JobState.Done)
+        waitUntilNothingIsStaged()
+        val files = phone.sharedFiles()
+        runBlocking { phone.jobs.deleteFromHistory(listOf(conversion)) }
+        assertEquals(other, snapshot().job.id)
+        assertEquals(files, phone.sharedFiles())
+        assertEquals(2, library().size)
+    }
+
+    @Test
+    fun whatIsStillRunningCannotBeDeleted() {
+        work.convert = { awaitCancellation() }
+        val (download, conversion) = submit()
+        phone.waitFor(conversion, JobState.Running)
+        runBlocking { phone.jobs.deleteFromHistory(listOf(download)) }
+        assertEquals(download to conversion, snapshot().let { it.job.id to it.next?.job?.id })
+    }
 }

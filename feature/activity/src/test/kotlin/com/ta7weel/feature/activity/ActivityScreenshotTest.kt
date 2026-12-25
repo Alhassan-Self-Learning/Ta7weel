@@ -59,6 +59,8 @@ class ActivityScreenshotTest(private val case: Case, private val variant: Screen
         NotFound("activity_not_found", { Screen(rememberSamples(HistoryView(search = "xyz"))) }),
         Menu("activity_menu", { Screen(rememberSamples()) }, hasWindow = true),
         Clear("activity_clear", { ClearHistoryDialog({}, {}) }, hasWindow = true),
+        Choosing("activity_choosing", { Screen(rememberSamples().copy(ticked = setOf("photos", "scan"))) }),
+        Delete("activity_delete", { DeleteJobsDialog(3, {}, {}) }, hasWindow = true),
         OriginalOnly("job_original_only", { Detail("original", linked) }),
         Running("job_running", { Detail("lecture") }),
         Finished("job_finished", { Detail("photos") }),

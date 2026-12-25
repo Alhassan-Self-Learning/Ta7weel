@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 110
-        versionName = "1.2.0"
+        versionCode = 120
+        versionName = "1.3.0"
     }
 
     // Stands for the media storage of Android.

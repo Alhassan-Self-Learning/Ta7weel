@@ -18,8 +18,13 @@ sealed interface ActivityUiState {
         val view: HistoryView = HistoryView(),
         /** What the menu offers. It is about the whole history, whatever the view shows of it. */
         val canRetryAll: Boolean = false,
-        val canClear: Boolean = false
+        val canClear: Boolean = false,
+        /** The finished jobs that are ticked. Null while none are being chosen. */
+        val ticked: Set<String>? = null
     ) : ActivityUiState {
+        /** Only what is on the screen. A ticked job that the filter hides must not be deleted unseen. */
+        val tickedJobs: Set<String> get() = finished.map { it.id }.filter { it in ticked.orEmpty() }.toSet()
+
         fun job(id: String): JobUi? = (live + finished).find { it.id == id }
     }
 }
@@ -40,7 +45,10 @@ enum class ClearAge(val days: Int) { Everything(0), SevenDays(7), ThirtyDays(30)
 class HistoryActions(
     val onView: (HistoryView) -> Unit = {},
     val onRetryAll: () -> Unit = {},
-    val onClear: () -> Unit = {}
+    val onClear: () -> Unit = {},
+    /** Null ends the choosing. */
+    val onTick: (Set<String>?) -> Unit = {},
+    val onDelete: (Set<String>) -> Unit = {}
 )
 
 @Immutable
@@ -62,7 +70,7 @@ data class JobUi(
 data class ReadyFiles(val batchId: String, val text: String)
 
 /** What the user can do with a job. */
-enum class JobAction { Cancel, Pause, Resume, UseMobileData, Share, Open, ConvertAgain, Retry, Help }
+enum class JobAction { Cancel, Pause, Resume, UseMobileData, Share, Open, ConvertAgain, Retry, Help, Delete }
 
 /** Something about the phone that the list explains at its top. */
 enum class ActivityNotice {

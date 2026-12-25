@@ -113,7 +113,7 @@ Version 1.0 converts and organises media offline and downloads from permitted so
 | Office documents | DOCX and PPTX to text, XLSX to CSV. Office to PDF depends on the Stage 12 trial | Label text-only results as text-only |
 | Downloads | Progress, speed, pause, resume, cancel, retry | Verify size and type before a file appears in shared storage |
 | Batch | One preset for many files, with per-file results | One failure never stops the rest |
-| Activity | Live queue and full history, searchable, with retry and clear | History stays on the phone |
+| Activity | Live queue and full history, searchable, with retry, clear and deleting single tasks | History stays on the phone |
 | Library | Everything Ta7weel made, by type and date, with open, share, rename, delete, convert again | Files the user moved or deleted elsewhere are shown as missing |
 | Presets | Built-in choices such as “WhatsApp-size video”, plus the user’s own | The last choice for each file type is remembered |
 | Settings | Save locations, Wi-Fi only, concurrency, metadata, theme, language, link history | Every setting takes effect without a restart |

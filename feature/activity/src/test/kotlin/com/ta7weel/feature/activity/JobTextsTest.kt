@@ -102,21 +102,34 @@ class JobTextsTest {
         assertEquals(JobAction.Cancel, first(JobState.Waiting, ErrorCode.TooHot))
         assertEquals(JobAction.Resume, first(JobState.Paused, ErrorCode.StoppedByPhone))
         assertEquals(JobAction.Retry, first(JobState.Failed, ErrorCode.NotEnoughSpace))
-        assertEquals("Another try gives the same answer", null, first(JobState.Failed, ErrorCode.UnsupportedFormat))
-        assertEquals("The size has to change first", null, first(JobState.Failed, ErrorCode.TooLarge))
+        assertEquals(
+            "Another try gives the same answer",
+            JobAction.Delete,
+            first(JobState.Failed, ErrorCode.UnsupportedFormat)
+        )
+        assertEquals("The size has to change first", JobAction.Delete, first(JobState.Failed, ErrorCode.TooLarge))
         assertEquals(JobAction.Retry, first(JobState.Cancelled))
     }
 
     @Test
     fun aResultCanBeSharedOpenedAndConvertedAgain() {
         val photo = job("a", "a.heic", FileFormat.Heic, FileFormat.Jpeg, 2).done("a.jpg", 1, "Pictures/Ta7weel")
-        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(photo).actions)
+        assertEquals(
+            listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Delete),
+            texts.job(photo).actions
+        )
         val film = video().done("a.mp4", 1, "Movies/Ta7weel")
-        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(film).actions)
+        assertEquals(
+            listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Delete),
+            texts.job(film).actions
+        )
         val document = job("a", "a.txt", FileFormat.Txt, FileFormat.Pdf, 2).done("a.pdf", 1, "Documents/Ta7weel")
-        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), texts.job(document).actions)
+        assertEquals(
+            listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Delete),
+            texts.job(document).actions
+        )
         val text = job("a", "a.pdf", FileFormat.Pdf, FileFormat.Txt, 2).done("a.txt", 1, "Documents/Ta7weel")
-        assertEquals(listOf(JobAction.Share, JobAction.Open), texts.job(text).actions)
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.Delete), texts.job(text).actions)
     }
 
     @Test
@@ -183,8 +196,8 @@ class JobTextsTest {
         fun retry(state: JobState, link: String?) =
             texts.job(download().change { copy(state = state, sourceLink = link) }).actions
         listOf(JobState.Failed, JobState.Cancelled).forEach { state ->
-            assertEquals(listOf(JobAction.Retry), retry(state, "https://a.example/b"))
-            assertEquals(emptyList<JobAction>(), retry(state, null))
+            assertEquals(listOf(JobAction.Retry, JobAction.Delete), retry(state, "https://a.example/b"))
+            assertEquals(listOf(JobAction.Delete), retry(state, null))
         }
     }
 
@@ -214,7 +227,7 @@ class JobTextsTest {
         val done = texts.job(linked({ inState(JobState.Done) }, { done("a.jpg", 1_000, "Pictures/Ta7weel") }))
         assertEquals(JobRowStatus.Done("Done, 75% smaller"), done.status)
         assertEquals(listOf("Site", "Original size", "New size", "Folder"), done.facts.map { it.label })
-        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain), done.actions)
+        assertEquals(listOf(JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Delete), done.actions)
         assertEquals(null, done.note)
     }
 
@@ -227,7 +240,11 @@ class JobTextsTest {
         val job = texts.job(failed)
         assertTrue(job.status is JobRowStatus.Failed)
         assertEquals("The conversion did not work, so Ta7weel saved the original file.", job.note)
-        assertEquals("Another try gives the same answer", listOf(JobAction.Share, JobAction.Open), job.actions)
+        assertEquals(
+            "Another try gives the same answer",
+            listOf(JobAction.Share, JobAction.Open, JobAction.Delete),
+            job.actions
+        )
         assertEquals(listOf("a.heic"), failed.results.map { it.name })
         assertEquals(listOf("a"), texts.list(listOf(failed), HistoryView(HistoryFilter.Failed)).finished.map { it.id })
     }
@@ -250,6 +267,28 @@ class JobTextsTest {
         val nothing = texts.list(all, HistoryView(search = "xyz"))
         assertEquals("The menu is about everything", true to true, nothing.canRetryAll to nothing.canClear)
         assertEquals(false to false, texts.list(emptyList()).run { canRetryAll to canClear })
+    }
+
+    @Test
+    fun onlyWhatHasEndedCanBeDeleted() {
+        val over = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
+        JobState.entries.forEach { state ->
+            val actions = texts.job(video().inState(state)).actions
+            assertEquals("$state", state in over, JobAction.Delete in actions)
+        }
+    }
+
+    /** Nobody may delete what a filter hides. */
+    @Test
+    fun aTickCountsOnlyWhileItsJobIsShown() {
+        val all = listOf(
+            video().done("a.mp4", 1, "Movies/Ta7weel").change { copy(id = "film") },
+            download().inState(JobState.Failed, ErrorCode.LinkExpired).change { copy(id = "failed") }
+        )
+        fun ticked(view: HistoryView) = texts.list(all, view).copy(ticked = setOf("film", "failed", "gone")).tickedJobs
+        assertEquals(setOf("film", "failed"), ticked(HistoryView()))
+        assertEquals(setOf("failed"), ticked(HistoryView(HistoryFilter.Failed)))
+        assertEquals(emptySet<String>(), texts.list(all).tickedJobs)
     }
 
     @Test
