@@ -48,6 +48,13 @@ class SocialPlatformTest {
             "https://x.com/i/status/719944021058060289",
             "https://x.com/i/broadcasts/1OwGWwnoleRGQ",
             "https://t.co/abcDEF123"
+        ),
+        SocialPlatform.SoundCloud to listOf(
+            "https://soundcloud.com/some-one_1/a-song",
+            "https://soundcloud.com/some-one/a-song?in=some-one/sets/album&si=abc",
+            "https://www.soundcloud.com/some-one/sets-of-waves/",
+            "https://m.soundcloud.com/you-and-i/tracks-2",
+            "https://on.soundcloud.com/AbC123xyz"
         )
     )
 
@@ -68,7 +75,16 @@ class SocialPlatformTest {
         "https://notyoutube.com/watch?v=jNQXAC9IVRw",
         "https://youtube.com.example.org/watch?v=jNQXAC9IVRw",
         "https://example.org/watch?v=jNQXAC9IVRw",
-        "https://www.facebook.com/watch?v=1234567890"
+        "https://www.facebook.com/watch?v=1234567890",
+        "https://soundcloud.com/some-one",
+        "https://soundcloud.com/some-one/tracks",
+        "https://soundcloud.com/some-one/likes/",
+        "https://soundcloud.com/some-one/sets/album",
+        "https://soundcloud.com/some-one/a-song/s-Secret1",
+        "https://soundcloud.com/discover/song",
+        "https://soundcloud.com/you/library",
+        "https://api.soundcloud.com/tracks/123",
+        "https://on.soundcloud.com/"
     )
 
     private fun link(address: String) = checkNotNull(Link.parse(address)) { address }

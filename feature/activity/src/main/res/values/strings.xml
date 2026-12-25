@@ -80,7 +80,7 @@
     <string name="activity_problem_link">This link has expired or no longer works. Copy a new one from the app or site.</string>
     <string name="activity_problem_sign_in">This file needs a sign-in. Save it in its own app or site, then share it with Ta7weel.</string>
     <string name="activity_problem_platform">Ta7weel does not download from this site</string>
-    <string name="activity_problem_protected">This video is protected against copying</string>
+    <string name="activity_problem_protected">This is protected against copying</string>
     <string name="activity_problem_space">Not enough free space on the phone</string>
     <string name="activity_problem_format">Ta7weel cannot read or make this format</string>
     <string name="activity_problem_stopped">Your phone keeps stopping this task</string>

@@ -10,6 +10,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.network.WebClient
 import com.ta7weel.core.network.WebProblem
+import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.DownloadOptions
 import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.source.api.Link
@@ -109,6 +110,26 @@ class PostViewModelTest {
             listOf("0/1080", "0/sound"),
             jobs.map { DownloadOptions.fromJson(it.options)?.picked?.choice }
         )
+    }
+
+    @Test
+    fun aSongIsConvertedAfterTheDownload() {
+        val song = link("https://bsky.app/profile/a/post/1")
+        platform.answer = {
+            Resolution.Items(
+                listOf(RemoteItem(song, "a.m4a", null, "audio/mp4", choice = "0/sound", savedAs = FileFormat.Mp3))
+            )
+        }
+        open()
+        model.start(isPrivate = true)
+        shadowOf(context.mainLooper).idle()
+        val download = submitted.single().second.single()
+        assertEquals("0/sound", DownloadOptions.fromJson(download.options)?.picked?.choice)
+        val conversion = checkNotNull(download.then)
+        assertEquals(JobKind.Conversion, conversion.kind)
+        assertEquals(FileFormat.M4a to FileFormat.Mp3, conversion.sourceFormat to conversion.targetFormat)
+        assertEquals(ConversionOptions(), ConversionOptions.fromJson(conversion.options))
+        assertTrue("A private download leaves no trace", conversion.isPrivate)
     }
 
     @Test

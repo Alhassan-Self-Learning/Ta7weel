@@ -59,7 +59,7 @@
     <string name="intake_post_live_body">Try again when the broadcast has ended.</string>
     <string name="intake_post_page_title">Use the link of the page</string>
     <string name="intake_post_page_body">This link leads straight to the file. Only the page of the video says whether it may be downloaded. Share the link of the page instead.</string>
-    <string name="intake_post_protected_title">This video is protected</string>
+    <string name="intake_post_protected_title">This is protected</string>
     <string name="intake_post_protected_body">It has copy protection, and Ta7weel does not remove that.</string>
     <string name="intake_post_country_title">Not available in your country</string>
     <string name="intake_post_country_body">%1$s only shows this in some countries.</string>

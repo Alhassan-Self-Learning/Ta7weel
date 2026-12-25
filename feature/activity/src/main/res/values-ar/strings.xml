@@ -80,7 +80,7 @@
     <string name="activity_problem_link">انتهت صلاحية الرابط أو لم يعد يعمل. انسخ رابطًا جديدًا من التطبيق أو الموقع.</string>
     <string name="activity_problem_sign_in">يتطلب هذا الملف تسجيل الدخول. احفظه في تطبيقه أو موقعه، ثم شاركه مع تحويل.</string>
     <string name="activity_problem_platform">لا ينزّل تحويل من هذا الموقع</string>
-    <string name="activity_problem_protected">هذا الفيديو محمي من النسخ</string>
+    <string name="activity_problem_protected">هذا محمي من النسخ</string>
     <string name="activity_problem_space">لا توجد مساحة كافية على الهاتف</string>
     <string name="activity_problem_format">لا يستطيع تحويل قراءة هذه الصيغة أو إنشاءها</string>
     <string name="activity_problem_stopped">يوقف هاتفك هذه العملية باستمرار</string>
