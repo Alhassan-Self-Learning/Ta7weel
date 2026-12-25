@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.network.WebClient
 import com.ta7weel.core.network.WebTunnel
 import com.ta7weel.source.api.Link
@@ -44,13 +45,14 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The real Python with the real yt-dlp, on Android. Every address of X leads to a server inside this test, which has
+ * The real Python with the real yt-dlp, on Android. Every address of a platform leads to a server inside this test, which has
  * certificates of its own, so nothing goes to the platform.
  */
 @RunWith(AndroidJUnit4::class)
@@ -62,6 +64,7 @@ class PythonOnDeviceTest {
     private val still = byteArrayOf(-1, -40, -1, -32) + Random(2).nextBytes(STILL)
     private var post = POST
     private var player = PLAYER
+    private var song = song(MP3)
     private var isSlow = false
     private var hasIpv6 = false
 
@@ -131,6 +134,28 @@ class PythonOnDeviceTest {
                     path == "/media/P" && request.url.queryParameter("name") == "orig" ->
                         MockResponse.Builder().body(Buffer().write(still)).build()
 
+                    path == "/AbC123" ->
+                        MockResponse.Builder().code(302).setHeader("Location", "$SONG?si=1").build()
+
+                    path == "/" -> MockResponse.Builder().body(START_PAGE).build()
+
+                    path == "/assets/0-a.js" -> MockResponse.Builder().body("a({client_id:\"$CLIENT\"})").build()
+
+                    path == "/resolve" && request.url.queryParameter("client_id") == CLIENT -> json(song)
+
+                    path == "/media/mp3" -> json("""{"url":"https://cf-media.sndcdn.com/x.128.mp3"}""")
+
+                    path == "/media/aac" ->
+                        json("""{"url":"https://playback.media-streaming.soundcloud.cloud/x/playlist.m3u8"}""")
+
+                    path == "/x.128.mp3" -> film(request.headers["Range"])
+
+                    path == "/x/playlist.m3u8" -> MockResponse.Builder().body(PIECES).build()
+
+                    path in listOf("/x/start", "/x/one", "/x/two") ->
+                        MockResponse.Builder().body(path.substringAfterLast('/')).build()
+
+                    // Also the page of the song itself, which nobody needs.
                     else -> MockResponse.Builder().code(404).build()
                 }
             }
@@ -251,6 +276,51 @@ class PythonOnDeviceTest {
         assertEquals(listOf("0/0"), found.items.map { it.choice })
         val file = downloads.fetch(SocialPlatform.X, link.address, PostChoice(0, "0"), folder) { _, _ -> }.single()
         assertArrayEquals(film, file.file.readBytes())
+    }
+
+    @Test
+    fun aSongBehindAShortLinkIsSavedAsMp3() = runBlocking {
+        startSites()
+        song = song(MP3, AAC)
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse(SHORT))
+        val item = (downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items).items.single()
+        assertEquals("A song.mp3", item.name)
+        assertNull(item.savedAs)
+        val file = downloads.fetch(SocialPlatform.SoundCloud, SHORT, SOUND, folder) { _, _ -> }.single()
+        assertTrue(file.isPlain)
+        assertEquals("mp3", file.file.extension)
+        assertArrayEquals(film, file.file.readBytes())
+        assertTrue("$asked", asked.all { it.endsWith("soundcloud.com") || it.endsWith(".sndcdn.com") })
+    }
+
+    @Test
+    fun aSongWithoutAnMp3IsLoadedInItsPieces() = runBlocking {
+        startSites()
+        song = song(AAC)
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse(SONG))
+        val item = (downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items).items.single()
+        assertEquals("A song.m4a" to FileFormat.Mp3, item.name to item.savedAs)
+        val file = downloads.fetch(SocialPlatform.SoundCloud, SONG, SOUND, folder) { _, _ -> }.single()
+        assertFalse("It still has to be packed", file.isPlain)
+        assertEquals(FetchedFile.Kind.Sound, file.kind)
+        assertEquals("startonetwo", file.file.readText())
+    }
+
+    @Test
+    fun aSongThatIsProtectedOrOnlyASampleIsRefused() = runBlocking {
+        startSites()
+        val link = checkNotNull(Link.parse(SONG))
+        val expected = mapOf(
+            AAC.replace("\"hls\"", "\"ctr-encrypted-hls\"") to PostProblem.Protected,
+            MP3.replace("\"snipped\":false", "\"snipped\":true") to PostProblem.Private
+        )
+        for ((stream, problem) in expected) {
+            song = song(stream)
+            val answer = downloads().sources.single { it.matches(link) }.resolve(link)
+            assertEquals(Resolution.Refused(problem), answer)
+        }
     }
 
     @Test
@@ -382,6 +452,30 @@ class PythonOnDeviceTest {
     private companion object {
         const val ADDRESS = "https://x.com/somebody/status/1234567890123456789"
         const val VIDEO = "https://youtu.be/abcdefghijk"
+        const val SONG = "https://soundcloud.com/ann/a-song"
+        const val SHORT = "https://on.soundcloud.com/AbC123"
+        val SOUND = PostChoice(0, PostChoice.SOUND)
+        const val CLIENT = "abcdefghijklmnopqrstuvwxyz012345"
+        const val START_PAGE = """<script crossorigin src="https://a-v2.sndcdn.com/assets/0-a.js"></script>"""
+        const val MP3 = """{"url":"https://api-v2.soundcloud.com/media/mp3","preset":"mp3_1_0","snipped":false,
+            "format":{"protocol":"progressive","mime_type":"audio/mpeg"},"quality":"sq"}"""
+        const val AAC = """{"url":"https://api-v2.soundcloud.com/media/aac","preset":"aac_160k","snipped":false,
+            "format":{"protocol":"hls","mime_type":"audio/mp4; codecs=\"mp4a.40.2\""},"quality":"sq"}"""
+        val PIECES = """
+            #EXTM3U
+            #EXT-X-VERSION:6
+            #EXT-X-TARGETDURATION:4
+            #EXT-X-MAP:URI="start"
+            #EXTINF:4,
+            one
+            #EXTINF:4,
+            two
+            #EXT-X-ENDLIST
+        """.trimIndent()
+
+        fun song(vararg streams: String) = """{"id":1,"title":"A song","duration":8000,"policy":"ALLOW",
+            "user":{"id":2,"username":"Ann"},"artwork_url":"https://i1.sndcdn.com/artworks-x-large.jpg",
+            "media":{"transcodings":[${streams.joinToString()}]}}"""
         const val FILM = 3_000_000
         const val STILL = 300_000
 

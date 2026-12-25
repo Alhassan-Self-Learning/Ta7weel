@@ -26,3 +26,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0020](0020-hardening.md) | How Stage 13 measures, and what it leaves open | 2026-12-24 |
 | [0021](0021-release.md) | How a release is built, signed and tested, and the crash report | 2026-12-24 |
 | [0022](0022-link-downloads.md) | Links to Instagram, TikTok, X and YouTube are downloaded, with yt-dlp | 2026-12-24 |
+| [0023](0023-soundcloud.md) | Songs on SoundCloud are saved as MP3 | 2026-12-25 |

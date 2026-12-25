@@ -210,6 +210,9 @@ class Explaining(unittest.TestCase):
 
 FAKE = '''
 import os
+from types import SimpleNamespace
+from . import networking
+from .networking import exceptions
 class Twitter:
     def _extract_status(self, number):
         return {"extended_entities": {"media": [{"type": "photo", "original_info": {"width": 40, "height": 30},
@@ -221,8 +224,28 @@ class YoutubeDL:
     def get_info_extractor(self, key): return self.twitter
     def __enter__(self): return self
     def __exit__(self, *rest): pass
+    def urlopen(self, url):
+        # Where a short link of SoundCloud ends.
+        class Page(SimpleNamespace):
+            def __enter__(self): return self
+            def __exit__(self, *rest): pass
+        if "wall" in url: raise exceptions.HTTPError(Page(url="https://soundcloud.com/ann/a-song?si=1"))
+        if "closed" in url: raise exceptions.HTTPError(Page(url=url))
+        ends = {"list": "https://soundcloud.com/ann/sets/album", "person": "https://soundcloud.com/ann/likes",
+                "secret": "https://soundcloud.com/ann/a-song/s-Ab1", "away": "https://example.org/ann/a-song"}
+        return Page(url=ends.get(url.rsplit("/")[-1], "https://m.soundcloud.com/ann/a-song?si=1&utm_source=x"))
     def extract_info(self, url, download, process=True, ie_key=None):
         print("this must not reach the output")
+        if url.startswith("https://soundcloud.com/ann/"):
+            sample = {"format_id": "http_mp3_preview", "url": "https://e.org/1", "protocol": "http", "ext": "mp3",
+                      "vcodec": "none", "preference": -10}
+            whole = [{"format_id": "hls_aac", "url": "https://e.org/2", "protocol": "m3u8_native", "ext": "m4a", "abr": 160,
+                      "vcodec": "none", "acodec": "mp4a.40.2", "container": "m4a_dash"},
+                     {"format_id": "hls_mp3", "url": "https://e.org/3", "protocol": "m3u8_native", "ext": "mp3",
+                      "vcodec": "none", "acodec": None, "abr": 128}]
+            return {"title": "A song", "uploader": "Ann", "duration": 8, "thumbnail": "https://e.org/original.png",
+                    "thumbnails": [{"id": "t300x300", "url": "https://e.org/300.jpg"}],
+                    "formats": [sample] if "paid" in url else [sample, whole[0]] if "aac" in url else [sample, *whole]}
         if "gone" in url: raise Exception("Video unavailable")
         if "/photo/" in url or "gif" in url and "/video/" in url: raise Exception("Media #1 is not a video")
         if "still" in url:
@@ -280,6 +303,13 @@ class YoutubeDL:
                       "total_bytes": part.get("filesize", 4)})
 '''
 
+FAKE_ERROR = '''
+class HTTPError(Exception):
+    def __init__(self, response):
+        super().__init__("HTTP Error 403: Forbidden")
+        self.response = response
+'''
+
 
 class Running(unittest.TestCase):
     """The whole script with something small in place of yt-dlp."""
@@ -291,8 +321,11 @@ class Running(unittest.TestCase):
         program = self.root / 'program/yt_dlp'
         (program / 'extractor').mkdir(parents=True)
         (program / '__init__.py').write_text(FAKE)
+        (program / 'networking').mkdir()
+        (program / 'networking/__init__.py').write_text('')
+        (program / 'networking/exceptions.py').write_text(FAKE_ERROR)
         (program / 'version.py').write_text("__version__ = '2099.01.01'")
-        for name in ('__init__', 'instagram', 'tiktok', 'twitter', 'youtube'):
+        for name in ('__init__', 'instagram', 'soundcloud', 'tiktok', 'twitter', 'youtube'):
             (program / f'extractor/{name}.py').write_text('')
 
     def start(self):
@@ -316,7 +349,7 @@ class Running(unittest.TestCase):
         found, = self.ask(task='look', url='https://youtu.be/a')
         self.assertEqual('تحويل', found['title'])
         self.assertEqual([{'lines': 720, 'size': 6}], found['items'][0]['versions'])
-        self.assertEqual({'size': 2}, found['items'][0]['sound'])
+        self.assertEqual({'size': 2, 'ext': 'm4a'}, found['items'][0]['sound'])
 
     def test_it_fetches_both_parts(self):
         *progress, done = self.ask(task='fetch', url='https://youtu.be/a', wanted='1080')
@@ -326,9 +359,38 @@ class Running(unittest.TestCase):
 
     def test_it_takes_the_sound_out_of_a_video(self):
         found = self.ask(task='look', url='https://t.co/whole', site='tiktok')[-1]
-        self.assertEqual({'size': None}, found['items'][0]['sound'])
+        self.assertEqual({'size': None, 'ext': None}, found['items'][0]['sound'])
         *_, done = self.ask(task='fetch', url='https://t.co/whole', wanted='sound', site='tiktok')
         self.assertEqual([['sound', False]], [[f['kind'], f['plain']] for f in done['files']])
+
+    def test_a_song_is_an_mp3_where_there_is_one(self):
+        for address in ('https://soundcloud.com/ann/a-song', 'https://on.soundcloud.com/abc',
+                        'https://on.soundcloud.com/wall'):
+            found = self.ask(task='look', url=address, site='soundcloud')[-1]
+            item, = found['items']
+            self.assertEqual({'size': 128_000, 'ext': 'mp3'}, item['sound'], address)
+            self.assertEqual([], item['versions'])
+            self.assertEqual('https://e.org/300.jpg', item['thumbnail'])
+            *_, done = self.ask(task='fetch', url=address, wanted='sound', site='soundcloud')
+            file, = done['files']
+            self.assertEqual(['sound', True, '.mp3'], [file['kind'], file['plain'], file['file'][-4:]])
+
+    def test_a_song_without_an_mp3_comes_as_it_is(self):
+        song = {'url': 'https://soundcloud.com/ann/aac', 'site': 'soundcloud'}
+        self.assertEqual('m4a', self.ask(task='look', **song)[-1]['items'][0]['sound']['ext'])
+        file, = self.ask(task='fetch', wanted='sound', **song)[-1]['files']
+        self.assertEqual(['sound', False], [file['kind'], file['plain']])
+
+    def test_a_sample_is_never_taken_for_the_song(self):
+        for order in ({'task': 'look'}, {'task': 'fetch', 'wanted': 'sound'}):
+            answer = self.ask(url='https://soundcloud.com/ann/paid', site='soundcloud', **order)[-1]
+            self.assertEqual('private', answer['kind'])
+
+    def test_a_short_link_of_soundcloud_that_is_no_song(self):
+        for name, kind in {'list': 'several', 'person': 'several', 'secret': 'private', 'away': 'elsewhere',
+                           'closed': 'broken'}.items():
+            answer = self.ask(task='look', url=f'https://on.soundcloud.com/{name}', site='soundcloud')[-1]
+            self.assertEqual(kind, answer['kind'], name)
 
     def test_it_follows_a_short_link(self):
         *_, done = self.ask(task='fetch', url='https://t.co/short', wanted='sound', site='x')

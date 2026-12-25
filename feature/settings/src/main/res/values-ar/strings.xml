@@ -47,7 +47,7 @@
     <string name="settings_links_off">عدم الاحتفاظ</string>
     <string name="settings_links_forever">دائمًا</string>
     <string name="settings_updates">تحديث برنامج تنزيل الفيديو</string>
-    <string name="settings_updates_body">تتغيّر المواقع كثيرًا. بعد استخدام رابط من يوتيوب أو إنستغرام أو تيك توك أو إكس، يبحث تحويل على GitHub عن إصدار جديد من yt-dlp، مرة في اليوم على الأكثر.</string>
+    <string name="settings_updates_body">تتغيّر المواقع كثيرًا. بعد استخدام رابط من يوتيوب أو إنستغرام أو تيك توك أو إكس أو ساوند كلاود، يبحث تحويل على GitHub عن إصدار جديد من yt-dlp، مرة في اليوم على الأكثر.</string>
     <plurals name="settings_links_days">
         <item quantity="zero">%1$s يوم</item>
         <item quantity="one">يوم واحد</item>

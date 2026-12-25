@@ -63,6 +63,10 @@ internal fun PostRoute(
     ReactTo(title, model::seen, onStarted)
     var showsGuide by rememberSaveable(link.address) { mutableStateOf(false) }
     when {
+        // A short link of a platform with an app of its own, which leads to a list or a person.
+        state == PostState.NotHere && platform.guide != null ->
+            HandOffSheet(platform, link, onClose, modifier, HandOffReason.NotAPost)
+
         state == PostState.NotHere -> otherwise()
 
         showsGuide -> HandOffSheet(platform, link, onClose, modifier, HandOffReason.PostRefused)
@@ -265,10 +269,13 @@ private fun Count(found: PostState.Found, actions: PostActions) {
     }
 }
 
-private fun titleOf(item: RemoteItem): String = item.label ?: item.name ?: LinkNames.of(item.link)
+private fun titleOf(item: RemoteItem): String {
+    val name = item.name ?: LinkNames.of(item.link)
+    return item.label ?: item.savedAs?.let { "${name.substringBeforeLast('.')}.${it.extension}" } ?: name
+}
 
 private val RemoteItem.format: FileFormat?
-    get() = name?.let(FileFormat::fromName) ?: FileFormat.fromMimeType(mimeType)
+    get() = savedAs ?: name?.let(FileFormat::fromName) ?: FileFormat.fromMimeType(mimeType)
 
 private fun MediaKind.toFileKind() = when (this) {
     MediaKind.Image -> FileKind.Image

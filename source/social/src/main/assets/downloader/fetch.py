@@ -32,7 +32,7 @@ PHOTO = 'photo'
 USUAL_SOUND = 128
 
 # After these, asking the site in another way would only take longer.
-FINAL = ('full', 'live', 'refused', 'elsewhere')
+FINAL = ('full', 'live', 'refused', 'elsewhere', 'several')
 
 # Names of the parts of yt-dlp that may answer. The one for unknown web pages is not among them, and neither are
 # searches, channels and anything else that is more than one post.
@@ -41,7 +41,12 @@ EXTRACTORS = {
     'tiktok': ['tiktok', 'vm.tiktok'],
     'instagram': ['instagram'],
     'x': ['twitter', 'twitter:amplify', 'twitter:broadcast', 'twitter:card', 'twitter:shortener'],
+    'soundcloud': ['soundcloud'],
 }
+
+# One song of SoundCloud. Its lists and the pages of its people look alike, with one of these words in second place.
+SONG = re.compile(r'/[\w-]+/(?!(?:tracks|popular-tracks|toptracks|albums|sets|reposts|likes|spotlight|comments|followers'
+                  r'|following|recommended)(?:/|$))[\w-]+/?')
 
 # The first pattern that fits decides, so the narrow ones come first.
 REASONS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in [
@@ -136,8 +141,9 @@ def lines_of(f):
 
 
 def is_plain(f):
-    """One ordinary file, which players and galleries open as it is. The others are pieces that were put in a row."""
-    return f.get('protocol') in ('http', 'https') and not str(f.get('container') or '').endswith('_dash')
+    """One ordinary file, which players and galleries open as it is. The others are pieces that were put in a row.
+    An MP3 is nothing but small pieces in a row, so there it makes no difference."""
+    return f.get('ext') == 'mp3' or f.get('protocol') in ('http', 'https') and not str(f.get('container') or '').endswith('_dash')
 
 
 def rate(f):
@@ -160,10 +166,12 @@ def picture_rank(f):
 
 def sound_rank(f):
     codec = str(f.get('acodec') or '')
-    known = 1 if codec.startswith(('mp4a', 'aac')) else 0
+    # SoundCloud says nothing about the codec of an MP3. Nobody has to convert that one.
+    known = 2 if f.get('ext') == 'mp3' else 1 if codec.startswith(('mp4a', 'aac')) else 0
+    whole = str(f.get('protocol')).startswith('http')
     # Dubbed versions have a lower number than the original. Files of unknown language have -1, or no number at all.
     language = f.get('language_preference')
-    return -1 if language is None else language, known, f.get('quality') or 0, rate(f)
+    return -1 if language is None else language, known, f.get('quality') or 0, rate(f), whole
 
 
 def best_sound(formats):
@@ -209,6 +217,11 @@ def photo(entry):
         'format_id': PHOTO, 'url': best['url'], 'ext': ending[1].lower() if ending else 'jpg', 'protocol': 'https',
         'vcodec': 'none', 'acodec': 'none', 'width': best.get('width'), 'height': best.get('height'),
     }
+
+
+def small_picture(entry):
+    """SoundCloud lists the cover of a song in many sizes. The largest is as it was uploaded, far too large for a list."""
+    return next((t.get('url') for t in entry.get('thumbnails') or [] if t.get('id') == 't300x300'), None)
 
 
 def choose(formats, wanted):
@@ -322,6 +335,37 @@ def with_photo(entry, site):
     return entry
 
 
+def without_samples(entry, site):
+    """Of a song for paying listeners SoundCloud gives everybody else 30 seconds. Nobody wants that saved as the song."""
+    formats = entry.get('formats')
+    if site == 'soundcloud' and formats:
+        entry['formats'] = [f for f in formats if (f.get('preference') or 0) > -10]
+        if not entry['formats']:
+            raise Refused('private', 'Only a sample')
+    return entry
+
+
+def song_address(yt_dlp, ydl, url):
+    """The app of SoundCloud shares short links, which yt-dlp does not know. They can also lead to a list or a person."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname == 'on.soundcloud.com':
+        try:
+            with ydl.urlopen(url) as page:
+                parts = urllib.parse.urlsplit(page.url)
+        except yt_dlp.networking.exceptions.HTTPError as error:
+            # The page itself does not matter, only where it is.
+            parts = urllib.parse.urlsplit(error.response.url)
+            if parts.hostname == 'on.soundcloud.com':
+                raise
+    if parts.hostname not in ('soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com'):
+        raise Refused('elsewhere')
+    if re.fullmatch(r'/[\w-]+/(sets/)?[\w-]+/s-\w+/?', parts.path):
+        raise Refused('private', 'A secret link')
+    if not SONG.fullmatch(parts.path):
+        raise Refused('several')
+    return f'https://soundcloud.com{parts.path}'
+
+
 def photos_of_x(status):
     """yt-dlp only reads videos out of a post of X. Its photos stand beside them, in the size that was uploaded."""
     for post in (status, status.get('quoted_status') or {}):
@@ -406,12 +450,14 @@ def look(yt_dlp, order, logger, _turn=0):
             info = post_of_x(ydl, order['url'])
             entries = [ydl.process_ie_result(entry, download=False, extra_info=origin(order)) for entry in flat(info)]
         else:
-            info = ydl.extract_info(order['url'], download=False)
+            url = song_address(yt_dlp, ydl, order['url']) if order['site'] == 'soundcloud' else order['url']
+            info = ydl.extract_info(url, download=False)
             entries = flat(info)
     items = []
     for place, entry in enumerate(entries):
         refuse_live(entry)
         with_photo(entry, order['site'])
+        without_samples(entry, order['site'])
         formats = usable(entry.get('formats') or ([entry] if entry.get('url') else []))
         seconds = entry.get('duration')
         ways = pictures(formats)
@@ -428,11 +474,12 @@ def look(yt_dlp, order, logger, _turn=0):
         items.append({
             'place': place,
             'title': text(entry.get('title')),
-            'thumbnail': text(entry.get('thumbnail'), 8000),
+            'thumbnail': text(small_picture(entry) or entry.get('thumbnail'), 8000),
             'seconds': number(seconds),
             'versions': versions,
             # How much of a video is its sound is not known before.
-            'sound': {'size': size([alone], seconds) if alone else None} if alone or with_sound(formats) else None,
+            'sound': {'size': size([alone], seconds) if alone else None, 'ext': alone.get('ext') if alone else None}
+            if alone or with_sound(formats) else None,
             'photo': still[0]['ext'] if still else None,
         })
     if not items:
@@ -522,11 +569,12 @@ def fetch(yt_dlp, order, logger, turn=0):
         if order['site'] == 'x':
             info = post_of_x(ydl, order['url'])
         else:
-            info = resolved(ydl, ydl.extract_info(order['url'], download=False, process=False))
+            url = song_address(yt_dlp, ydl, order['url']) if order['site'] == 'soundcloud' else order['url']
+            info = resolved(ydl, ydl.extract_info(url, download=False, process=False))
         entries = flat(info)
         if order['place'] >= len(entries):
             raise Refused('gone')
-        entry = with_photo(resolved(ydl, entries[order['place']]), order['site'])
+        entry = without_samples(with_photo(resolved(ydl, entries[order['place']]), order['site']), order['site'])
         refuse_live(entry)
         if not entry.get('formats') and not entry.get('url'):
             # yt-dlp would only say that there is nothing, and not why.
@@ -660,7 +708,7 @@ def main():
         import yt_dlp
         from yt_dlp.version import __version__
         # All of these are needed for the first link. Loaded once, Python keeps them in a faster form.
-        from yt_dlp.extractor import instagram, tiktok, twitter, youtube  # noqa: F401
+        from yt_dlp.extractor import instagram, soundcloud, tiktok, twitter, youtube  # noqa: F401
         task = {'look': look, 'fetch': fetch}.get(order['task'])
         for attempt in range(TRIES if task else 0):
             try:
