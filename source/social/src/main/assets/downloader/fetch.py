@@ -22,6 +22,7 @@ import urllib.parse
 
 MAX_ITEMS = 50
 TRIES = 4
+KNOCKS = 3
 PICTURE = 'picture'
 SOUND = 'sound'
 COMPLETE = 'complete'
@@ -315,6 +316,8 @@ def with_photo(entry, site):
         still = photo(entry)
         if still:
             entry['formats'] = [still]
+            # yt-dlp calls everything a video, and the title becomes the name of the file.
+            entry['title'] = re.sub(r'^Video by ', 'Photo by ', entry.get('title') or '')
     return entry
 
 
@@ -374,15 +377,16 @@ def post_of_x(ydl, url):
     return {**about, '_type': 'playlist', 'entries': [*videos, *({**about, **still} for still in photos)]}
 
 
-def reason(logger):
+def reason(logger, site):
     """Why a post has nothing to download, as far as the site has said it."""
-    # The last one is always about the choice of a format, and comes from yt-dlp itself.
-    said = [message for message in logger.warnings if not message.startswith('Requested format')]
+    # These two always come last, and are the words of yt-dlp itself.
+    said = [m for m in logger.warnings if not re.search(r'Requested format is not|No video formats found', m)]
     for message in reversed(said):
         for kind, pattern in REASONS:
             if pattern.search(message):
                 return kind
-    return 'empty'
+    # A post can be nothing but text. A page of YouTube always has a video.
+    return 'broken' if site == 'youtube' else 'empty'
 
 
 def look(yt_dlp, order, logger, _turn=0):
@@ -421,7 +425,7 @@ def look(yt_dlp, order, logger, _turn=0):
             'photo': still[0]['ext'] if still else None,
         })
     if not items:
-        raise Refused(reason(logger))
+        raise Refused(reason(logger, order['site']))
     first = entries[0]
     say(
         'found',
@@ -516,7 +520,7 @@ def fetch(yt_dlp, order, logger, turn=0):
         meter.expect(choose(entry.get('formats'), order['wanted']), entry.get('duration'))
         ydl.process_ie_result(entry, download=True, extra_info=origin(order))
     if not chosen:
-        raise Refused(reason(logger))
+        raise Refused(reason(logger, order['site']))
     if not all(os.path.isfile(part['file']) for part in chosen):
         raise Refused('broken', 'A part is missing')
     say('done', files=chosen)
@@ -580,12 +584,33 @@ def run(task, yt_dlp, order, logger, turn):
     *first, last = ways(order)
     for way in first:
         try:
-            return task(yt_dlp, way, logger, turn)
+            return knock(task, yt_dlp, way, logger, turn)
         except Exception as error:  # noqa: BLE001
             if explain(error) in FINAL:
                 raise
             logger.warnings.clear()
-    return task(yt_dlp, last, logger, turn)
+    return knock(task, yt_dlp, last, logger, turn)
+
+
+def knock(task, yt_dlp, order, logger, turn):
+    """YouTube now and then refuses a file that it has just offered. With new addresses it often comes."""
+    for again in range(KNOCKS):
+        try:
+            return task(yt_dlp, order, logger, turn)
+        except Exception as error:  # noqa: BLE001
+            if again + 1 == KNOCKS or not any('HTTP Error 403' in str(e) for e in causes(error)):
+                raise
+            logger.warnings.clear()
+            time.sleep(again + 1)
+
+
+def engine(order):
+    """The version of QuickJS, as yt-dlp sees it. Null when it cannot start."""
+    try:
+        from yt_dlp.utils._jsruntime import QuickJsRuntime
+        return QuickJsRuntime(order['quickjs']).info.version
+    except (ImportError, AttributeError, KeyError):
+        return None
 
 
 def main():
@@ -611,7 +636,7 @@ def main():
                     raise
                 time.sleep(2 * (attempt + 1))
         if task is None:
-            say('ready', version=__version__)
+            say('ready', version=__version__, engine=engine(order))
     except BaseException as error:  # noqa: BLE001
         say('problem', kind=explain(error), text=str(error)[:2000])
         if order.get('debug'):

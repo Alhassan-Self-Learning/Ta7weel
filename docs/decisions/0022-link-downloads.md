@@ -26,6 +26,10 @@
 
 **TikTok names two servers for each file**, and one can close connections while the other answers. The script tries four times, each time with the next server. After that the job waits and tries again, like every download.
 
+**YouTube is asked twice at most.** It answers one of its own apps without a riddle in JavaScript, with the same qualities. That way comes first. Only when it gives nothing does QuickJS solve the riddle, which takes seconds on a PC and longer on a phone. A file that YouTube refuses with 403 is asked for up to three times with new addresses.
+
+**Photos of X** are not known to yt-dlp. The script reads them from the same answer, in the size that was uploaded. It uses an inner function of yt-dlp for that. If a newer yt-dlp loses it, photos of X stop and videos go on. **Photos of Instagram** come without their sizes, the best one last.
+
 **Pausing** ends the process and keeps the parts. yt-dlp continues them where they stopped.
 
 **One failure at a time.** The faults of yt-dlp are sentences in English. `fetch.py` sorts them into kinds, and the app shows its own text. What it does not know counts as "the site has changed", which looks for a newer yt-dlp.
@@ -41,4 +45,6 @@
 
 X names only the highest rate of a video, which made one three times as large as it was. So the app shows no size for these before the download.
 
-Photos on Instagram and TikTok were not tried with real posts, and nothing was tried in the app itself. QuickJS was not part of these trials, because Windows blocks the unsigned program there. The same version, built for Linux, solved both tasks of YouTube's player of that day in 6 seconds. A phone takes longer, and yt-dlp keeps the result for the next link.
+**The first check on a phone**, 1.1.0 on a Xiaomi on 2026-12-25: videos of X and Instagram downloaded. A photo of Instagram came as a copy of 150 x 150, because the script took the first of several without a size. A video of YouTube got the answer "Nothing is there". The same link works on a PC at the same place. The script had covered what YouTube said with a sentence of yt-dlp, so the true reason is not known. 1.1.1 repairs the photo and the sentence, adds photos of X, and asks YouTube in the way that worked on the PC. On that PC the repaired script loaded photos of two posts of X and two of Instagram in full size, and the video of YouTube with its sound. Asked for the sound alone, YouTube refused once with 403.
+
+Photos on TikTok were not tried with real posts. QuickJS was not part of these trials, because Windows blocks the unsigned program there. The same version, built for Linux, solved both tasks of YouTube's player of that day in 6 seconds. A phone takes longer, and yt-dlp keeps the result for the next link.

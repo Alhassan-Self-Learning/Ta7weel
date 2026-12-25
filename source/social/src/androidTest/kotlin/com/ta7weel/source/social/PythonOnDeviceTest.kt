@@ -59,6 +59,7 @@ class PythonOnDeviceTest {
     private val film = byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray() + Random(1).nextBytes(FILM)
     private val still = byteArrayOf(-1, -40, -1, -32) + Random(2).nextBytes(STILL)
     private var post = POST
+    private var player = PLAYER
     private var isSlow = false
     private val folder = File(context.cacheDir, "post")
 
@@ -94,7 +95,7 @@ class PythonOnDeviceTest {
     @After
     fun close() = server.close()
 
-    private fun startX() {
+    private fun startSites() {
         val keys = KeyStore.getInstance("PKCS12")
             .apply { load(ByteArrayInputStream(asset("test-server.p12")), PASSWORD) }
         val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
@@ -105,8 +106,16 @@ class PythonOnDeviceTest {
                 val path = request.url.encodedPath
                 return when {
                     path.endsWith("/guest/activate.json") -> json("""{"guest_token":"1"}""")
+
                     path.endsWith("/TweetResultByRestId") -> json(post)
+
                     path.endsWith(".mp4") -> film(request.headers["Range"])
+
+                    path == "/watch" -> MockResponse.Builder().body(PAGE).build()
+
+                    path == "/youtubei/v1/player" -> json(player)
+
+                    path == "/videoplayback" -> film(request.headers["Range"])
 
                     path == "/media/P" && request.url.queryParameter("name") == "orig" ->
                         MockResponse.Builder().body(Buffer().write(still)).build()
@@ -159,7 +168,7 @@ class PythonOnDeviceTest {
 
     @Test
     fun aPostIsReadAndItsVideoSaved() = runBlocking {
-        startX()
+        startSites()
         val downloads = downloads()
         val link = checkNotNull(Link.parse(ADDRESS))
         val found = downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items
@@ -180,7 +189,7 @@ class PythonOnDeviceTest {
 
     @Test
     fun aPhotoIsSavedInTheSizeThatWasUploaded() = runBlocking {
-        startX()
+        startSites()
         post = PHOTOS
         val downloads = downloads()
         val link = checkNotNull(Link.parse("$ADDRESS/photo/1"))
@@ -193,8 +202,38 @@ class PythonOnDeviceTest {
     }
 
     @Test
+    fun aVideoOfYouTubeIsSavedAsPictureAndSound() = runBlocking {
+        startSites()
+        val downloads = downloads()
+        val link = checkNotNull(Link.parse(VIDEO))
+        val found = downloads.sources.single { it.matches(link) }.resolve(link) as Resolution.Items
+        assertEquals("A film", found.post?.title)
+        assertEquals(listOf("0/1080", "0/360", "0/sound"), found.items.map { it.choice })
+        val files = downloads.fetch(SocialPlatform.YouTube, VIDEO, PostChoice(0, "360"), folder) { _, _ -> }
+        assertEquals(listOf(FetchedFile.Kind.Picture, FetchedFile.Kind.Sound), files.map { it.kind })
+        files.forEach { assertArrayEquals(film, it.file.readBytes()) }
+        assertEquals(setOf("www.youtube.com", "r1.googlevideo.com"), asked.toSet())
+    }
+
+    @Test
+    fun youTubeSaysWhyItGivesNothing() = runBlocking {
+        startSites()
+        player = """{"playabilityStatus":{"status":"LOGIN_REQUIRED",
+            "reason":"Sign in to confirm you\u2019re not a bot"}}"""
+        val link = checkNotNull(Link.parse(VIDEO))
+        val answer = downloads().sources.single { it.matches(link) }.resolve(link)
+        assertEquals(Resolution.Refused(PostProblem.Busy), answer)
+    }
+
+    @Test
+    fun ytDlpCanStartTheEngineForJavaScript() = runBlocking {
+        val answer = program.run(org.json.JSONObject().put("task", "check"), ytDlp().folder())
+        assertEquals("0.19.0", answer.optString("engine"))
+    }
+
+    @Test
     fun aPausedDownloadEndsPythonAndGoesOnWhereItWas() = runBlocking {
-        startX()
+        startSites()
         isSlow = true
         val downloads = downloads()
         val choice = PostChoice(0, "720")
@@ -220,7 +259,7 @@ class PythonOnDeviceTest {
 
     @Test
     fun aProtectedPostSaysSo() = runBlocking {
-        startX()
+        startSites()
         post = """{"data":{"tweetResult":{"result":{"__typename":"TweetUnavailable","reason":"Protected"}}}}"""
         val link = checkNotNull(Link.parse(ADDRESS))
         val answer = downloads().sources.single { it.matches(link) }.resolve(link)
@@ -229,7 +268,7 @@ class PythonOnDeviceTest {
 
     @Test
     fun aSiteWithAnotherCertificateGetsNothing() = runBlocking {
-        startX()
+        startSites()
         val strict = PythonProgram(
             context,
             openDoor = { WebTunnel { _, _ -> Socket(InetAddress.getByName("127.0.0.1"), server.port) } }
@@ -305,8 +344,12 @@ class PythonOnDeviceTest {
 
     private companion object {
         const val ADDRESS = "https://x.com/somebody/status/1234567890123456789"
+        const val VIDEO = "https://youtu.be/abcdefghijk"
         const val FILM = 3_000_000
         const val STILL = 300_000
+
+        /** With the twelve bytes that make it look like a film. */
+        const val FILE = FILM + 12
         const val SLOW_BYTES = 200_000L
         val PASSWORD = "test".toCharArray()
         val POST = """
@@ -318,6 +361,19 @@ class PythonOnDeviceTest {
             {"bitrate":256000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/480x270/small.mp4"},
             {"bitrate":2176000,"content_type":"video/mp4","url":"https://video.twimg.com/a/vid/1280x720/large.mp4"}
             ]}}]}}}}}}
+        """.trimIndent()
+
+        const val PAGE = """<html><script>var ytInitialData = {"contents":{"a":1}};</script></html>"""
+        val PLAYER = """
+            {"playabilityStatus":{"status":"OK"},
+            "videoDetails":{"videoId":"abcdefghijk","title":"A film","author":"Somebody","lengthSeconds":"10"},
+            "streamingData":{"adaptiveFormats":[
+            {"itag":137,"url":"https://r1.googlevideo.com/videoplayback?itag=137","width":1920,"height":1080,
+            "mimeType":"video/mp4; codecs=\"avc1.640028\"","bitrate":4000000,"contentLength":"$FILE"},
+            {"itag":134,"url":"https://r1.googlevideo.com/videoplayback?itag=134","width":640,"height":360,
+            "mimeType":"video/mp4; codecs=\"avc1.4d401e\"","bitrate":600000,"contentLength":"$FILE"},
+            {"itag":140,"url":"https://r1.googlevideo.com/videoplayback?itag=140","audioQuality":"AUDIO_QUALITY_MEDIUM",
+            "mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","bitrate":130000,"contentLength":"$FILE"}]}}
         """.trimIndent()
 
         /** With a link in the text, because yt-dlp alone would follow that one. */

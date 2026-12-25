@@ -118,10 +118,11 @@ class Choosing(unittest.TestCase):
         self.assertEqual([], fetch.choose([video('locked', 1080, has_drm=True)], '1080'))
 
     def test_only_a_photo_is_a_photo(self):
-        entry = fetch.with_photo({'thumbnails': [
+        entry = fetch.with_photo({'title': 'Video by somebody', 'thumbnails': [
             {'url': 'https://e.org/s.jpg?x=1', 'width': 10, 'height': 10},
             {'url': 'https://e.org/l.webp?x=1', 'width': 99, 'height': 99}]}, 'instagram')
         self.assertEqual('webp', fetch.choose(entry['formats'], 'photo')[0]['ext'])
+        self.assertEqual('Photo by somebody', entry['title'])
         self.assertEqual([], fetch.choose(self.youtube, 'photo'))
         unknown = fetch.photo({'thumbnails': [{'url': 'https://e.org/small.jpg'}, {'url': 'https://e.org/best.jpg'}]})
         self.assertEqual('https://e.org/best.jpg', unknown['url'])
@@ -227,6 +228,18 @@ class YoutubeDL:
         if "still" in url:
             self.twitter._extract_status("AB")
             return {"_type": "url", "url": "https://example.org/another-page", "title": "t"}
+        if "refused" in url:
+            mark = os.path.join(self.params["paths"]["home"], "refused")
+            with open(mark, "a") as f: f.write("x")
+            if os.path.getsize(mark) < 3: raise Exception("unable to download video data: HTTP Error 403: Forbidden")
+        if "bot" in url:
+            self.params["logger"].warning("Sign in to confirm you\u2019re not a bot. Use --cookies")
+            self.params["logger"].warning("No video formats found!")
+            self.params["logger"].warning("Requested format is not available")
+            return {"title": "t", "formats": []}
+        if "silence" in url:
+            self.params["logger"].warning("Requested format is not available")
+            return {"title": "t", "formats": []}
         if "riddle" in url and not self.params["js_runtimes"]:
             self.params["logger"].warning("This video is unavailable")
             return {"title": "t", "formats": []}
@@ -283,7 +296,7 @@ class Running(unittest.TestCase):
         return events
 
     def test_it_says_its_version(self):
-        self.assertEqual([{'event': 'ready', 'version': '2099.01.01'}], self.ask(task='check'))
+        self.assertEqual([{'event': 'ready', 'version': '2099.01.01', 'engine': None}], self.ask(task='check'))
 
     def test_it_looks(self):
         found, = self.ask(task='look', url='https://youtu.be/a')
@@ -321,6 +334,16 @@ class Running(unittest.TestCase):
         self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/riddle')[-1]['kind'])
         self.assertEqual([None, '/qjs'], [w['quickjs'] for w in fetch.ways({'site': 'youtube', 'quickjs': '/qjs'})])
         self.assertEqual(1, len(fetch.ways({'site': 'x', 'quickjs': '/qjs'})))
+
+    def test_a_refused_file_is_asked_for_again(self):
+        *_, done = self.ask(task='fetch', url='https://youtu.be/refused', wanted='720')
+        self.assertEqual('done', done['event'])
+        self.assertEqual(3, (self.root / 'refused').stat().st_size)
+
+    def test_the_words_of_yt_dlp_do_not_hide_those_of_the_site(self):
+        self.assertEqual('busy', self.ask(task='look', url='https://youtu.be/bot')[-1]['kind'])
+        self.assertEqual('broken', self.ask(task='look', url='https://youtu.be/silence')[-1]['kind'])
+        self.assertEqual('empty', self.ask(task='look', url='https://x.com/silence', site='x')[-1]['kind'])
 
     def test_it_explains(self):
         self.assertEqual('gone', self.ask(task='look', url='https://youtu.be/gone')[-1]['kind'])
