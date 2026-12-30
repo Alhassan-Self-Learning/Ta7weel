@@ -6,6 +6,7 @@ one event, as JSON:
 
   {"event": "found", ...}      what is behind the link
   {"event": "progress", ...}   how far a download is
+  {"event": "alive"}           it still works on it, for Ta7weel to know that it is not stuck
   {"event": "done", ...}       the files of a finished download
   {"event": "problem", ...}    why there is none, with a kind that Ta7weel knows
 
@@ -23,6 +24,12 @@ import urllib.parse
 MAX_ITEMS = 50
 TRIES = 4
 KNOCKS = 3
+# How often one run asks for new addresses because the site sends too slowly. After that it is the connection.
+SLOW_TRIES = 2
+SLOW_BYTES = 50_000
+SLOW_SECONDS = 20
+# Less than this is no reason to believe that the next try gets further.
+ONE_PIECE = 64 * 1024
 PICTURE = 'picture'
 SOUND = 'sound'
 COMPLETE = 'complete'
@@ -77,9 +84,13 @@ class Quiet:
     def __init__(self):
         self.lines = []
         self.warnings = []
+        self.spoken = 0
 
     def debug(self, message):
         self.lines = [*self.lines[-40:], message]
+        if time.monotonic() - self.spoken > 5:
+            self.spoken = time.monotonic()
+            say('alive')
 
     info = error = debug
 
@@ -287,7 +298,11 @@ def options(order, logger):
         'extractor_args': {'youtube': {'player_client': [order['client']]}} if order.get('client') else {},
         'noplaylist': True,
         'playlist_items': f'1:{MAX_ITEMS}',
-        'socket_timeout': 25,
+        # A site that says nothing for so long has usually forgotten the connection, and a new one gets an answer.
+        'socket_timeout': 25 if order['task'] == 'look' else 15,
+        # yt-dlp would wait for up to 4 MB at once. When a fast site gets slow, that looks like a standstill.
+        'buffersize': 64 * 1024,
+        'noresizebuffer': True,
         'extractor_retries': 1,
         # Few, because the next try of this script asks another server.
         'retries': 2,
@@ -444,7 +459,7 @@ def reason(logger, site):
     return 'broken' if site == 'youtube' else 'empty'
 
 
-def look(yt_dlp, order, logger, _turn=0):
+def look(yt_dlp, order, logger, _turn=0, _trip=None):
     with yt_dlp.YoutubeDL({**options(order, logger), 'skip_download': True}) as ydl:
         if order['site'] == 'x':
             info = post_of_x(ydl, order['url'])
@@ -495,10 +510,32 @@ def look(yt_dlp, order, logger, _turn=0):
     )
 
 
+class TooSlow(Exception):
+    """The site sends so little that asking for new addresses is quicker."""
+
+
+class Trip:
+    """What one run of this script remembers from try to try."""
+
+    def __init__(self):
+        self.most = 0
+        self.slow = 0
+        # The way that has brought a part of the file.
+        self.proven = None
+        self.now = None
+
+    def reached(self, done):
+        if done - self.most >= ONE_PIECE:
+            self.most = done
+            self.proven = self.now
+
+
 class Meter:
     """Adds up the parts, and speaks four times a second."""
 
-    def __init__(self):
+    def __init__(self, trip):
+        self.trip = trip
+        self.since = None
         self.parts = []
         self.done = {}
         self.sizes = {}
@@ -515,13 +552,27 @@ class Meter:
         if total:
             self.sizes[part] = total
         now = time.monotonic()
+        done = sum(self.done.values())
+        self.trip.reached(done)
+        self.watch_speed(now, done, state.get('status') == 'finished')
         if now - self.spoken < 0.25 and state.get('status') != 'finished':
             return
         self.spoken = now
         sizes = [self.sizes.get(p) for p in self.parts]
         whole = sum(sizes) if sizes and all(sizes) else None
-        done = sum(self.done.values())
         say('progress', done=done, total=max(whole, done) if whole else None)
+
+
+    def watch_speed(self, now, done, is_end):
+        """YouTube in particular lets some addresses crawl for ever."""
+        if self.since is None or is_end:
+            self.since = now, done
+        elif now - self.since[0] >= SLOW_SECONDS:
+            is_slow = done - self.since[1] < SLOW_BYTES * (now - self.since[0])
+            self.since = now, done
+            if is_slow and self.trip.slow < SLOW_TRIES:
+                self.trip.slow += 1
+                raise TooSlow
 
 
 def origin(order):
@@ -538,8 +589,8 @@ def resolved(ydl, info, depth=3):
     return info
 
 
-def fetch(yt_dlp, order, logger, turn=0):
-    meter = Meter()
+def fetch(yt_dlp, order, logger, turn=0, trip=None):
+    meter = Meter(trip or Trip())
     chosen = []
 
     def selector(context):
@@ -610,6 +661,8 @@ def explain(error):
     # With the names of what they are a kind of, because there are many kinds of a lost connection.
     names = {kind.__name__ for e in chain for kind in type(e).__mro__}
     messages = ' | '.join(str(e) for e in chain)
+    if 'TooSlow' in names:
+        return 'connection'
     if 'GeoRestrictedError' in names:
         return 'country'
     if 'UserNotLive' in names:
@@ -653,16 +706,21 @@ def ways(order):
     return [{**order, 'proxy': road, **manner} for manner in manners for road in roads]
 
 
-def run(task, yt_dlp, order, logger, turn):
-    left = ways(order)
+def run(task, yt_dlp, order, logger, turn, trip):
+    # A way that has just worked is only disturbed. Another one could be turned away, and hide that.
+    left = [trip.proven] if trip.proven else ways(order)
     answer = None
     while left:
         way = left.pop(0)
         logger.warnings.clear()
+        trip.now = way
+        had = trip.most
         try:
-            return knock(task, yt_dlp, way, logger, turn)
+            return knock(task, yt_dlp, way, logger, turn, trip)
         except Exception as error:  # noqa: BLE001
             kind = explain(error)
+            if kind == 'connection' and trip.most > had:
+                raise
             # What the site says is worth more than that another way did not work.
             if answer is None or kind not in ('connection', 'broken') and not way.get('client'):
                 answer = error
@@ -676,11 +734,12 @@ def run(task, yt_dlp, order, logger, turn):
     raise answer
 
 
-def knock(task, yt_dlp, order, logger, turn):
+def knock(task, yt_dlp, order, logger, turn, trip):
     """YouTube now and then refuses a file that it has just offered. With new addresses it often comes."""
     for again in range(KNOCKS):
         try:
-            return task(yt_dlp, order, logger, turn)
+            say('alive')
+            return task(yt_dlp, order, logger, turn, trip)
         except Exception as error:  # noqa: BLE001
             if again + 1 == KNOCKS or not any('HTTP Error 403' in str(e) for e in causes(error)):
                 raise
@@ -697,6 +756,28 @@ def engine(order):
         return None
 
 
+def persist(task, yt_dlp, order, logger):
+    """Connections break, on phones all the time. A try that got further than the ones before gives new tries."""
+    trip = Trip()
+    turn = in_vain = 0
+    while True:
+        had = trip.most
+        try:
+            return run(task, yt_dlp, order, logger, turn, trip)
+        except Exception as error:  # noqa: BLE001
+            if explain(error) != 'connection':
+                raise
+            in_vain = 0 if trip.most > had else in_vain + 1
+            if in_vain == TRIES:
+                raise
+            if in_vain > 1:
+                # The phone can be in another network by now, where this way does not exist.
+                trip.proven = None
+        # TikTok in particular closes the connection now and then, and its other server answers.
+        turn += 1
+        time.sleep(2 * in_vain or 1)
+
+
 def main():
     order = json.loads(sys.stdin.buffer.readline())
     end_with_the_app()
@@ -710,16 +791,9 @@ def main():
         # All of these are needed for the first link. Loaded once, Python keeps them in a faster form.
         from yt_dlp.extractor import instagram, soundcloud, tiktok, twitter, youtube  # noqa: F401
         task = {'look': look, 'fetch': fetch}.get(order['task'])
-        for attempt in range(TRIES if task else 0):
-            try:
-                run(task, yt_dlp, order, logger, attempt)
-                break
-            except Exception as error:  # noqa: BLE001
-                # TikTok in particular closes the connection now and then, and answers the next time.
-                if attempt + 1 == TRIES or explain(error) != 'connection':
-                    raise
-                time.sleep(2 * (attempt + 1))
-        if task is None:
+        if task:
+            persist(task, yt_dlp, order, logger)
+        else:
             say('ready', version=__version__, engine=engine(order))
     except BaseException as error:  # noqa: BLE001
         say('problem', kind=explain(error), text=str(error)[:2000])

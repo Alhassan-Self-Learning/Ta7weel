@@ -112,6 +112,18 @@ class JobTextsTest {
     }
 
     @Test
+    fun whoDoesNotWantToWaitForTheNextTryDoesNotHaveTo() {
+        fun after(tries: Int) = texts.job(
+            video().change {
+                copy(state = JobState.Waiting, errorCode = ErrorCode.ServerProblem, attempt = tries, retryAt = 1)
+            }
+        )
+        assertEquals(listOf(JobAction.TryNow, JobAction.Pause, JobAction.Cancel), after(1).actions)
+        assertEquals(JobRowStatus.Waiting("Trying again soon"), after(1).status)
+        assertEquals(JobRowStatus.Waiting("No answer yet. Ta7weel keeps trying."), after(5).status)
+    }
+
+    @Test
     fun aResultCanBeSharedOpenedAndConvertedAgain() {
         val photo = job("a", "a.heic", FileFormat.Heic, FileFormat.Jpeg, 2).done("a.jpg", 1, "Pictures/Ta7weel")
         assertEquals(

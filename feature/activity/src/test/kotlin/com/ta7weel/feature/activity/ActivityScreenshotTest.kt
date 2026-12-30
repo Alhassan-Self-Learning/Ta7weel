@@ -137,6 +137,9 @@ private val downloads = listOf(
     download("offline", "interview.mp3", 52_000_000) {
         copy(state = JobState.Waiting, errorCode = ErrorCode.NoConnection)
     },
+    download("again", "trailer.mp4", 64_000_000) {
+        copy(state = JobState.Waiting, errorCode = ErrorCode.ServerProblem, attempt = 6, retryAt = createdAt)
+    },
     download("busy", "archive.pdf", 90_000_000) { this }
         .running(percent = 64, speed = null)
         .change { copy(state = JobState.Paused, errorCode = ErrorCode.ServerProblem) },

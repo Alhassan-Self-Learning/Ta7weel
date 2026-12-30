@@ -60,8 +60,13 @@ class SocialDownloads internal constructor(
             .put("place", choice.place)
             .put("wanted", choice.wanted)
             .put("folder", folder.path)
-        val answer = ask(order) { event ->
-            if (event.optString("event") == "progress") onProgress(event.optLong("done"), event.positive("total"))
+        val answer = try {
+            ask(order) { event ->
+                if (event.optString("event") == "progress") onProgress(event.optLong("done"), event.positive("total"))
+            }
+        } catch (e: ProgramDied) {
+            // Android ends programs of apps in the background now and then. The files are still there.
+            throw SocialProblem(SocialProblem.Kind.Ended, e.message.orEmpty())
         }
         val files = answer.getJSONArray("files")
         return (0 until files.length()).map { place ->
@@ -196,6 +201,9 @@ class SocialProblem(val kind: Kind, message: String) : Exception(message) {
         Connection,
         Full,
 
+        /** The program is gone, and nobody knows why. */
+        Ended,
+
         /** The site has changed, and yt-dlp does not understand it any more. */
         Broken
         ;
@@ -215,5 +223,6 @@ class SocialProblem(val kind: Kind, message: String) : Exception(message) {
             Kind.Elsewhere, Kind.Refused -> ErrorCode.RestrictedPlatform
             Kind.Full -> ErrorCode.NotEnoughSpace
             Kind.Busy, Kind.Connection, Kind.Broken -> ErrorCode.ServerProblem
+            Kind.Ended -> ErrorCode.Unknown
         }
 }

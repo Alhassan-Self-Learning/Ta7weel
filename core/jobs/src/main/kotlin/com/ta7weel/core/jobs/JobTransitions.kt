@@ -51,10 +51,11 @@ private val transitions: Map<JobState, Map<JobEvent, JobState>> = mapOf(
         JobEvent.Pause to Paused,
         JobEvent.Cancel to Cancelled
     ),
-    // Blocking it again changes only the reason.
+    // Blocking it again changes only the reason. Resuming it is the user who does not want to wait.
     Waiting to mapOf(
         JobEvent.Block to Waiting,
         JobEvent.Unblock to Queued,
+        JobEvent.Resume to Queued,
         JobEvent.Pause to Paused,
         JobEvent.Cancel to Cancelled
     ),

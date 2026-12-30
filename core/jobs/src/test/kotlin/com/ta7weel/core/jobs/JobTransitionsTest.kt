@@ -12,7 +12,7 @@ class JobTransitionsTest {
     private val table = """
         |           Start    Block    Unblock  Pause   Resume  Verify     Finish  Fail    Cancel     Retry   Interrupt
         |Queued     Running  Waiting  -        Paused  -       -          -       -       Cancelled  -       -
-        |Waiting    -        Waiting  Queued   Paused  -       -          -       -       Cancelled  -       -
+        |Waiting    -        Waiting  Queued   Paused  Queued  -          -       -       Cancelled  -       -
         |Running    -        Waiting  -        Paused  -       Verifying  -       Failed  Cancelled  -       Queued
         |Paused     -        -        -        -       Queued  -          -       -       Cancelled  -       -
         |Verifying  -        -        -        Paused  -       -          Done    Failed  Cancelled  -       Queued

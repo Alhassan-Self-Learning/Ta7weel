@@ -145,7 +145,7 @@ internal class ActivityViewModel @Inject constructor(
             when (action) {
                 JobAction.Cancel -> jobs.cancel(id)
                 JobAction.Pause -> jobs.pause(id)
-                JobAction.Resume -> jobs.resume(id)
+                JobAction.Resume, JobAction.TryNow -> jobs.resume(id)
                 JobAction.Retry -> jobs.retry(id)
                 JobAction.UseMobileData -> jobs.useAnyNetwork(id)
                 JobAction.Delete -> askToDelete(setOf(id))

@@ -42,12 +42,13 @@ open class Ta7weelApplication :
         jobSystem.start()
         // After an installation or an update this takes a moment, and nobody should wait for it in the share sheet.
         background.launch { planner.get().capabilities() }
-        registerActivityLifecycleCallbacks(FrontWatcher { jobSystem.onAppVisible() })
+        registerActivityLifecycleCallbacks(FrontWatcher({ jobSystem.onAppVisible() }, { jobSystem.onAppHidden() }))
     }
 }
 
-/** Calls [onVisible] each time the app comes to the front, and not when it moves between its own screens. */
-private class FrontWatcher(private val onVisible: () -> Unit) : Application.ActivityLifecycleCallbacks {
+/** Tells when the app comes to the front and when it is left, and not when it moves between its own screens. */
+private class FrontWatcher(private val onVisible: () -> Unit, private val onHidden: () -> Unit) :
+    Application.ActivityLifecycleCallbacks {
     private var visible = 0
 
     override fun onActivityStarted(activity: Activity) {
@@ -55,7 +56,7 @@ private class FrontWatcher(private val onVisible: () -> Unit) : Application.Acti
     }
 
     override fun onActivityStopped(activity: Activity) {
-        visible--
+        if (--visible == 0) onHidden()
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

@@ -117,6 +117,7 @@ dependencies {
 
     testImplementation(project(":testing"))
     testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Only its samples. The libraries it brings are for tests of screens.
     androidTestImplementation(project(":testing")) { isTransitive = false }

@@ -32,7 +32,11 @@ class WebTunnelTest {
     private val asked = CopyOnWriteArrayList<String>()
     private val ways = CopyOnWriteArrayList<WebTunnel.Way>()
 
+    /** The computer that runs the tests can have a proxy of its own. */
+    private val usualProxies = ProxySelector.getDefault()
+
     init {
+        ProxySelector.setDefault(null)
         thread(isDaemon = true) {
             try {
                 while (true) {
@@ -65,6 +69,7 @@ class WebTunnelTest {
 
     @After
     fun close() {
+        ProxySelector.setDefault(usualProxies)
         tunnel.close()
         site.close()
     }
@@ -127,10 +132,10 @@ class WebTunnelTest {
     @Test
     fun onlyIpv6NeverFallsBackToTheOtherAddress() {
         val (old, new) = listOf("192.0.2.1", "2001:db8::1").map(InetAddress::getByName)
-        assertEquals(old, WebClient.placeFor(WebTunnel.Way.Usual, listOf(new, old)))
-        assertEquals(new, WebClient.placeFor(WebTunnel.Way.Usual, listOf(new)))
-        assertEquals(new, WebClient.placeFor(WebTunnel.Way.OnlyIpv6, listOf(old, new)))
-        assertEquals(null, WebClient.placeFor(WebTunnel.Way.OnlyIpv6, listOf(old)))
+        assertEquals(listOf(old, new), WebClient.placesFor(WebTunnel.Way.Usual, listOf(new, old)))
+        assertEquals(listOf(new), WebClient.placesFor(WebTunnel.Way.Usual, listOf(new)))
+        assertEquals(listOf(new), WebClient.placesFor(WebTunnel.Way.OnlyIpv6, listOf(old, new)))
+        assertEquals(emptyList<InetAddress>(), WebClient.placesFor(WebTunnel.Way.OnlyIpv6, listOf(old)))
     }
 
     @Test
@@ -154,6 +159,46 @@ class WebTunnelTest {
             assertEquals("HTTP/1.1 502 Bad Gateway", answer("other.example.org"))
         }
         assertEquals(listOf("home.example.org", "files.example.org"), looked)
+    }
+
+    /** A client whose sites are all this test, and whose connections fail when [fails] says so. */
+    private fun clientOf(vararg addresses: String, fails: (InetAddress) -> Boolean): WebClient = WebClient(
+        guard = { null },
+        version = "1",
+        lookUp = { addresses.map(InetAddress::getByName) },
+        dial = { place, _ ->
+            asked += checkNotNull(place.address.hostAddress)
+            if (fails(place.address)) throw IOException("No answer")
+            Socket(local, site.localPort)
+        }
+    )
+
+    @Test
+    fun aServerThatIsDownIsReplacedByTheNextOne() {
+        clientOf("8.8.8.8", "8.8.4.4", "9.9.9.9") { it.hostAddress == "8.8.8.8" }.tunnel().use { door ->
+            val visit = knock(door, "CONNECT files.example.org:443 HTTP/1.1")
+            assertEquals("HTTP/1.1 200 Connection established", visit.answer)
+            visit.socket.close()
+        }
+        assertEquals(listOf("8.8.8.8", "8.8.4.4"), asked)
+    }
+
+    /** The Wi-Fi was away for a second. YouTube would refuse the older address for the rest of the download. */
+    @Test
+    fun oneBadMomentDoesNotEndIpv6() {
+        var isAway = false
+        clientOf("2001:4860:4860::8888") { isAway }.tunnel().use { door ->
+            val password = URI(door.addressOfIpv6).userInfo
+            fun answer() = knock(door, "CONNECT files.example.org:443 HTTP/1.1", password).run {
+                socket.close()
+                answer
+            }
+            assertEquals("HTTP/1.1 200 Connection established", answer())
+            isAway = true
+            assertEquals("HTTP/1.1 502 Bad Gateway", answer())
+            isAway = false
+            assertEquals("HTTP/1.1 200 Connection established", answer())
+        }
     }
 
     @Test

@@ -20,6 +20,7 @@ import com.ta7weel.core.jobs.TestPhone
 import com.ta7weel.core.jobs.countingJob
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -103,6 +104,51 @@ class TransferServiceTest {
         waitFor(JobState.Queued)
     }
 
+    /** Otherwise a song that was downloaded at night only becomes an MP3 in the morning. */
+    @Test
+    fun aRunAlsoConvertsWhatWasDownloaded() {
+        service.onStartJob(run("first"))
+        waitFor(JobState.Running)
+        val song = phone.submit(countingJob(JobKind.Conversion, "a.mp3", CountingOptions(1))).single()
+        assertEquals(true, TransferService.convertToo())
+        waitFor(JobState.Done, song)
+        waitFor(JobState.Running)
+        val another = phone.submit(countingJob(JobKind.Conversion, "b.mp3", CountingOptions(1))).single()
+        assertEquals(true, TransferService.convertToo())
+        waitFor(JobState.Done, another)
+    }
+
+    @Test
+    fun aRunWaitsForItsConversionsBeforeItEnds() {
+        val run = run("first")
+        service.onStartJob(run)
+        waitFor(JobState.Running)
+        val song = phone.submit(countingJob(JobKind.Conversion, "a.mp3", CountingOptions(3600))).single()
+        assertEquals(true, TransferService.convertToo())
+        waitFor(JobState.Running, song)
+        runBlocking { phone.jobs.cancel(id) }
+        waitFor(JobState.Cancelled)
+        waitFor(JobState.Running, song)
+        runBlocking { phone.jobs.cancel(song) }
+        waitFor(JobState.Cancelled, song)
+        waitUntil { !TransferService.convertToo() }
+        assertEquals("It has ended", false, TransferService.convertToo())
+    }
+
+    @Test
+    fun aStoppedRunPutsItsConversionsBackInTheQueue() {
+        val run = run("first")
+        service.onStartJob(run)
+        waitFor(JobState.Running)
+        val song = phone.submit(countingJob(JobKind.Conversion, "a.mp3", CountingOptions(3600))).single()
+        assertEquals(true, TransferService.convertToo())
+        waitFor(JobState.Running, song)
+        service.onStopJob(run)
+        waitFor(JobState.Queued, song)
+        waitFor(JobState.Queued)
+        assertEquals("The conversion needs another place now", false, TransferService.convertToo())
+    }
+
     private fun lose(run: JobParameters) {
         ReflectionHelpers.callInstanceMethod<Unit>(
             run,
@@ -116,13 +162,17 @@ class TransferServiceTest {
         )
     }
 
-    private fun waitFor(state: JobState) {
+    private fun waitFor(state: JobState, job: String = id) {
+        waitUntil { phone.job(job).state == state }
+        assertEquals(state, phone.job(job).state)
+    }
+
+    private fun waitUntil(isTrue: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000
         do {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
-        } while (phone.job(id).state != state && System.nanoTime() < end)
-        assertEquals(state, phone.job(id).state)
+        } while (!isTrue() && System.nanoTime() < end)
     }
 
     /** Only Android can make these, so there is no public way. */

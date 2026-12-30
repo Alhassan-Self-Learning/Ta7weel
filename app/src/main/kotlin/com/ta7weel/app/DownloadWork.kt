@@ -30,6 +30,8 @@ import com.ta7weel.source.api.Resolution
 import com.ta7weel.source.api.SourceResolver
 import com.ta7weel.source.social.PostChoice
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /** Connects a download job with the sources and the engine. The module map keeps those from knowing each other. */
@@ -52,7 +54,7 @@ internal class DownloadWork(
         val link = job.sourceLink?.let(Link::parse) ?: throw FileProblem(ErrorCode.LinkExpired, "There is no link")
         val options = DownloadOptions.fromJson(job.options) ?: DownloadOptions()
         val allowHttp = options.allowHttp
-        val progress = Progress(task)
+        val progress = Progress(task, jobs.findProgress(job.id)?.bytesDone ?: 0)
         val folder = task.folder.directory
         try {
             val begun = streams.begun(folder)
@@ -72,19 +74,23 @@ internal class DownloadWork(
                 // A folder the user picked can be on a memory card.
                 isCopiedLater = settings.settings.first().saveFolder == null
             )
-            val kind = begun ?: when (val found = files.run(request, Memory(job.id, folder), progress)) {
-                is Downloaded.AFile -> return listOf(produced(found, name))
-                is Downloaded.AStream -> found.kind
-            }
-            return listOf(produced(streams.run(kind, request, progress), name))
+            val kind =
+                begun
+                    ?: when (
+                        val found = steadily(progress::gained) {
+                            files.run(request, Memory(job.id, folder), progress)
+                        }
+                    ) {
+                        is Downloaded.AFile -> return listOf(produced(found, name))
+                        is Downloaded.AStream -> found.kind
+                    }
+            return listOf(produced(steadily(progress::gained) { streams.run(kind, request, progress) }, name))
         } catch (e: WebProblem) {
-            throw jobProblem(e, progress.gained, canContinue(folder, options))
+            val hasBegun = files.hasBegun(folder) || streams.begun(folder) != null
+            // The program for posts looks for the beginning of its files by itself.
+            throw jobProblem(e, progress.gained, hasBegun || options.picked?.choice != null, hasBegun)
         }
     }
-
-    private fun canContinue(folder: File, options: DownloadOptions): Boolean =
-        // The program for posts looks for the beginning of its files by itself.
-        options.picked?.choice != null || files.hasBegun(folder) || streams.begun(folder) != null
 
     private fun requireAllowed(link: Link) = when (val route = classifier().classify(link)) {
         is LinkRoute.HandOff -> throw FileProblem(ErrorCode.RestrictedPlatform, "The site allows no downloads")
@@ -124,16 +130,20 @@ internal class DownloadWork(
             jobs.saveTransfer(TransferEntity(jobId, folder.path, point.eTag, point.lastModified, point.address))
     }
 
-    private class Progress(private val task: JobTask) : DownloadListener {
+    private class Progress(
+        private val task: JobTask,
+        /** How far an earlier run got. */
+        private val before: Long
+    ) : DownloadListener {
         private var first: Long? = null
-        private var last = 0L
+        private var most = 0L
 
-        /** Bytes that this run has added. */
-        val gained: Long get() = last - (first ?: last)
+        /** Bytes that no run had before this one. Loading the same beginning again and again is no progress. */
+        val gained: Long get() = (most - maxOf(first ?: most, before)).coerceAtLeast(0)
 
         override fun onProgress(bytesDone: Long, bytesTotal: Long?, percent: Int?) {
             if (first == null) first = bytesDone
-            last = bytesDone
+            most = maxOf(most, bytesDone)
             task.report(bytesDone, bytesTotal, percent)
         }
 
@@ -143,16 +153,47 @@ internal class DownloadWork(
     }
 }
 
-/** A server that sends a few bytes and breaks off, again and again, still gets left alone after five tries. */
+/**
+ * Picks up a broken connection at once, because most of them work again a second later. Each piece that arrives
+ * gives [load] new tries, and [gained] says how much that is by now. Without any, the job system takes over, and
+ * waits longer each time.
+ */
+internal suspend fun <T> steadily(gained: () -> Long, load: suspend () -> T): T {
+    var had = gained()
+    var inVain = 0
+    while (true) {
+        try {
+            return load()
+        } catch (e: WebProblem) {
+            if (!e.isPassing || e.retryAfter != null) throw e
+            inVain = if (gained() - had >= ONE_PIECE_BYTES) 0 else inVain + 1
+            had = gained()
+            if (inVain > QUICK_TRIES) throw e
+            delay(1.seconds * (1 shl inVain))
+        }
+    }
+}
+
+private const val ONE_PIECE_BYTES = 64L * 1024
+private const val QUICK_TRIES = 2
+
+/** A server that sends a few bytes and breaks off, again and again, still gets left alone after some tries. */
 private const val REAL_PROGRESS_BYTES = 1L * 1024 * 1024
 
-internal fun jobProblem(problem: WebProblem, gained: Long, canContinue: Boolean): FileProblem = if (problem.canRetry) {
+internal fun jobProblem(
+    problem: WebProblem,
+    gained: Long,
+    canContinue: Boolean,
+    /** The file was fine until now, so trouble of the server is no reason to give up on it. */
+    hasBegun: Boolean = false
+): FileProblem = if (problem.canRetry) {
     RetryLater(
         code = problem.code,
         message = problem.message.orEmpty(),
         after = problem.retryAfter,
         gotFurther = gained >= REAL_PROGRESS_BYTES,
         canContinue = canContinue,
+        isPassing = problem.isPassing || (hasBegun && problem.code == ErrorCode.ServerProblem),
         cause = problem
     )
 } else {

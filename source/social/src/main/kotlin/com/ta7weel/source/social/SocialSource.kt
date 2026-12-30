@@ -56,7 +56,7 @@ internal class SocialSource(private val platform: SocialPlatform, private val do
         SocialProblem.Kind.Elsewhere, SocialProblem.Kind.Refused ->
             Resolution.Unsupported(ErrorCode.RestrictedPlatform)
 
-        SocialProblem.Kind.Connection, SocialProblem.Kind.Full ->
+        SocialProblem.Kind.Connection, SocialProblem.Kind.Full, SocialProblem.Kind.Ended ->
             throw WebProblem(ErrorCode.ServerProblem, problem.message.orEmpty(), canRetry = true, cause = problem)
     }
 

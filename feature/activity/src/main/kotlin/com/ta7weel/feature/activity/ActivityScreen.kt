@@ -326,6 +326,7 @@ internal val JobAction.label: Int
         JobAction.Cancel -> R.string.activity_cancel
         JobAction.Pause -> R.string.activity_pause
         JobAction.Resume -> R.string.activity_resume
+        JobAction.TryNow -> R.string.activity_try_now
         JobAction.UseMobileData -> R.string.activity_use_mobile_data
         JobAction.Share -> R.string.activity_share
         JobAction.Open -> R.string.activity_open
@@ -345,5 +346,5 @@ internal val JobAction.icon: Int?
         JobAction.Open -> DesignR.drawable.ic_open
         JobAction.ConvertAgain -> DesignR.drawable.ic_convert
         JobAction.Delete -> DesignR.drawable.ic_delete
-        JobAction.UseMobileData, JobAction.Retry, JobAction.Help -> null
+        JobAction.TryNow, JobAction.UseMobileData, JobAction.Retry, JobAction.Help -> null
     }

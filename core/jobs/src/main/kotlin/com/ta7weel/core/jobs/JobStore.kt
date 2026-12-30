@@ -120,6 +120,9 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
         move(job.id, JobEvent.Pause, ErrorCode.StoppedByPhone, countInterruption = true)
     }
 
+    /** The app got real work done since it was last killed, so the times before that say nothing about this job. */
+    suspend fun forgetInterruptions(id: String) = jobs.forgetInterruptions(id)
+
     suspend fun allowAnyNetwork(id: String) = jobs.allowAnyNetwork(id)
 
     fun notesOf(id: String) = TaskNotes(

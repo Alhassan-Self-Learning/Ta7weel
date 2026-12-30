@@ -82,6 +82,7 @@
     <string name="activity_waiting_connection">في انتظار الاتصال بالإنترنت</string>
     <string name="activity_waiting_heat">في انتظار أن يبرد الهاتف</string>
     <string name="activity_waiting_retry">ستُعاد المحاولة قريبًا</string>
+    <string name="activity_waiting_long">لا رد حتى الآن. سيواصل تحويل المحاولة.</string>
     <string name="activity_working">جارٍ العمل</string>
     <string name="activity_verifying">جارٍ التحقق والحفظ</string>
     <string name="activity_paused">متوقفة مؤقتًا</string>
@@ -91,6 +92,7 @@
     <string name="activity_source_file">ملف</string>
     <string name="activity_pause">إيقاف مؤقت</string>
     <string name="activity_resume">متابعة</string>
+    <string name="activity_try_now">المحاولة الآن</string>
     <string name="activity_help">عرض الحل</string>
     <string name="activity_allow">السماح بالإشعارات</string>
     <string name="activity_not_now">ليس الآن</string>

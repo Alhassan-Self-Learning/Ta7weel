@@ -25,11 +25,13 @@ import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.model.JobState
 import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -380,16 +382,41 @@ class JobSystem internal constructor(
         store.move(job.id, event)?.let { then(it) }
     }
 
+    private val watching = AtomicReference<Job>()
+
+    /** Only then does Android allow most of what gives the app time in the background. */
+    @Volatile
+    internal var isVisible = false
+        private set
+
     /** Call when the app comes to the front. Android then gives new background time, and allows new transfers. */
     fun onAppVisible() {
-        scope.launch {
+        isVisible = true
+        val watch = scope.launch {
             recovery.await()
-            dao.findUnfinished()
-                .filter { it.state == JobState.Paused && it.errorCode == ErrorCode.TimeLimit }
-                .forEach { store.move(it.id, JobEvent.Resume) }
+            dao.findUnfinished().filter(::goesOnWithTheApp).forEach { store.move(it.id, JobEvent.Resume) }
+            runners.getValue(JobKind.Download).tryNow()
             notices.hideTimeLimit()
             JobKind.entries.forEach { ensureRunning(it) }
+            // Android lets a download wait after each lost connection, longer each time. Nobody who looks at the app
+            // has to wait for that.
+            conditions.map { it.network to it.connection }.distinctUntilChanged()
+                .collect { (network) -> if (network != NetworkState.None) ensureRunning(JobKind.Download) }
         }
+        watching.getAndSet(watch)?.cancel()
+    }
+
+    /** Call when the user has left the app. */
+    fun onAppHidden() {
+        isVisible = false
+        watching.getAndSet(null)?.cancel()
+    }
+
+    /** Whoever opens the app wants the downloads that gave up on a bad connection. The ones they paused stay so. */
+    private fun goesOnWithTheApp(job: JobEntity): Boolean = job.state == JobState.Paused && when (job.errorCode) {
+        null, ErrorCode.StoppedByPhone -> false
+        ErrorCode.TimeLimit -> true
+        else -> job.kind == JobKind.Download
     }
 
     private suspend fun ensureRunning(kind: JobKind) {

@@ -76,6 +76,7 @@
     <string name="activity_waiting_connection">Waiting for a connection</string>
     <string name="activity_waiting_heat">Waiting for the phone to cool down</string>
     <string name="activity_waiting_retry">Trying again soon</string>
+    <string name="activity_waiting_long">No answer yet. Ta7weel keeps trying.</string>
     <string name="activity_working">Working</string>
     <string name="activity_verifying">Checking and saving</string>
     <string name="activity_paused">Paused</string>
@@ -85,6 +86,7 @@
     <string name="activity_source_file">File</string>
     <string name="activity_pause">Pause</string>
     <string name="activity_resume">Continue</string>
+    <string name="activity_try_now">Try now</string>
     <string name="activity_help">See what helps</string>
     <string name="activity_allow">Allow notifications</string>
     <string name="activity_not_now">Not now</string>

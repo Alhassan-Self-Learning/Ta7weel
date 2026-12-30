@@ -41,8 +41,7 @@ internal class PostDownload(
                 listener.onProgress(done, total)
             }
         } catch (e: SocialProblem) {
-            val canRetry = e.kind == SocialProblem.Kind.Connection || e.kind == SocialProblem.Kind.Busy
-            throw WebProblem(e.code, e.message.orEmpty(), canRetry = canRetry, cause = e)
+            throw problemOf(e, hasBegun = folder.listFiles().orEmpty().any { it.length() > 0 })
         }
         return withContext(Dispatchers.IO) { finish(files, File(folder, JOINED)) }
     }
@@ -65,4 +64,18 @@ internal class PostDownload(
     private companion object {
         const val JOINED = "joined.mp4"
     }
+}
+
+/** What a [problem] of a platform means for the job. */
+internal fun problemOf(problem: SocialProblem, hasBegun: Boolean): WebProblem {
+    val isPassing = problem.kind == SocialProblem.Kind.Connection || problem.kind == SocialProblem.Kind.Busy
+    val canRetry = when (problem.kind) {
+        SocialProblem.Kind.Ended -> true
+
+        // It worked a moment ago, and giving up would throw away what is loaded already.
+        SocialProblem.Kind.Broken -> hasBegun
+
+        else -> isPassing
+    }
+    return WebProblem(problem.code, problem.message.orEmpty(), canRetry, isPassing, cause = problem)
 }
