@@ -213,7 +213,7 @@ class FileTransfer(private val web: WebClient) {
                     ErrorCode.ServerProblem,
                     "Got $done of $total bytes",
                     canRetry = true,
-                    isPassing = true
+                    isPassing = done < total
                 )
             }
         }

@@ -18,7 +18,7 @@
 
 **The waits** still grow from 10 seconds to five minutes. The app keeps its background time during all of them, because Android 14 and later give a download no such time again until the app is opened.
 
-**A server without resume** no longer counts as progress when it sends the same beginning again and again.
+**A server without resume** no longer counts as progress when it sends the same beginning again and again, and gets the usual five tries. Otherwise a large file could be loaded for hours over mobile data.
 
 **The tunnel for yt-dlp** tries a second server of a site when the first does not answer, and one bad moment no longer switches IPv6 off for the whole download.
 

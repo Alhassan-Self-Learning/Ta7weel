@@ -77,7 +77,7 @@ internal class DownloadWork(
             val kind =
                 begun
                     ?: when (
-                        val found = steadily(progress::gained) {
+                        val found = steadily(progress::gained, { !progress.startsOver }) {
                             files.run(request, Memory(job.id, folder), progress)
                         }
                     ) {
@@ -86,9 +86,17 @@ internal class DownloadWork(
                     }
             return listOf(produced(steadily(progress::gained) { streams.run(kind, request, progress) }, name))
         } catch (e: WebProblem) {
-            val hasBegun = files.hasBegun(folder) || streams.begun(folder) != null
+            val isStream = streams.begun(folder) != null
             // The program for posts looks for the beginning of its files by itself.
-            throw jobProblem(e, progress.gained, hasBegun || options.picked?.choice != null, hasBegun)
+            val isPost = options.picked?.choice != null
+            throw jobProblem(
+                e,
+                progress.gained,
+                canContinue = files.hasBegun(folder) || isStream || isPost,
+                hasBegun = files.hasBegun(folder) || isStream,
+                // Only of one plain file is it certain that less than before is the same again.
+                startsOver = progress.startsOver && !isStream && !isPost
+            )
         }
     }
 
@@ -133,17 +141,14 @@ internal class DownloadWork(
     private class Progress(
         private val task: JobTask,
         /** How far an earlier run got. */
-        private val before: Long
+        before: Long
     ) : DownloadListener {
-        private var first: Long? = null
-        private var most = 0L
-
-        /** Bytes that no run had before this one. Loading the same beginning again and again is no progress. */
-        val gained: Long get() = (most - maxOf(first ?: most, before)).coerceAtLeast(0)
+        private val distance = Distance(before)
+        val gained: Long get() = distance.gained
+        val startsOver: Boolean get() = distance.startsOver
 
         override fun onProgress(bytesDone: Long, bytesTotal: Long?, percent: Int?) {
-            if (first == null) first = bytesDone
-            most = maxOf(most, bytesDone)
+            distance.reached(bytesDone)
             task.report(bytesDone, bytesTotal, percent)
         }
 
@@ -153,19 +158,42 @@ internal class DownloadWork(
     }
 }
 
+/** How far a run gets, when an earlier one had [before]. */
+internal class Distance(private val before: Long) {
+    private var first: Long? = null
+    private var most = 0L
+
+    /** Bytes that no run had before this one. Loading the same beginning again and again is no progress. */
+    val gained: Long get() = (most - maxOf(first ?: most, before)).coerceAtLeast(0)
+
+    /** The server sends what was there already. Patience would then only use up the user's mobile data. */
+    var startsOver = false
+        private set
+
+    fun reached(bytes: Long) {
+        if (first == null) first = bytes
+        if (bytes + REAL_PROGRESS_BYTES <= maxOf(most, before)) startsOver = true
+        most = maxOf(most, bytes)
+    }
+}
+
 /**
  * Picks up a broken connection at once, because most of them work again a second later. Each piece that arrives
  * gives [load] new tries, and [gained] says how much that is by now. Without any, the job system takes over, and
- * waits longer each time.
+ * waits longer each time. It also does when nothing [isWorthwhile] any more.
  */
-internal suspend fun <T> steadily(gained: () -> Long, load: suspend () -> T): T {
+internal suspend fun <T> steadily(
+    gained: () -> Long,
+    isWorthwhile: () -> Boolean = { true },
+    load: suspend () -> T
+): T {
     var had = gained()
     var inVain = 0
     while (true) {
         try {
             return load()
         } catch (e: WebProblem) {
-            if (!e.isPassing || e.retryAfter != null) throw e
+            if (!e.isPassing || e.retryAfter != null || !isWorthwhile()) throw e
             inVain = if (gained() - had >= ONE_PIECE_BYTES) 0 else inVain + 1
             had = gained()
             if (inVain > QUICK_TRIES) throw e
@@ -185,7 +213,8 @@ internal fun jobProblem(
     gained: Long,
     canContinue: Boolean,
     /** The file was fine until now, so trouble of the server is no reason to give up on it. */
-    hasBegun: Boolean = false
+    hasBegun: Boolean = false,
+    startsOver: Boolean = false
 ): FileProblem = if (problem.canRetry) {
     RetryLater(
         code = problem.code,
@@ -193,7 +222,7 @@ internal fun jobProblem(
         after = problem.retryAfter,
         gotFurther = gained >= REAL_PROGRESS_BYTES,
         canContinue = canContinue,
-        isPassing = problem.isPassing || (hasBegun && problem.code == ErrorCode.ServerProblem),
+        isPassing = !startsOver && (problem.isPassing || (hasBegun && problem.code == ErrorCode.ServerProblem)),
         cause = problem
     )
 } else {

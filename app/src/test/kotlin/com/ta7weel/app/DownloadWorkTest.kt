@@ -83,6 +83,36 @@ class DownloadWorkTest {
         assertEquals(3, tries)
     }
 
+    /** A server that cannot send the rest sends everything again, and that can be a gigabyte. */
+    @Test
+    fun theSameFileIsNotLoadedForHours() = runTest {
+        val distance = Distance(before = 0)
+        var loads = 0
+        val failure = runCatching {
+            steadily(distance::gained, { !distance.startsOver }) {
+                loads++
+                listOf(0L, 100_000_000L, 200_000_000L).forEach(distance::reached)
+                throw broken
+            }
+        }
+        assertEquals(broken, failure.exceptionOrNull())
+        assertEquals(2, loads)
+        fun later(startsOver: Boolean) =
+            jobProblem(broken, 0, canContinue = true, hasBegun = true, startsOver) as RetryLater
+        assertEquals(false to true, later(startsOver = true).isPassing to later(startsOver = false).isPassing)
+    }
+
+    @Test
+    fun onlyNewBytesAreProgress() {
+        val again = Distance(before = 5_000_000)
+        listOf(0L, 5_000_000L).forEach(again::reached)
+        assertEquals(0L to true, again.gained to again.startsOver)
+        val further = Distance(before = 5_000_000)
+        // The last piece before the end of the app was not written down any more, or was lost.
+        listOf(4_900_000L, 9_000_000L).forEach(further::reached)
+        assertEquals(4_000_000L to false, further.gained to further.startsOver)
+    }
+
     @Test
     fun theNameIsCleanAndSaysWhatTheFileIs() {
         assertEquals("Lecture 1.mp4", downloadName("Lecture 1.mp4", "get.php"))
