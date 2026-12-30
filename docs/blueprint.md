@@ -321,7 +321,7 @@ Downloads run through one OkHttp-based engine that can stop at any byte and cont
 - Resume with a range request guarded by the file’s `ETag` or modified date. If the file changed, start again and say so.
 - Save progress to the database every second or every 1 MB, whichever comes later. The staging file’s length is the truth after a crash.
 - Run 2 downloads at once by default and at most 4. Never split one file across connections, which strains small servers.
-- Retry timeouts and 5xx errors up to 5 times with growing, randomised delays. Obey `Retry-After`. Never retry 401, 403, 404 or 410.
+- Retry timeouts and 5xx errors up to 5 times with growing, randomised delays, and for about three hours when the file was fine before or the connection is the problem ([0025](decisions/0025-steady-downloads.md)). Obey `Retry-After`. Never retry 401, 403, 404 or 410.
 - Check free space before starting and while running. Keep 200 MB free.
 - Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because these platforms answer nothing else ([0022](decisions/0022-link-downloads.md)).
 - Hosts that the app contacts by itself: only `github.com` and the servers it leads to, for a newer yt-dlp, after a link to one of the five platforms was used. The user can switch it off.
