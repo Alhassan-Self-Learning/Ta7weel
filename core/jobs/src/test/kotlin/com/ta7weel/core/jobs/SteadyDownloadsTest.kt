@@ -103,7 +103,8 @@ class SteadyDownloadsTest {
 
     @Test
     fun anotherNetworkEndsTheWait() {
-        use(Unlucky(failures = 1), firstRetry = 1.hours)
+        // As in the app, where no wait is longer than the queue stays open. See the test of the tries above.
+        use(Unlucky(failures = 1), firstRetry = 5.minutes)
         val (id) = phone.submit(download())
         waitUntilItWaits(id)
         phone.conditions.value = Conditions(NetworkState.Metered, tooHot = false, connection = 7)
@@ -136,6 +137,25 @@ class SteadyDownloadsTest {
         // Nobody opens the app again, and Android has not started anything yet.
         phone.conditions.value = Conditions(NetworkState.Metered, tooHot = false, connection = 7)
         phone.waitFor(id, JobState.Done)
+    }
+
+    /** Android would replace a transfer that is just starting. */
+    @Test
+    fun openingTheAppAsksForBackgroundTimeOnceForEachNetwork() {
+        phone.hostsAvailable = false
+        phone.startApp()
+        phone.submit(download())
+        phone.scheduled.clear()
+        fun requests() = phone.scheduled.count { it.first == JobKind.Download }
+        phone.jobs.onAppVisible()
+        Thread.sleep(500)
+        assertEquals(1, requests())
+        phone.conditions.value = Conditions(NetworkState.Metered, tooHot = false, connection = 7)
+        runBlocking { phone.within(5.seconds) { requests() == 2 } }
+        phone.jobs.onAppHidden()
+        phone.conditions.value = Conditions(NetworkState.Unmetered, tooHot = false, connection = 8)
+        Thread.sleep(300)
+        assertEquals("Nobody looks, and Android would refuse", 2, requests())
     }
 
     @Test

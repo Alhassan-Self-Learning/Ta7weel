@@ -121,6 +121,9 @@ class JobTextsTest {
         assertEquals(listOf(JobAction.TryNow, JobAction.Pause, JobAction.Cancel), after(1).actions)
         assertEquals(JobRowStatus.Waiting("Trying again soon"), after(1).status)
         assertEquals(JobRowStatus.Waiting("No answer yet. Ta7weel keeps trying."), after(5).status)
+        // It has failed before, but now there is no network to try it with.
+        val offline = video().change { copy(state = JobState.Waiting, errorCode = ErrorCode.NoConnection, retryAt = 1) }
+        assertEquals(listOf(JobAction.Cancel, JobAction.Pause), texts.job(offline).actions)
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.ta7weel.core.designsystem.component.JobRowStatus
 import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.jobs.isWaitingForNextTry
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
@@ -260,7 +261,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
                 job.errorCode == ErrorCode.WaitingForWifi ->
                     listOf(JobAction.UseMobileData, JobAction.Pause, JobAction.Cancel)
 
-                job.retryAt != null -> listOf(JobAction.TryNow, JobAction.Pause, JobAction.Cancel)
+                job.isWaitingForNextTry -> listOf(JobAction.TryNow, JobAction.Pause, JobAction.Cancel)
 
                 else -> listOf(JobAction.Cancel, JobAction.Pause)
             }

@@ -80,6 +80,11 @@ internal class Timing(
     val realProgress: Long = 1024 * 1024
 )
 
+/** Nothing stands in the way of this job but the time of its next try. */
+val JobEntity.isWaitingForNextTry: Boolean
+    get() = state == JobState.Waiting && retryAt != null &&
+        errorCode != ErrorCode.WaitingForWifi && errorCode != ErrorCode.NoConnection && errorCode != ErrorCode.TooHot
+
 internal class RunnerParts(
     val store: JobStore,
     val works: Set<JobWork>,
@@ -183,7 +188,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
      * now. A site that has named a time itself is still left alone until then.
      */
     suspend fun tryNow() = store.unfinished(kind)
-        .filter { it.state == JobState.Waiting && it.retryAt != null && it.id !in askedToWait }
+        .filter { it.isWaitingForNextTry && it.id !in askedToWait }
         .forEach { store.move(it.id, JobEvent.Unblock) }
 
     /** Another Wi-Fi, or the same one with internet again. What failed before can work at once. */

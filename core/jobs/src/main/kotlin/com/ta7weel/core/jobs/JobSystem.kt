@@ -397,11 +397,16 @@ class JobSystem internal constructor(
             dao.findUnfinished().filter(::goesOnWithTheApp).forEach { store.move(it.id, JobEvent.Resume) }
             runners.getValue(JobKind.Download).tryNow()
             notices.hideTimeLimit()
+            // Read before, so that a change during the next line is not missed.
+            var known = conditions.first().run { network to connection }
             JobKind.entries.forEach { ensureRunning(it) }
             // Android lets a download wait after each lost connection, longer each time. Nobody who looks at the app
             // has to wait for that.
-            conditions.map { it.network to it.connection }.distinctUntilChanged()
-                .collect { (network) -> if (network != NetworkState.None) ensureRunning(JobKind.Download) }
+            conditions.map { it.network to it.connection }.collect { now ->
+                // Asking twice for the same network would replace a transfer that is just starting.
+                if (now != known && now.first != NetworkState.None) ensureRunning(JobKind.Download)
+                known = now
+            }
         }
         watching.getAndSet(watch)?.cancel()
     }
