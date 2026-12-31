@@ -44,7 +44,8 @@ internal class TestPhone(
     private val timing: Timing = Timing(
         saveProgressEvery = 20.milliseconds,
         firstRetry = 50.milliseconds,
-        longestRetry = 200.milliseconds
+        longestRetry = 200.milliseconds,
+        askAgainAfter = 100.milliseconds
     )
 ) {
     val context: Context = ApplicationProvider.getApplicationContext()

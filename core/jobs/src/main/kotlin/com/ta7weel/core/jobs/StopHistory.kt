@@ -31,7 +31,11 @@ internal class StopHistory(
 
     /** Call when a job is found that was running at [lastSeen] and is not any more. */
     fun record(lastSeen: Long) {
-        if (!wasStoppedByPhone(lastSeen)) return
+        if (wasStoppedByPhone(lastSeen)) recordNow()
+    }
+
+    /** Call when the app itself is told that the phone stops it. */
+    fun recordNow() {
         preferences.edit().putBoolean(STOPPED, true).putBoolean(UNEXPLAINED, true).apply()
         unexplained.value = true
     }
