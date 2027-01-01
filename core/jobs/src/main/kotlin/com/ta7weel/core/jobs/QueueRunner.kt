@@ -71,9 +71,19 @@ internal class Timing(
     val hearWithin: Duration = 5.seconds,
     val firstRetry: Duration = 10.seconds,
     val longestRetry: Duration = 5.minutes,
-    /** A shorter wait is not worth giving the background time back for. */
-    val stayFor: Duration = 6.minutes
+    /**
+     * A shorter wait is not worth giving the background time back for. Longer than any [retryDelay], because Android
+     * gives a download no such time again before the app is opened.
+     */
+    val stayFor: Duration = 7.minutes,
+    /** A download that got this much further is not the reason why the app was killed. */
+    val realProgress: Long = 1024 * 1024
 )
+
+/** Nothing stands in the way of this job but the time of its next try. */
+val JobEntity.isWaitingForNextTry: Boolean
+    get() = state == JobState.Waiting && retryAt != null &&
+        errorCode != ErrorCode.WaitingForWifi && errorCode != ErrorCode.NoConnection && errorCode != ErrorCode.TooHot
 
 internal class RunnerParts(
     val store: JobStore,
@@ -107,6 +117,13 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
     private val windingDown = Mutex()
     private var hosts = 0
     private var loop: Loop? = null
+
+    /** The connection that the last tries were made with. */
+    @Volatile
+    private var usedConnection: Long? = null
+
+    /** Jobs that wait because the other side named a time. */
+    private val askedToWait: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Runs jobs until nothing is left to do now. Returns when to come back, or null for never. */
     suspend fun work(onStop: () -> HostStop = { HostStop.System }): NextRun? {
@@ -158,11 +175,28 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
     suspend fun plan(): NextRun? {
         val conditions = parts.conditions.first()
         val settings = parts.settings.first()
+        noticeConnection(conditions)
         val jobs = store.unfinished(kind).filter { it.state == JobState.Queued || it.state == JobState.Waiting }
         if (jobs.isEmpty()) return null
         val blocks = jobs.map { job -> blockOf(job, conditions, settings).also { explain(job, it) } }
         val ready = jobs.filterIndexed { index, _ -> blocks[index].let { it == null || it == ErrorCode.TooHot } }
         return if (ready.isEmpty()) nextRun(jobs, settings) else NextRun(networkFor(ready, settings))
+    }
+
+    /**
+     * Ends the wait of jobs that only wait for the next try. For when there is a reason to think that it goes better
+     * now. A site that has named a time itself is still left alone until then.
+     */
+    suspend fun tryNow() = store.unfinished(kind)
+        .filter { it.isWaitingForNextTry && it.id !in askedToWait }
+        .forEach { store.move(it.id, JobEvent.Unblock) }
+
+    /** Another Wi-Fi, or the same one with internet again. What failed before can work at once. */
+    private suspend fun noticeConnection(conditions: Conditions) {
+        if (kind != JobKind.Download || conditions.network == NetworkState.None) return
+        val before = usedConnection
+        usedConnection = conditions.connection
+        if (before != null && before != conditions.connection) tryNow()
     }
 
     /**
@@ -267,6 +301,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             workers.entries.removeAll { it.value.isCompleted }
             val conditions = parts.conditions.first()
             val settings = parts.settings.first()
+            noticeConnection(conditions)
             val jobs = store.unfinished(kind)
             // The user or a new condition can have changed a job that is running.
             (workers.keys - jobs.filter { it.state.isActive }.map { it.id }.toSet()).forEach { workers[it]?.cancel() }
@@ -321,6 +356,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 if (needed > free || workers.containsKey(job.id)) return
                 starting.withLock {
                     val started = store.move(job.id, JobEvent.Start) ?: return@withLock
+                    askedToWait -= job.id
                     free -= needed
                     workers[job.id] = scope.launch { execute(started) }.also { worker ->
                         worker.invokeOnCompletion { wake.trySend(Unit) }
@@ -390,7 +426,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
             parts.copies.await(job.id)
             val inputs = parts.findInputs(job)
             val files = coroutineScope {
-                val watcher = ProgressWatcher(job.id, parts)
+                val watcher = ProgressWatcher(job, parts)
                 val watching = launch { watcher.watch() }
                 try {
                     work.run(JobTask(job, parts.staging.folder(job.id), inputs, store.notesOf(job.id), watcher::report))
@@ -467,11 +503,13 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 store.move(job.id, JobEvent.Block, ErrorCode.NoConnection, attempt = failed)
                 return null
             }
-            if (failed >= MAX_RETRIES) {
+            val mostRetries = if (cause.isPassing && kind == JobKind.Download) MAX_PATIENT_RETRIES else MAX_RETRIES
+            if (failed >= mostRetries) {
                 return store.move(job.id, if (cause.canContinue) JobEvent.Pause else JobEvent.Fail, code)
             }
             val wait = cause.after ?: retryDelay(failed, parts.timing, Random.nextDouble())
             val retryAt = parts.now() + wait.inWholeMilliseconds
+            if (cause.after != null) askedToWait += job.id
             store.move(job.id, JobEvent.Block, code, retryAt, attempt = failed + 1)
             return null
         }
@@ -498,9 +536,15 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
     internal companion object {
         const val MAX_RETRIES = 5
 
+        /** About three hours, because the waits stop growing at five minutes. */
+        const val MAX_PATIENT_RETRIES = 40
+
         /** Exceptions can name each other as their cause. */
         private const val MOST_CAUSES = 5
         private const val PARALLEL_CONVERSIONS = 2
+
+        /** More would be too large for a number, and is over the longest wait anyway. */
+        private const val MOST_DOUBLINGS = 16
         private const val TAG = "Ta7weelJobs"
 
         /** Changes wake the loop at once. This only limits how long a missed one could go unseen. */
@@ -508,17 +552,22 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
 
         /** Doubles each time. [chance] is from 0 to 1 and spreads the tries of many phones. */
         fun retryDelay(attempt: Int, timing: Timing, chance: Double): Duration =
-            minOf(timing.firstRetry * (1 shl attempt), timing.longestRetry) * (0.75 + chance / 2)
+            minOf(timing.firstRetry * (1 shl attempt.coerceAtMost(MOST_DOUBLINGS)), timing.longestRetry) *
+                (0.75 + chance / 2)
     }
 }
 
 /** Writes progress to the database now and then, and stops the job before it fills the phone. */
-private class ProgressWatcher(private val jobId: String, private val parts: RunnerParts) {
+private class ProgressWatcher(private val job: JobEntity, private val parts: RunnerParts) {
+    private val jobId = job.id
+
     @Volatile
     private var latest: WorkProgress? = null
     private var saved: WorkProgress? = null
     private var savedAt = parts.now()
     private var speed: Long? = null
+    private var first: Long? = null
+    private var isWorking = false
 
     fun report(progress: WorkProgress) {
         latest = progress
@@ -545,5 +594,18 @@ private class ProgressWatcher(private val jobId: String, private val parts: Runn
         saved = progress
         savedAt = now
         parts.store.saveProgress(jobId, progress, speed, now)
+        noticeRealProgress(progress)
+    }
+
+    /**
+     * Some phones end the app again and again. A download loses nothing by that as long as it gets further each time,
+     * so then it must never pause for it. A conversion starts from the beginning, and could go on like that for ever.
+     */
+    private suspend fun noticeRealProgress(progress: WorkProgress) {
+        if (isWorking || job.kind != JobKind.Download) return
+        val start = first ?: progress.bytesDone.also { first = it }
+        if (progress.bytesDone - start < parts.timing.realProgress) return
+        isWorking = true
+        parts.store.forgetInterruptions(jobId)
     }
 }

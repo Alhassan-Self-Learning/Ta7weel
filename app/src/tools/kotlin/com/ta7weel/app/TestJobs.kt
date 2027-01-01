@@ -146,16 +146,28 @@ class TestJobsActivity : ComponentActivity() {
         else -> ConversionOptions()
     }
 
-    /** A real download, from a server that has only a private address. See [TestServer]. */
+    /**
+     * A real download, from a server that has only a private address. See [TestServer]. With a target, what was
+     * downloaded is converted too.
+     */
     private fun download(link: String) {
         TestServer.set(this, intent.getStringExtra(SERVER))
+        val name = link.substringAfterLast('/')
         submit(
             listOf(
                 NewJob(
                     kind = JobKind.Download,
-                    inputName = link.substringAfterLast('/'),
+                    inputName = name,
                     sourceLink = link,
-                    options = DownloadOptions(allowHttp = true).toJson()
+                    options = DownloadOptions(allowHttp = true).toJson(),
+                    then = intent.getStringExtra(TARGET)?.let(FileFormat::valueOf)?.let { target ->
+                        NewJob(
+                            kind = JobKind.Conversion,
+                            inputName = name,
+                            targetFormat = target,
+                            options = optionsFor(target).toJson()
+                        )
+                    }
                 )
             )
         )

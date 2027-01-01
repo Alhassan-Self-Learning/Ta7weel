@@ -70,7 +70,7 @@ data class JobUi(
 data class ReadyFiles(val batchId: String, val text: String)
 
 /** What the user can do with a job. */
-enum class JobAction { Cancel, Pause, Resume, UseMobileData, Share, Open, ConvertAgain, Retry, Help, Delete }
+enum class JobAction { Cancel, Pause, Resume, TryNow, UseMobileData, Share, Open, ConvertAgain, Retry, Help, Delete }
 
 /** Something about the phone that the list explains at its top. */
 enum class ActivityNotice {

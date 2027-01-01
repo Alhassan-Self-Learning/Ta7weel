@@ -12,6 +12,7 @@ import com.ta7weel.core.designsystem.component.JobRowStatus
 import com.ta7weel.core.designsystem.format.ValueFormatter
 import com.ta7weel.core.designsystem.format.rememberValueFormatter
 import com.ta7weel.core.jobs.JobSnapshot
+import com.ta7weel.core.jobs.isWaitingForNextTry
 import com.ta7weel.core.model.ErrorCode
 import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.FolderProblem
@@ -102,7 +103,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         return when (job.state) {
             JobState.Queued -> JobRowStatus.Waiting(text(R.string.activity_queued))
 
-            JobState.Waiting -> JobRowStatus.Waiting(waiting(job.errorCode))
+            JobState.Waiting -> JobRowStatus.Waiting(waiting(job))
 
             JobState.Running -> JobRowStatus.Running(progress?.percent, inStep(snapshot, timeLeft(snapshot.current)))
 
@@ -155,12 +156,19 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         }
     }
 
-    private fun waiting(reason: ErrorCode?): String = when (reason) {
+    private fun waiting(job: JobEntity): String = when (job.errorCode) {
         ErrorCode.WaitingForWifi -> text(R.string.activity_waiting_wifi)
+
         ErrorCode.NoConnection -> text(R.string.activity_waiting_connection)
+
         ErrorCode.TooHot -> text(R.string.activity_waiting_heat)
+
         null -> text(R.string.activity_queued)
-        else -> text(R.string.activity_waiting_retry)
+
+        // "Soon" is no answer any more to somebody who has been looking at it for minutes.
+        else -> text(
+            if (job.attempt < SEVERAL_TRIES) R.string.activity_waiting_retry else R.string.activity_waiting_long
+        )
     }
 
     /** Why a job stopped. One sentence for every reason there is, and for Office files where a PDF is another matter. */
@@ -249,10 +257,13 @@ internal class JobTexts(private val resources: Resources, private val format: Va
     private fun actions(snapshot: JobSnapshot): List<JobAction> {
         val job = snapshot.current.job
         return when (job.state) {
-            JobState.Waiting -> if (job.errorCode == ErrorCode.WaitingForWifi) {
-                listOf(JobAction.UseMobileData, JobAction.Pause, JobAction.Cancel)
-            } else {
-                listOf(JobAction.Cancel, JobAction.Pause)
+            JobState.Waiting -> when {
+                job.errorCode == ErrorCode.WaitingForWifi ->
+                    listOf(JobAction.UseMobileData, JobAction.Pause, JobAction.Cancel)
+
+                job.isWaitingForNextTry -> listOf(JobAction.TryNow, JobAction.Pause, JobAction.Cancel)
+
+                else -> listOf(JobAction.Cancel, JobAction.Pause)
             }
 
             JobState.Queued, JobState.Running, JobState.Verifying -> listOf(JobAction.Cancel, JobAction.Pause)
@@ -289,6 +300,7 @@ internal class JobTexts(private val resources: Resources, private val format: Va
         val convertible = setOf(MediaKind.Image, MediaKind.Video, MediaKind.Audio)
 
         const val LONGEST_GUESS_HOURS = 24
+        const val SEVERAL_TRIES = 4
         val endStates = setOf(JobState.Done, JobState.Failed, JobState.Cancelled)
     }
 }

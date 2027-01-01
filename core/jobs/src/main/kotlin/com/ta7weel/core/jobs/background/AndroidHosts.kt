@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.ta7weel.core.jobs.NetworkNeed
 import com.ta7weel.core.jobs.NextRun
+import com.ta7weel.core.jobs.jobSystem
 import com.ta7weel.core.model.JobKind
 import java.util.concurrent.TimeUnit
 
@@ -25,7 +26,8 @@ import java.util.concurrent.TimeUnit
  * | Conversions, Android 16 and later | A foreground service of our own. See docs/decisions/0009 |
  * | Everything else | WorkManager, as a foreground service where Android allows it |
  *
- * The first two can only start while the app is visible. WorkManager takes over when it is not.
+ * The first two can only start while the app is visible. WorkManager takes over when it is not. Then Android lets work
+ * wait while the phone sleeps, so a transfer job that still runs also converts what it has downloaded.
  */
 internal class AndroidHosts(private val context: Context) : Hosts {
     private val workManager get() = WorkManager.getInstance(context)
@@ -37,6 +39,8 @@ internal class AndroidHosts(private val context: Context) : Hosts {
             kind == JobKind.Download && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
                 startTransfer(context, next.network ?: NetworkNeed.Any)
 
+            kind == JobKind.Conversion && isInTransfer() -> true
+
             kind == JobKind.Conversion && hasConversionService -> startConversionService(context)
 
             else -> false
@@ -44,6 +48,9 @@ internal class AndroidHosts(private val context: Context) : Hosts {
         if (!started) startWork(kind, next.network)
         if (kind == JobKind.Conversion && hasConversionService) checkRegularly()
     }
+
+    private fun isInTransfer() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        !context.jobSystem.isVisible && TransferService.convertToo()
 
     private fun startWork(kind: JobKind, need: NetworkNeed?) {
         val request = OneTimeWorkRequestBuilder<QueueWorker>()

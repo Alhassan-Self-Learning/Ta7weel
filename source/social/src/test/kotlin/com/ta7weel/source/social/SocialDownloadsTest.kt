@@ -72,6 +72,18 @@ class SocialDownloadsTest {
 
     private fun problem(kind: String) = """{"event":"problem","kind":"$kind","text":"why"}"""
 
+    /** Android ends programs of apps in the background now and then. */
+    @Test
+    fun aProgramThatWasEndedIsNoReasonToGiveUp() {
+        program.last = { throw ProgramDied("Killed") }
+        val problem = assertThrows(SocialProblem::class.java) {
+            runBlocking {
+                downloads().fetch(SocialPlatform.YouTube, VIDEO, PostChoice(0, "720"), context.cacheDir) { _, _ -> }
+            }
+        }
+        assertEquals(SocialProblem.Kind.Ended, problem.kind)
+    }
+
     @Test
     fun aVideoComesInItsVersionsAndAsSound() {
         val found = resolve(

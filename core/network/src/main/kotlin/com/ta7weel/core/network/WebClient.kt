@@ -50,7 +50,9 @@ class WebClient(
     private val lookUp: Dns = Dns.SYSTEM,
     private val isAllowed: (InetAddress) -> Boolean = PublicAddress::isPublic,
     /** How long a server may be silent. A slow one that keeps sending is fine. */
-    patience: Duration = 30.seconds
+    patience: Duration = 30.seconds,
+    /** Connects a tunnel to an address that is allowed, within a number of milliseconds. */
+    private val dial: (InetSocketAddress, Int) -> Socket = ::dialDirectly
 ) {
     private val userAgent = "Ta7weel/$version (Android)"
 
@@ -98,14 +100,16 @@ class WebClient(
     /** A door for a program that makes its own requests. It lets nothing through that this client would refuse. */
     fun tunnel(): WebTunnel {
         val isIpv6Silent = AtomicBoolean()
+        val hasIpv6Answered = AtomicBoolean()
         return WebTunnel { host, port, way ->
             if (way == WebTunnel.Way.OnlyIpv6) {
                 // Some networks promise IPv6 and then swallow it. Waiting for that once is enough.
                 if (isIpv6Silent.get()) throw explain(ConnectException("No IPv6"))
                 try {
-                    connect(host, port, way)
+                    connect(host, port, way).also { hasIpv6Answered.set(true) }
                 } catch (e: WebProblem) {
-                    if (e.canRetry) isIpv6Silent.set(true)
+                    // Where it has worked before, this is only a bad moment. YouTube may refuse the other address.
+                    if (e.canRetry && !hasIpv6Answered.get()) isIpv6Silent.set(true)
                     throw e
                 }
             } else {
@@ -119,6 +123,7 @@ class WebClient(
         check(url, allowHttp = false)
         val proxy = proxies.select(url.toUri()).first()
         val address = proxy.address() as? InetSocketAddress
+        if (proxy.type() == Proxy.Type.DIRECT) return connectToAny(host, port, way)
         val socket = if (proxy.type() == Proxy.Type.SOCKS) Socket(proxy) else Socket()
         try {
             when (proxy.type()) {
@@ -129,9 +134,7 @@ class WebClient(
                 }
 
                 // Looks the name up by itself.
-                Proxy.Type.SOCKS -> socket.connect(InetSocketAddress.createUnresolved(host, port), CONNECT_MILLIS)
-
-                else -> connectToOne(socket, publicAddresses(host), port, way)
+                else -> socket.connect(InetSocketAddress.createUnresolved(host, port), CONNECT_MILLIS)
             }
             return socket
         } catch (e: IOException) {
@@ -140,10 +143,27 @@ class WebClient(
         }
     }
 
-    private fun connectToOne(socket: Socket, addresses: List<InetAddress>, port: Int, way: WebTunnel.Way) {
-        val place = placeFor(way, addresses) ?: throw UnknownHostException("No address")
-        val patience = if (way == WebTunnel.Way.OnlyIpv6) IPV6_MILLIS else CONNECT_MILLIS
-        socket.connect(InetSocketAddress(place, port), patience)
+    /** A site often has several servers, and one of them can be down. */
+    private fun connectToAny(host: String, port: Int, way: WebTunnel.Way): Socket {
+        var failure: IOException = UnknownHostException("No address")
+        val places = try {
+            placesFor(way, publicAddresses(host))
+        } catch (e: IOException) {
+            throw explain(e)
+        }
+        val patience = when {
+            way == WebTunnel.Way.OnlyIpv6 -> IPV6_MILLIS
+            places.size > 1 -> ONE_OF_SEVERAL_MILLIS
+            else -> CONNECT_MILLIS
+        }
+        for (place in places) {
+            try {
+                return dial(InetSocketAddress(place, port), patience)
+            } catch (e: IOException) {
+                failure = e
+            }
+        }
+        throw explain(failure)
     }
 
     private fun askProxy(socket: Socket, host: String, port: Int) {
@@ -235,6 +255,10 @@ class WebClient(
         private const val CONNECT_SECONDS = 20L
         private const val CONNECT_MILLIS = CONNECT_SECONDS.toInt() * 1000
         private const val IPV6_MILLIS = 6_000
+
+        /** Both together are shorter than what the program behind the tunnel waits for. */
+        private const val ONE_OF_SEVERAL_MILLIS = 7_000
+        private const val MOST_PLACES = 2
         private const val MAX_REDIRECTS = 10
         private val redirects = setOf(301, 302, 303, 307, 308)
 
@@ -245,15 +269,35 @@ class WebClient(
             if (causes.any { it is CertificateException || it is SSLPeerUnverifiedException }) {
                 return WebProblem(ErrorCode.InsecureLink, "The certificate is not valid", cause = failure)
             }
-            return WebProblem(ErrorCode.ServerProblem, "The connection broke", canRetry = true, cause = failure)
+            return WebProblem(
+                ErrorCode.ServerProblem,
+                "The connection broke",
+                canRetry = true,
+                isPassing = true,
+                cause = failure
+            )
         }
 
-        /** Usually IPv4, because a name can have an address of the newer kind that this network cannot reach. */
-        internal fun placeFor(way: WebTunnel.Way, addresses: List<InetAddress>): InetAddress? = when (way) {
-            WebTunnel.Way.Usual -> addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull()
-            WebTunnel.Way.OnlyIpv6 -> addresses.firstOrNull { it is Inet6Address }
-        }
+        /**
+         * Where to connect to, the best first. Usually IPv4, because a name can have an address of the newer kind that
+         * this network cannot reach.
+         */
+        internal fun placesFor(way: WebTunnel.Way, addresses: List<InetAddress>): List<InetAddress> = when (way) {
+            WebTunnel.Way.Usual -> addresses.sortedByDescending { it is Inet4Address }
+            WebTunnel.Way.OnlyIpv6 -> addresses.filter { it is Inet6Address }
+        }.take(MOST_PLACES)
 
         private const val MAX_CAUSES = 10
+    }
+}
+
+private fun dialDirectly(place: InetSocketAddress, patience: Int): Socket {
+    val socket = Socket()
+    try {
+        socket.connect(place, patience)
+        return socket
+    } catch (e: IOException) {
+        socket.close()
+        throw e
     }
 }

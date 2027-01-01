@@ -94,6 +94,9 @@ interface JobDao {
         finishedAt: Long? = null
     ): Int
 
+    @Query("UPDATE job SET interruptions = 0 WHERE id = :id AND interruptions > 0")
+    suspend fun forgetInterruptions(id: String)
+
     @Query("UPDATE job SET any_network = 1 WHERE id = :id")
     suspend fun allowAnyNetwork(id: String)
 

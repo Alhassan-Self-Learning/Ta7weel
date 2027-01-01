@@ -14,11 +14,14 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import com.ta7weel.core.jobs.HostStop
 import com.ta7weel.core.jobs.NetworkNeed
+import com.ta7weel.core.jobs.NextRun
 import com.ta7weel.core.jobs.jobSystem
 import com.ta7weel.core.jobs.notice.JobNotices
 import com.ta7weel.core.model.JobKind
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -29,6 +32,8 @@ import kotlinx.coroutines.launch
  *
  * Asking for the job while it runs replaces it. Android can start the new run before it stops the old one, and
  * both arrive at this one service, so every run is kept apart by its [RUN].
+ *
+ * It also converts what it has downloaded when the user has left the app, see [convertToo].
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal class TransferService : JobService() {
@@ -41,6 +46,7 @@ internal class TransferService : JobService() {
         setNotification(params, NOTICE, jobSystem.firstNotice(JobKind.Download), JOB_END_NOTIFICATION_POLICY_REMOVE)
         val run = Run(params)
         runs.put(params.run, run)?.stop(HostStop.System)
+        latest = run
         run.start()
         return true
     }
@@ -63,28 +69,83 @@ internal class TransferService : JobService() {
         @Volatile
         private var stopReason = HostStop.System
 
+        /** The three below belong to it, because downloads end on other threads. */
+        private val lock = Any()
+        private var converting: Job? = null
+        private var timesAsked = 0
+        private var isEnding = false
+
         fun start() {
             work = scope.launch { host() }
         }
 
         fun stop(reason: HostStop) {
             stopReason = reason
+            if (latest === this) latest = null
+            synchronized(lock) {
+                isEnding = true
+                converting?.cancel()
+            }
             work?.cancel()
+        }
+
+        /** False when this run is about to end. */
+        fun convertToo(): Boolean = synchronized(lock) {
+            if (isEnding) return false
+            timesAsked++
+            if (converting == null) {
+                converting = scope.launch(start = CoroutineStart.LAZY) { convert() }.also { it.start() }
+            }
+            true
+        }
+
+        private suspend fun convert() {
+            try {
+                do {
+                    val seen = synchronized(lock) { timesAsked }
+                    jobSystem.planNext(JobKind.Conversion, jobSystem.host(JobKind.Conversion) { stopReason })
+                    val isDone = synchronized(lock) {
+                        // One that was asked for at the last moment may not have been seen.
+                        (timesAsked == seen).also { if (it) converting = null }
+                    }
+                } while (!isDone)
+            } catch (e: CancellationException) {
+                // The network is gone, which only matters to the downloads. Something else has to go on here.
+                if (stopReason == HostStop.System) jobSystem.planNext(JobKind.Conversion, NextRun())
+                throw e
+            }
+        }
+
+        /** Returns false at once when there are none. Then no new ones are taken either. */
+        private suspend fun waitForConversions(): Boolean {
+            val last = synchronized(lock) { converting.also { if (it == null) isEnding = true } } ?: return false
+            last.join()
+            return true
+        }
+
+        private fun CoroutineScope.showProgress(kind: JobKind) = launch {
+            jobSystem.progressNotices(kind).collect {
+                setNotification(params, NOTICE, it, JOB_END_NOTIFICATION_POLICY_REMOVE)
+            }
         }
 
         private suspend fun host() = coroutineScope {
             val jobs = jobSystem
-            val updates = launch {
-                jobs.progressNotices(JobKind.Download).collect {
-                    setNotification(params, NOTICE, it, JOB_END_NOTIFICATION_POLICY_REMOVE)
-                }
-            }
-            val next = jobs.host(JobKind.Download) { stopReason }
-            updates.cancel()
+            var next: NextRun?
+            do {
+                val downloads = showProgress(JobKind.Download)
+                next = jobs.host(JobKind.Download) { stopReason }
+                downloads.cancel()
+                val conversions = showProgress(JobKind.Conversion)
+                val hasWaited = waitForConversions()
+                conversions.cancel()
+            } while (hasWaited)
             runs.remove(params.run, this@Run)
+            if (latest === this@Run) latest = null
             // The same job can wait for the same network again. For anything else a new one is needed.
-            val waitsAgain = next?.network != null && next.network == params.need
-            val rest = if (waitsAgain) next.copy(network = null).takeIf { it.at != null } else next
+            val last = next
+            val waitsAgain = last?.network != null && last.network == params.need
+            val rest = if (waitsAgain) last.copy(network = null).takeIf { it.at != null } else last
             if (rest != null || !waitsAgain) jobs.planNext(JobKind.Download, rest)
             jobFinished(params, waitsAgain)
         }
@@ -92,6 +153,18 @@ internal class TransferService : JobService() {
 
     companion object {
         const val NEED = "network"
+
+        /** The run that started last. */
+        @Volatile
+        private var latest: Run? = null
+
+        /**
+         * Lets the run that goes on now do the conversions too. False when there is none.
+         *
+         * Everything else that Android starts for an app in the background waits while the phone sleeps. A song would
+         * then be downloaded, and only become an MP3 when somebody takes the phone in the hand.
+         */
+        fun convertToo(): Boolean = latest?.convertToo() == true
 
         /** Different for every time a run was asked for. */
         const val RUN = "run"

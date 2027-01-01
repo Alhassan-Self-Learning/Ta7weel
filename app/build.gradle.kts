@@ -8,8 +8,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "com.ta7weel.app"
-        versionCode = 120
-        versionName = "1.3.0"
+        versionCode = 130
+        versionName = "1.4.0"
     }
 
     // Stands for the media storage of Android.
@@ -117,6 +117,7 @@ dependencies {
 
     testImplementation(project(":testing"))
     testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Only its samples. The libraries it brings are for tests of screens.
     androidTestImplementation(project(":testing")) { isTransitive = false }

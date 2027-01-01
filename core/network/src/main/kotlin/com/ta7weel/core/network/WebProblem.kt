@@ -10,6 +10,8 @@ class WebProblem(
     message: String,
     /** Another try can succeed, without the user doing anything. */
     val canRetry: Boolean = false,
+    /** The connection is in trouble, and not the file. That can last for a while, and says nothing about the link. */
+    val isPassing: Boolean = false,
     /** How long the server wants to be left alone. */
     val retryAfter: Duration? = null,
     /** The address that was refused, when it is not the one that was asked for. */

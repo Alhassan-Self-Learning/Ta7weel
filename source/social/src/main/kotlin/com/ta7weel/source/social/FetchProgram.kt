@@ -9,11 +9,14 @@ import java.security.KeyStore
 import java.security.cert.Certificate
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,6 +93,14 @@ internal class PythonProgram(
                     process.destroyForcibly()
                 }
             }
+            // Counted and not measured. Android can freeze both programs for a while, and that is nobody's silence.
+            val silentChecks = AtomicInteger()
+            // Every wait of the program has a limit of its own. This is for whatever nobody thought of.
+            val watching = launch {
+                while (silentChecks.incrementAndGet() < MOST_SILENT_CHECKS) delay(CHECK_EVERY)
+                Log.w("Ta7weelFetch", "The program says nothing any more")
+                process.destroyForcibly()
+            }
             try {
                 val input = process.outputStream
                 val output = process.inputStream.bufferedReader()
@@ -100,8 +111,11 @@ internal class PythonProgram(
                 var last: JSONObject? = null
                 while (true) {
                     val line = hearing { output.readLine() } ?: break
+                    silentChecks.set(0)
+                    val event = eventIn(line)
+                    if (event == null || event.optString(EVENT) == "alive") continue
                     last?.let(onEvent)
-                    last = eventIn(line) ?: last
+                    last = event
                 }
                 currentCoroutineContext().ensureActive()
                 // The input stays open until here, because the program ends when it is closed.
@@ -109,6 +123,7 @@ internal class PythonProgram(
                     ?: throw ProgramDied("Python ended with ${exitCode(process)}")
             } finally {
                 ending.cancel()
+                watching.cancel()
                 process.destroyForcibly()
             }
         }
@@ -136,6 +151,11 @@ internal class PythonProgram(
         const val EVENT = "event"
         private const val PYTHON = "libpythonrun.so"
         private const val EXIT_SECONDS = 2L
+
+        private val CHECK_EVERY = 5.seconds
+
+        /** Four minutes. The riddle of YouTube is the longest time without a word, about a minute on a slow phone. */
+        private const val MOST_SILENT_CHECKS = 48
     }
 }
 

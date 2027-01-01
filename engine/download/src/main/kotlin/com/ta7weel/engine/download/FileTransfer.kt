@@ -209,7 +209,12 @@ class FileTransfer(private val web: WebClient) {
             if (total != null && done != total) {
                 // More than was promised is not the same file, and nothing can be added to it.
                 if (done > total) part.delete()
-                throw WebProblem(ErrorCode.ServerProblem, "Got $done of $total bytes", canRetry = true)
+                throw WebProblem(
+                    ErrorCode.ServerProblem,
+                    "Got $done of $total bytes",
+                    canRetry = true,
+                    isPassing = done < total
+                )
             }
         }
 

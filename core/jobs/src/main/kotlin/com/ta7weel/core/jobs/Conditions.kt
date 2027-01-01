@@ -23,25 +23,56 @@ enum class NetworkState {
 }
 
 /** What the phone allows at the moment. */
-data class Conditions(val network: NetworkState, val tooHot: Boolean)
+data class Conditions(
+    val network: NetworkState,
+    val tooHot: Boolean,
+    /** Another number after every change to another network, and when a network gets its internet back. */
+    val connection: Long = 0
+)
+
+private data class Connection(val state: NetworkState, val number: Long)
 
 internal fun watchConditions(context: Context): Flow<Conditions> =
-    combine(watchNetwork(context), watchHeat(context), ::Conditions).distinctUntilChanged().conflate()
+    combine(watchNetwork(context), watchHeat(context)) { connection, tooHot ->
+        Conditions(connection.state, tooHot, connection.number)
+    }.distinctUntilChanged().conflate()
 
-private fun watchNetwork(context: Context): Flow<NetworkState> = callbackFlow {
+private fun watchNetwork(context: Context): Flow<Connection> = callbackFlow {
     val manager = context.getSystemService(ConnectivityManager::class.java)
     val callback = object : ConnectivityManager.NetworkCallback() {
+        private var latest = Connection(NetworkState.None, 0)
+
+        /** Battery savers can take the network away from an app in the background, while the phone itself has one. */
+        private var isBlocked = false
+
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            trySend(networkState(capabilities))
+            latest = connection(network, capabilities)
+            tell()
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            isBlocked = blocked
+            tell()
         }
 
         override fun onLost(network: Network) {
-            trySend(NetworkState.None)
+            latest = Connection(NetworkState.None, 0)
+            tell()
+        }
+
+        private fun tell() {
+            trySend(if (isBlocked) latest.copy(state = NetworkState.None) else latest)
         }
     }
-    trySend(networkState(manager.getNetworkCapabilities(manager.activeNetwork)))
+    val active = manager.activeNetwork
+    trySend(connection(active, manager.getNetworkCapabilities(active)))
     manager.registerDefaultNetworkCallback(callback)
     awaitClose { manager.unregisterNetworkCallback(callback) }
+}
+
+private fun connection(network: Network?, capabilities: NetworkCapabilities?): Connection {
+    val hasInternet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    return Connection(networkState(capabilities), (network?.networkHandle ?: 0) * 2 + if (hasInternet) 1 else 0)
 }
 
 private fun networkState(capabilities: NetworkCapabilities?): NetworkState = when {

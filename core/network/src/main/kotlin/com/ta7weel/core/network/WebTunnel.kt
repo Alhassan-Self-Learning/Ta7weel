@@ -51,8 +51,16 @@ class WebTunnel(
 
     init {
         run("Ta7weelDoor") {
+            var failures = 0
             while (!isClosed) {
-                val visitor = door.accept()
+                val visitor = try {
+                    door.accept()
+                } catch (e: IOException) {
+                    // One visitor who hangs up at once must not shut out those after them.
+                    if (door.isClosed || ++failures > MOST_FAILURES) throw e
+                    continue
+                }
+                failures = 0
                 run("Ta7weelTunnel") { serve(visitor) }
             }
         }
@@ -137,6 +145,7 @@ class WebTunnel(
         private val Way.user get() = if (this == Way.OnlyIpv6) "ta7weel6" else "ta7weel"
         private const val PASSWORD_BYTES = 24
         private const val WAITING = 50
+        private const val MOST_FAILURES = 100
         private const val LONGEST_HEAD = 16 * 1024
         private val GREETING_MILLIS = TimeUnit.SECONDS.toMillis(20).toInt()
         private val order = Regex("CONNECT ([A-Za-z0-9.-]{1,253}):([0-9]{1,5}) HTTP/1\\.[01]")

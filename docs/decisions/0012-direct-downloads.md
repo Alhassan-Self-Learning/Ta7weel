@@ -12,7 +12,7 @@
 
 **A web page in the middle of a download does not end it.** A hotel Wi-Fi answers every request with its sign-in page. While resuming, such an answer pauses the job after five tries, and the first part stays.
 
-**No network costs no try.** The job waits, and Android starts it again. A try that got further than the one before resets the count.
+**No network costs no try.** The job waits, and Android starts it again. A try that got further than the one before resets the count. Since [0025](0025-steady-downloads.md) a broken connection is picked up at once, and tried for hours.
 
 **Only formats that Ta7weel recognises are saved.** The first bytes decide. A web page is only accepted when the server says that it is an attachment. Apps and other programs are refused.
 

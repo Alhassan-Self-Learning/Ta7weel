@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[2] / 'main/assets/downloader/fetch.py'
@@ -208,6 +209,70 @@ class Explaining(unittest.TestCase):
         self.assertEqual('broken', fetch.explain(first))
 
 
+class BadConnections(unittest.TestCase):
+    """What becomes of a download when the connection breaks, with a site that says what the test wants."""
+
+    YOUTUBE = {'site': 'youtube', 'task': 'fetch', 'proxy': 'old', 'proxy6': 'new', 'quickjs': '/js'}
+
+    def setUp(self):
+        for name, stand_in in {'say': lambda *_, **__: None, 'time.sleep': lambda _: None}.items():
+            patch = unittest.mock.patch.object(fetch.time if '.' in name else fetch, name.split('.')[-1], stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.asked = []
+
+    def load(self, *tries):
+        """Each of [tries] is how many bytes there are at its end, and the fault that ended it."""
+        left = list(tries)
+
+        def task(_yt_dlp, order, _logger, turn, trip):
+            self.asked.append(order['proxy'])
+            done, fault = left.pop(0)
+            meter = fetch.Meter(trip)
+            meter.expect([], 0)
+            meter.hook({'info_dict': {'format_id': 'v'}, 'downloaded_bytes': done})
+            if fault:
+                raise fault
+            return 'whole'
+
+        return fetch.persist(task, None, self.YOUTUBE, fetch.Quiet())
+
+    def test_a_broken_connection_never_leads_to_the_address_that_is_turned_away(self):
+        cut = ConnectionResetError('reset by peer')
+        tries = [(number * 1_000_000, cut) for number in range(1, 30)]
+        self.assertEqual('whole', self.load(*tries, (30_000_000, None)))
+        self.assertEqual({'new'}, set(self.asked))
+
+    def test_without_getting_further_it_ends_and_says_what_is_wrong(self):
+        cut = ConnectionResetError('reset by peer')
+        bot = Exception('Sign in to confirm you’re not a bot')
+        with self.assertRaises(ConnectionResetError):
+            self.load((1_000_000, cut), *[(1_000_000, cut)] * 20)
+        self.assertLess(len(self.asked), 9)
+        # In another network the way that worked may be gone.
+        self.assertEqual({'old', 'new'}, set(self.asked))
+        with self.assertRaisesRegex(Exception, 'bot'):
+            self.load(*[(0, bot)] * 9)
+
+    def test_a_site_that_crawls_is_asked_for_new_addresses_twice(self):
+        clock = iter(range(0, 100_000, 5))
+        with unittest.mock.patch.object(fetch.time, 'monotonic', lambda: next(clock)):
+            trip = fetch.Trip()
+            slow = 0
+            for _ in range(5):
+                meter = fetch.Meter(trip)
+                try:
+                    for step in range(20):
+                        meter.hook({'info_dict': {'format_id': 'v'}, 'downloaded_bytes': step * 5_000})
+                except fetch.TooSlow as error:
+                    self.assertEqual('connection', fetch.explain(error))
+                    slow += 1
+            self.assertEqual(fetch.SLOW_TRIES, slow)
+            meter = fetch.Meter(fetch.Trip())
+            for step in range(100):
+                meter.hook({'info_dict': {'format_id': 'v'}, 'downloaded_bytes': step * 5 * 60_000})
+
+
 FAKE = '''
 import os
 from types import SimpleNamespace
@@ -340,7 +405,8 @@ class Running(unittest.TestCase):
             process.stdin.flush()
             events = [json.loads(line) for line in process.stdout]
         self.assertEqual(0, process.returncode)
-        return events
+        # These only say that it still works on it.
+        return [event for event in events if event['event'] != 'alive']
 
     def test_it_says_its_version(self):
         self.assertEqual([{'event': 'ready', 'version': '2099.01.01', 'engine': None}], self.ask(task='check'))

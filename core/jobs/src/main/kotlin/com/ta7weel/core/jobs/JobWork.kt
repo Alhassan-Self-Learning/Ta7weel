@@ -92,5 +92,10 @@ class RetryLater(
     val gotFurther: Boolean = false,
     /** The next run goes on where this one stopped. After too many tries the job then pauses and keeps its files. */
     val canContinue: Boolean = false,
+    /**
+     * The connection or the other side is in trouble, and nothing is wrong with the job. That can last for hours, so a
+     * download is tried for much longer before the user is asked.
+     */
+    val isPassing: Boolean = false,
     cause: Throwable? = null
 ) : FileProblem(code, message, cause)
