@@ -19,7 +19,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - Only the job system changes job state.
 - Every text appears in both `values` and `values-ar`. Numbers go in as text from `ValueFormatter`, never as `%d`.
 - Public posts on YouTube, TikTok, Instagram and X, and songs on SoundCloud, go through `:source:social` and nothing else (decisions 0022 and 0023): no accounts, no cookies of the user, nothing private or protected.
-- No code contacts the other restricted platforms: Facebook, Snapchat, Reddit, Threads, Telegram, WhatsApp. Those links get the guided hand-off with no network request.
+- No code contacts the other restricted platforms: Facebook, Snapchat, Reddit, Threads, Telegram, WhatsApp. Those links get the guided hand-off with no network request, also in the browser.
 - Never weaken, skip or delete a test to make a build pass.
 - Do not add a permission, dependency, network host or module the blueprint does not list. Stop and explain why it is needed.
 - No analytics, ads, crash upload or remote configuration.
@@ -59,7 +59,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `engine/office/.../pages/`: Office to PDF. `OfficeProcess` asks `OfficePageService`, which runs LibreOffice in the process `:office`, one document each. For the emulators build with `-PlibreOfficeProcessor=x86_64`. It never runs in Robolectric, so changes are only proven in `OfficePagesOnDeviceTest`.
 - `testing/samples/`: `make_samples.py` makes every sample picture, `make_media_samples.py` every video and sound (ffmpeg), `make_documents.py` every document and `make_office.py` every Office file. They need Python packages, which the build does not.
 - `app/src/androidTest/java/org/example/sharing/`: the second app of the emulator tests. Java, because its process has no Kotlin.
-- `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.
+- `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client. The pages of the browser are the one exception, see below.
 - `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.
 - `app/src/tools/.../TestServer.kt`: the one server name that may have a private address. Only in the debug build and the rehearsal.
 - `.github/scripts/download_drills.py`: crash, repeated kills, broken connections, a sleeping phone, changed file, network and restart, with a real download and checksums.
@@ -68,6 +68,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/files/.../SavedFiles.kt`: finds, deletes, renames and moves files that are saved already. It never asks the user, it returns what to ask.
 - `core/files/src/sharedTest/`: stand-ins for Android's media storage and a storage app, for the tests of several modules.
 - Linked jobs ("download then convert"): `NewJob.then` makes them, `JobSnapshot.current` is the half that counts now. See `docs/decisions/0016-library-history-and-batch.md`.
+- `feature/intake/.../browser/`: the browser (decision 0026). `BrowserTab` is the WebView and the only way to the internet beside `:core:network`, `PageRules` decides what it may open, `PageWatcher` finds the videos. Robolectric has no pages, so changes are only proven in `BrowserOnDeviceTest` in `:app`, where a proxy sees every request.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
 - `:testing`: `SampleJobs` fills the history and `SampleFiles` the library for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 - `docs/hardening/`: what Stage 13 found and measured: security, speed, devices.

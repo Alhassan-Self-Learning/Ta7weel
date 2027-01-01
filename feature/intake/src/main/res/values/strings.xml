@@ -114,4 +114,31 @@
     <string name="intake_private_body">Ta7weel only uses addresses on the internet. It never contacts the devices around you.</string>
     <string name="intake_nothing_title">Nothing arrived</string>
     <string name="intake_nothing_body">The other app sent no file and no link. Save the file on the phone, then choose it in Ta7weel.</string>
+    <!-- The browser. Above its field for addresses and words to search for. -->
+    <string name="browser_field">Search with DuckDuckGo</string>
+    <string name="browser_close">Close the browser</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Load again</string>
+    <string name="browser_stop">Stop loading</string>
+    <string name="browser_progress">Loading the page</string>
+    <string name="browser_insecure">Not encrypted</string>
+    <string name="browser_start_title">Find a video</string>
+    <string name="browser_start_body">Search, or type the address of a page. When it has a video, the download button lights up. Cookies and the pages you visited are deleted when you close the browser.</string>
+    <string name="browser_download">Download video</string>
+    <string name="browser_nothing">No video yet</string>
+    <string name="browser_hint">Play the video for a moment. Protected videos and some players stay out of reach.</string>
+    <string name="browser_refused">This address is not on the internet, or it is not complete.</string>
+    <string name="browser_missing_title">This phone cannot show web pages</string>
+    <string name="browser_missing_body">Switch on Android System WebView in the settings of the phone, and try again.</string>
+    <string name="browser_crashed_title">The page has stopped</string>
+    <string name="browser_crashed_body">It may have needed too much memory. Search or open it again above.</string>
+    <string name="browser_sheet_looking">Looking at the videos</string>
+    <string name="browser_sheet_title">Videos on this page</string>
+    <string name="browser_sheet_body">Found on this page. Advertisements can be among them.</string>
+    <string name="browser_sheet_stream">Stream</string>
+    <!-- Width and height in pixels, already formatted. -->
+    <string name="browser_sheet_size">%1$s × %2$s</string>
+    <!-- %1$s is the name of a platform, such as YouTube. -->
+    <string name="browser_sheet_post">Open the post from %1$s</string>
 </resources>

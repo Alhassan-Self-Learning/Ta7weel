@@ -50,6 +50,9 @@ class Navigator private constructor(current: Destination, private val stacks: Ma
         stack.add(route)
     }
 
+    /** Also when another destination is in front of it. */
+    fun isOpen(route: Route): Boolean = stacks.values.any { route in it }
+
     fun back() {
         val stack = stacks.getValue(current)
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else current = Destination.Convert

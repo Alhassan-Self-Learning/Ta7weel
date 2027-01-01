@@ -111,6 +111,14 @@ class StreamDownloadTest {
         assertEquals(100, around.percents.last())
     }
 
+    /** Many sites give the parts only to their own pages. */
+    @Test
+    fun theListAndEveryPartSayWhereTheStreamWasFound() {
+        around.referer = "https://videos.example.org/"
+        assertWhole(run("/hls/index.m3u8"))
+        assertEquals(setOf("https://videos.example.org/"), server.requests.map { it.headers["Referer"] }.toSet())
+    }
+
     @Test
     fun takesTheBestQualityAndItsSound() {
         assertWhole(run("/hls/index.m3u8"))

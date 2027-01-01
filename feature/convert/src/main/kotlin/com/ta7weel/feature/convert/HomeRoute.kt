@@ -54,6 +54,7 @@ fun HomeRoute(
     onChooseFiles: () -> Unit,
     onChoosePhotos: () -> Unit,
     onLink: (String) -> Unit,
+    onBrowse: () -> Unit,
     onPreset: (id: String, anyFile: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {}
@@ -71,6 +72,7 @@ fun HomeRoute(
         onChooseFiles = onChooseFiles,
         onChoosePhotos = onChoosePhotos,
         onLink = onLink,
+        onBrowse = onBrowse,
         onPreset = { tapped -> onPreset(tapped.id, presets?.find { it.id == tapped.id }?.needsFilePicker == true) },
         onRetry = model::reload,
         modifier = modifier,

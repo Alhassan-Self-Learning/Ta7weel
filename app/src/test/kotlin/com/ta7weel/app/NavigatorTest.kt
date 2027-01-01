@@ -5,6 +5,8 @@ import com.ta7weel.app.navigation.Destination
 import com.ta7weel.app.navigation.Navigator
 import com.ta7weel.app.navigation.Route
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavigatorTest {
@@ -39,6 +41,22 @@ class NavigatorTest {
         navigator.open(Route.JobDetail("b"))
         navigator.open(Route.JobDetail("b"))
         assertEquals(listOf(Route.Convert, Route.Activity, Route.JobDetail("b")), navigator.backStack)
+    }
+
+    /** The page stays open behind the list of tasks, and behind the sheet with its videos. */
+    @Test
+    fun theBrowserIsOpenUntilItIsLeft() {
+        navigator.open(Route.Browser)
+        navigator.open(Route.Intake())
+        navigator.select(Destination.Activity)
+        assertTrue(navigator.isOpen(Route.Browser))
+        val saved = with(Navigator.Saver) { SaverScope { true }.save(navigator) }
+        assertTrue(checkNotNull(Navigator.Saver.restore(checkNotNull(saved))).isOpen(Route.Browser))
+        navigator.select(Destination.Convert)
+        navigator.back()
+        assertEquals(Route.Browser, navigator.backStack.last())
+        navigator.back()
+        assertFalse(navigator.isOpen(Route.Browser))
     }
 
     @Test

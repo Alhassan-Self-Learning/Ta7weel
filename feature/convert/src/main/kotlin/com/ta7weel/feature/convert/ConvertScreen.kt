@@ -54,6 +54,7 @@ fun ConvertScreen(
     onChooseFiles: () -> Unit,
     onChoosePhotos: () -> Unit,
     onLink: (String) -> Unit,
+    onBrowse: () -> Unit,
     onPreset: (PresetUi) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,7 +85,15 @@ fun ConvertScreen(
                     DesignR.drawable.ic_image
                 )
             }
-            LinkField(offline, onLink)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                LinkField(offline, onLink)
+                QuietButton(
+                    stringResource(R.string.convert_browse),
+                    onBrowse,
+                    Modifier.fillMaxWidth(),
+                    DesignR.drawable.ic_web
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 when (state) {
                     ConvertUiState.Loading -> {

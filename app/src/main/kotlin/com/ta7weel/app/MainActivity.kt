@@ -17,6 +17,7 @@ import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.settings.AppearanceSettings
 import com.ta7weel.core.settings.LanguageSettings
 import com.ta7weel.feature.intake.IntakeViewModel
+import com.ta7weel.feature.intake.browser.BrowserViewModel
 import com.ta7weel.feature.settings.LookActions
 import com.ta7weel.feature.settings.LookSettings
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
     lateinit var appearanceSettings: AppearanceSettings
 
     private val intake: IntakeViewModel by viewModels()
+    private val browser: BrowserViewModel by viewModels()
 
     /** True from a tap on a notification until the list of jobs is open. */
     private var jobsAsked by mutableStateOf(false)
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
                         onOpenTestJobs = testJobsOpener(this)
                     ),
                     intake = intake,
+                    browser = browser,
                     jobsAsked = jobsAsked,
                     onJobsShown = { jobsAsked = false }
                 )

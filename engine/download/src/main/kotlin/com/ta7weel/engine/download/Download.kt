@@ -15,7 +15,9 @@ class DownloadRequest(
     /** What may still be written. Asked again and again, because other apps write too. */
     val freeBytes: () -> Long,
     /** The finished file will be copied once more on the same storage. */
-    val isCopiedLater: Boolean = true
+    val isCopiedLater: Boolean = true,
+    /** The site that showed the file in the browser. Many servers give their videos only to their own pages. */
+    val referer: String? = null
 )
 
 /** What has to be remembered to continue a download. It survives the app. */

@@ -96,6 +96,17 @@ class PhoneNavigationTest {
         compose.onNodeWithText("Save it in YouTube first").assertDoesNotExist()
     }
 
+    /** The page needs the room of the bar. Only the emulator tests have real pages. */
+    @Test
+    fun theBrowserOpensWithoutTheBarAndClosesAgain() {
+        compose.onNodeWithText("Browse for videos").performScrollTo().performClick()
+        compose.awaitText("Find a video").assertIsDisplayed()
+        compose.onNodeWithText("Library").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close the browser").performClick()
+        compose.awaitText("Choose files").assertIsDisplayed()
+        compose.onNodeWithText("Library").assertIsDisplayed()
+    }
+
     /** Android ends the permission for picked files together with the app. An empty sheet would help nobody. */
     @Test
     fun theSheetIsGoneWhenItsFilesAre() {

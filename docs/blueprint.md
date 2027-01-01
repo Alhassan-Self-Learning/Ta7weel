@@ -138,7 +138,8 @@ Version 1.0 converts and organises media offline and downloads from permitted so
 ### Not in version 1.0
 
 - PDF to editable DOCX. On-device results are poor, so the app offers text extraction and says so.
-- Reading text in scanned pages (OCR), cloud sync, a built-in browser, and video editing beyond trim and mute.
+- Reading text in scanned pages (OCR), cloud sync, and video editing beyond trim and mute.
+- A built-in browser. It came later, for finding videos ([0026](decisions/0026-browser.md)).
 - Anything protected by DRM. The app says the file is protected and stops.
 
 ## Technology stack and architecture
@@ -323,7 +324,7 @@ Downloads run through one OkHttp-based engine that can stop at any byte and cont
 - Run 2 downloads at once by default and at most 4. Never split one file across connections, which strains small servers.
 - Retry timeouts and 5xx errors up to 5 times with growing, randomised delays, and for about three hours when the file was fine before or the connection is the problem ([0025](decisions/0025-steady-downloads.md)). Obey `Retry-After`. Never retry 401, 403, 404 or 410.
 - Check free space before starting and while running. Keep 200 MB free.
-- Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because these platforms answer nothing else ([0022](decisions/0022-link-downloads.md)).
+- Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because these platforms answer nothing else ([0022](decisions/0022-link-downloads.md)). The browser of the app is Android's WebView and says so ([0026](decisions/0026-browser.md)).
 - Hosts that the app contacts by itself: only `github.com` and the servers it leads to, for a newer yt-dlp, after a link to one of the five platforms was used. The user can switch it off.
 
 ### Link rules

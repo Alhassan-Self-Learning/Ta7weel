@@ -29,3 +29,4 @@ One file per decision, numbered in order. An entry says what was decided, why, a
 | [0023](0023-soundcloud.md) | Songs on SoundCloud are saved as MP3 | 2026-12-25 |
 | [0024](0024-delete-single-tasks.md) | Single finished tasks can be deleted from Activity | 2026-12-25 |
 | [0025](0025-steady-downloads.md) | Downloads only pause when nothing else is left | 2026-12-30 |
+| [0026](0026-browser.md) | A browser inside Ta7weel, for finding videos | 2027-01-01 |

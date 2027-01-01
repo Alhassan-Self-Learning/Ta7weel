@@ -42,7 +42,7 @@ Address of the privacy policy: `https://github.com/Alhassan-Self-Learning/Ta7wee
 
 - Category: Tools. No ads, nothing to buy, no account, so no login for the reviewers.
 - Age: 13 and older. The app is not made for children, and a younger target group brings more rules.
-- Content rating: no violence, no chat, no user content shared inside the app. The app opens links that the user gives, but it is no browser.
+- Content rating: no violence, no chat, no user content shared inside the app. The app opens links that the user gives, and since 1.5 it has a browser for the open internet. So a store that asks about unrestricted web access gets a yes, and the rating may become higher.
 - The store texts name no site and promise no "any video". `store_check.py` refuses such words, in both languages.
 
 ## Points for a lawyer in Oman

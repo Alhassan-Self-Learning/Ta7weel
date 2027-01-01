@@ -1,6 +1,6 @@
 # Privacy
 
-Ta7weel (تحويل) converts files on your phone and downloads files from links that you give it. This page says what it does with your data. It is valid from version 1.1.
+Ta7weel (تحويل) converts files on your phone and downloads files from links that you give it. This page says what it does with your data. It is valid from version 1.5.
 
 ## In short
 
@@ -14,13 +14,23 @@ The place where a photo was taken is removed from converted copies. You can keep
 
 ## The internet
 
-Ta7weel uses the internet only for a link that you give it. It then connects to the server in that link, to the servers that this one names for the file, and to the public interface of Mastodon, Bluesky, PeerTube, Wikimedia Commons, the Internet Archive or a podcast, if the link leads there. The same goes for a post on Instagram, TikTok, X or YouTube, and for a song on SoundCloud. Opening a post in Ta7weel already asks for it, so that you can choose from what is in it. The same happens with a link to another site that looks like such a post. For all other links, nothing is sent before you tap Download.
+Ta7weel uses the internet only for a link that you give it and for the pages that you open in its browser. For a link, it connects to the server in that link, to the servers that this one names for the file, and to the public interface of Mastodon, Bluesky, PeerTube, Wikimedia Commons, the Internet Archive or a podcast, if the link leads there. The same goes for a post on Instagram, TikTok, X or YouTube, and for a song on SoundCloud. Opening a post in Ta7weel already asks for it, so that you can choose from what is in it. The same happens with a link to another site that looks like such a post. For all other links, nothing is sent before you tap Download.
 
 These servers see what every website sees: your internet address, what is asked for, and the name and version of the app. Instagram, SoundCloud, TikTok, X and YouTube are asked by the free program yt-dlp inside Ta7weel, which asks as a web browser does and not under the name of the app. You are never signed in, and Ta7weel has no access to your accounts there. What these sites give a visitor on the way, such as a cookie, is used for this one link and then thrown away. What a server does with this is described in its own privacy policy.
 
 These five sites change often. So after you have used a link to one of them, Ta7weel looks on GitHub for a newer version of yt-dlp, once a day at most, or at once when a link does not work. GitHub sees your internet address, and never which link you use. You can switch this off in the settings.
 
 For links to Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp, Ta7weel sends nothing at all. It only shows how to share your files from their own apps.
+
+## The browser
+
+"Browse for videos" opens a browser inside Ta7weel. What you search for goes to DuckDuckGo, and every page that you open connects to its own website and to the servers that this page uses. They see what they see in every browser: your internet address, what is asked for, and that it is the browser of an app on Android. Ta7weel looks on your phone for videos in the page. It does not send anyone which pages you visit.
+
+The browser is a part of Android, made by Google on most phones. It may compare addresses with Google's list of dangerous websites, to warn you. It sends no usage data.
+
+When you download a video from a page, its server learns on which website you found it, but gets none of your cookies. The browser does not open Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp.
+
+When you close the browser, its cookies, its stored data and the pages you visited are deleted. Ta7weel keeps no list of them.
 
 ## What stays on your phone
 

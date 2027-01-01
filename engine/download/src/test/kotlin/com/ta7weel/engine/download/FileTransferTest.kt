@@ -95,6 +95,20 @@ class FileTransferTest {
         assertEquals("identity", server.requests.single().headers["Accept-Encoding"])
     }
 
+    @Test
+    fun saysWhereAFileWasFoundAlsoWhenItContinues() {
+        around.referer = "https://videos.example.org/"
+        breakOff()
+        assertComplete(file())
+        assertEquals(List(2) { around.referer }, server.requests.map { it.headers["Referer"] })
+    }
+
+    @Test
+    fun saysNothingAboutWhereAPastedLinkIsFrom() {
+        file()
+        assertNull(server.requests.single().headers["Referer"])
+    }
+
     // Resume
 
     @Test

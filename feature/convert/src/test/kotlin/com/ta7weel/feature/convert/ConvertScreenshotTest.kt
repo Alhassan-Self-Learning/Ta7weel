@@ -164,6 +164,7 @@ private fun Screen(state: ConvertUiState, offline: Boolean = false) = ConvertScr
     onChooseFiles = {},
     onChoosePhotos = {},
     onLink = {},
+    onBrowse = {},
     onPreset = {},
     onRetry = {}
 )
