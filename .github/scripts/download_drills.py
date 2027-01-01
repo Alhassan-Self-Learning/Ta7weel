@@ -200,34 +200,6 @@ def drill_kills(port):
     expect_continued(70)
 
 
-def drill_stopped(port):
-    """What the cleaner of a phone does. Nobody has paused anything, so opening the app is all it takes."""
-    job = start(port)
-    for percent in (15, 40):
-        wait_for_part(job, percent)
-        phone.go_home()
-        shell(f"am force-stop {APP}")
-        wait("the end of the app", lambda: not shell(f"pidof {APP}", check=False), 20)
-        state = phone.jobs()[0]
-        expect(state["state"] != "Paused", "It says that somebody has paused it")
-        phone.open_app()
-    if phone.sdk() >= 34:
-        wait_for_part(job, 60)
-        phone.go_home()
-        # Only the work is taken away, and the app stays. Android gives the same reason for it.
-        print("  " + shell(f"cmd jobscheduler cancel {APP} {phone.TRANSFER_JOB}", check=False))
-        time.sleep(3)
-        expect(phone.jobs()[0]["state"] != "Paused", "It says that somebody has paused it")
-        print(f"  Without its work: {phone.jobs()[0]['state']}. Nobody opens the app")
-    try:
-        wait_for_states(["Done"], 120)
-    except DrillFailed:
-        print(phone.waiting_reasons())
-        raise
-    expect_same_file()
-    expect_continued(40)
-
-
 def drill_cuts(port):
     """A server, or a network, that ends every connection after a few seconds."""
     job = start(port, cut_after=3_000_000)
@@ -348,7 +320,6 @@ def drill_restart(port):
 DRILLS = {
     "crash": drill_crash,
     "kills": drill_kills,
-    "stopped": drill_stopped,
     "cuts": drill_cuts,
     "asleep": drill_asleep,
     "changed": drill_changed,

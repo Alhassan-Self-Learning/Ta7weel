@@ -52,15 +52,15 @@ internal class TransferService : JobService() {
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
+        val byUser = params.stopReason == JobParameters.STOP_REASON_USER
         Log.i(TAG, "Android stopped a transfer. Reason: ${params.stopReason}")
-        runs.remove(params.run)?.stop(HostStop.System)
-        if (params.stopReason == JobParameters.STOP_REASON_USER) jobSystem.onStoppedFromOutside(JobKind.Download)
+        runs.remove(params.run)?.stop(if (byUser) HostStop.User else HostStop.System)
         // Android lets the same job wait before it starts again, even when another network is there already. A new one
         // starts at once, but Android only takes it while the app is visible.
         val asksAnew = params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY &&
             startTransfer(this, params.need)
         // True asks for the same job again. It ends at once if everything was cancelled in the meantime.
-        return !asksAnew
+        return !byUser && !asksAnew
     }
 
     private inner class Run(private val params: JobParameters) {

@@ -62,7 +62,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/network/`: the only way to the internet. `WebClient` checks every address, redirect and resolved name. Nothing else builds an HTTP client.
 - `engine/download/`: `FileTransfer` for files, `StreamDownload` for HLS and DASH. `app/.../DownloadWork.kt` connects it to the jobs.
 - `app/src/tools/.../TestServer.kt`: the one server name that may have a private address. Only in the debug build and the rehearsal.
-- `.github/scripts/download_drills.py`: crash, repeated kills, force-stops, broken connections, a sleeping phone, changed file, network and restart, with a real download and checksums.
+- `.github/scripts/download_drills.py`: crash, repeated kills, broken connections, a sleeping phone, changed file, network and restart, with a real download and checksums.
 - Problems of the connection are `isPassing` (`WebProblem`, `RetryLater`) and get hours of tries, all others five. See `docs/decisions/0025-steady-downloads.md`.
 - `feature/library/`: `LibraryViewModel` holds the list, the ticked files and the open question. `LibraryQuestions` shows the dialogs, once for the whole app.
 - `core/files/.../SavedFiles.kt`: finds, deletes, renames and moves files that are saved already. It never asks the user, it returns what to ask.

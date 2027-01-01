@@ -149,32 +149,14 @@ class TransferServiceTest {
         assertEquals("The conversion needs another place now", false, TransferService.convertToo())
     }
 
-    /**
-     * The cleaner of a phone stops an app like this. Android calls that "by the user". Its own button in the list of
-     * active apps ends the process and tells nobody, so a run that hears of it was never stopped with that one.
-     */
-    @Test
-    fun aPhoneThatStopsTheAppDoesNotPauseTheDownload() {
-        val run = run("first")
-        service.onStartJob(run)
-        waitFor(JobState.Running)
-        phone.scheduled.clear()
-        giveReason(run, JobParameters.STOP_REASON_USER)
-        service.onStopJob(run)
-        waitFor(JobState.Queued)
-        // The app is still there, so it can ask for time again by itself.
-        waitUntil { phone.scheduled.isNotEmpty() }
-        assertEquals(JobKind.Download, phone.scheduled.first().first)
-        assertEquals("The user should hear what helps", true, phone.jobs.needsBackgroundHelp.value)
-    }
-
-    private fun lose(run: JobParameters) = giveReason(run, JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY)
-
-    private fun giveReason(run: JobParameters, reason: Int) {
+    private fun lose(run: JobParameters) {
         ReflectionHelpers.callInstanceMethod<Unit>(
             run,
             "setStopReason",
-            ClassParameter.from(Int::class.javaPrimitiveType, reason),
+            ClassParameter.from(
+                Int::class.javaPrimitiveType,
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY
+            ),
             ClassParameter.from(Int::class.javaPrimitiveType, 0),
             ClassParameter.from(String::class.java, "")
         )

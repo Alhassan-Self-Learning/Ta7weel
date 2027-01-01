@@ -47,7 +47,10 @@ internal enum class HostStop {
     System,
 
     /** The six hours a day are used up. Only opening the app gives new time. */
-    TimeLimit
+    TimeLimit,
+
+    /** The user stopped the notification's work from outside the app. */
+    User
 }
 
 internal enum class NetworkNeed { Any, Unmetered }
@@ -73,8 +76,6 @@ internal class Timing(
      * gives a download no such time again before the app is opened.
      */
     val stayFor: Duration = 7.minutes,
-    /** An app that is still there after so long was not closed for good. */
-    val askAgainAfter: Duration = 10.seconds,
     /** A download that got this much further is not the reason why the app was killed. */
     val realProgress: Long = 1024 * 1024
 )
@@ -383,6 +384,7 @@ internal class QueueRunner(private val kind: JobKind, private val parts: RunnerP
                 val stopped = when (reason) {
                     HostStop.System -> store.move(job.id, JobEvent.Interrupt)
                     HostStop.TimeLimit -> store.move(job.id, JobEvent.Pause, ErrorCode.TimeLimit)
+                    HostStop.User -> store.move(job.id, JobEvent.Pause)
                 }
                 workers[job.id]?.cancel()
                 if (stopped != null && reason == HostStop.TimeLimit) parts.onSettled(stopped)

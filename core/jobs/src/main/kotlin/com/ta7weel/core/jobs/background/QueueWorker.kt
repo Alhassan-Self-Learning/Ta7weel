@@ -38,12 +38,7 @@ internal class QueueWorker(context: Context, parameters: WorkerParameters) : Cor
                     jobs.progressNotices(kind).collect { notifications.notify(JobNotices.progressId(kind), it) }
                 }
             }
-            try {
-                jobs.host(kind) { reason() }
-            } finally {
-                if (isStoppedFromOutside) jobs.onStoppedFromOutside(kind)
-                updates.cancel()
-            }
+            jobs.host(kind) { reason() }.also { updates.cancel() }
         }
         jobs.planNext(kind, next)
         return Result.success()
@@ -70,12 +65,10 @@ internal class QueueWorker(context: Context, parameters: WorkerParameters) : Cor
             }
         )
 
-    private val isStoppedFromOutside: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && stopReason == WorkInfo.STOP_REASON_USER
-
     private fun reason(): HostStop = when {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> HostStop.System
         stopReason == WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT -> HostStop.TimeLimit
+        stopReason == WorkInfo.STOP_REASON_USER -> HostStop.User
         else -> HostStop.System
     }
 

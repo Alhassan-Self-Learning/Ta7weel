@@ -109,7 +109,7 @@ class JobSystem internal constructor(
     private val now: () -> Long,
     private val scope: CoroutineScope,
     lowMemory: Boolean = false,
-    private val timing: Timing = Timing()
+    timing: Timing = Timing()
 ) {
     private val dao = database.jobs()
     private val store = JobStore(database, now)
@@ -436,22 +436,6 @@ class JobSystem internal constructor(
     internal suspend fun host(kind: JobKind, onStop: () -> HostStop): NextRun? {
         recovery.await()
         return runners.getValue(kind).work(onStop)
-    }
-
-    /**
-     * Android took the work away and calls that "by the user". It also says so when the cleaner of a phone stops the
-     * app, and never when somebody uses its own button for that, because that one ends the process without a word.
-     * So nobody has paused these jobs. They stay in the queue.
-     *
-     * Android does not start such work again by itself. Most of the time the app is closed too, and goes on when it is
-     * opened. Where it is still there after a while, it asks for time itself.
-     */
-    internal fun onStoppedFromOutside(kind: JobKind) {
-        stops.recordNow()
-        scope.launch {
-            delay(timing.askAgainAfter)
-            ensureRunning(kind)
-        }
     }
 
     internal suspend fun isRunning(kind: JobKind): Boolean = runners.getValue(kind).isOpen()

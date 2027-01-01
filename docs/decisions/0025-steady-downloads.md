@@ -6,7 +6,6 @@
 | --- | --- |
 | After five failed tries, about five minutes, a download paused for good. A long tunnel, a tired router or a battery saver that takes the network away was enough, and it hit the whole queue | Up to 40 tries, about three hours, as long as the connection or the server is the problem and not the file |
 | After the phone had ended the app three times, a download paused, even when it had got further each time | Every megabyte that arrives starts the count again |
-| When the phone stopped the app, for example with its cleaner, the download said "Paused" as if the user had done it, and stayed that way (found on the owner's phone on 2026-12-31) | It stays in the queue and goes on when the app is opened, or by itself when the app is still there after ten seconds |
 | A paused download stayed paused | Opening the app continues what a problem has paused. What the user has paused stays that way |
 | A wait of minutes went on when another network was there already | A new network, or internet that is back on the old one, ends the wait. So does opening the app, and the button "Try now" |
 | Three broken connections sent a YouTube download to the other address of the phone, which YouTube may refuse with "not a bot" | The address that worked is kept. After each piece that arrives there are new tries |
@@ -23,8 +22,6 @@
 
 **The tunnel for yt-dlp** tries a second server of a site when the first does not answer, and one bad moment no longer switches IPv6 off for the whole download.
 
-**Who is "the user"?** Android gives the reason `STOP_REASON_USER` when an app is force-stopped. Ta7weel took that for the user's own pause. But [the button in Android's list of active apps ends the process without telling the app](https://developer.android.com/develop/background-work/background-tasks/uidt#stop-user), so a stop that the app hears of never comes from there. Only the buttons in Ta7weel pause a download now. That Xiaomi's cleaner stops apps in this way is reported by many developers, and is not written down by Xiaomi. A download that an older version has paused like this looks the same as one paused by the user, so it has to be continued by hand once.
-
 **What Ta7weel cannot change.** A phone can forbid an app to work in the background. On Xiaomi that is "Battery saver" with "No restrictions" and "Autostart", on Samsung "Never sleeping apps". The help screen names both. A download then waits, and goes on when the app is opened.
 
 **What was tested where**
@@ -33,7 +30,6 @@
 | --- | --- | --- | --- | --- |
 | Tries for hours, another network, opening the app, the user's own pause | Yes | | | |
 | Ended five times by the phone | Yes | | Yes, `download_drills.py kills` | |
-| Force-stopped twice, then only its work taken away | Yes | | Yes, `stopped` | |
 | Every connection breaks after 3 MB | Yes | Yes | Yes, `cuts` | |
 | Asleep, the server away for 100 seconds, then an MP3 | In parts | | Yes, `asleep` | |
 | Silent and very slow connections | Yes | Yes | | |
