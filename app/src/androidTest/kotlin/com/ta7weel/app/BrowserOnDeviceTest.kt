@@ -131,7 +131,9 @@ class BrowserOnDeviceTest {
     @Test
     fun aVideoOnAPageIsFoundAndSaved() {
         show("film", "<script>document.cookie = 'who=me'</script><video src=/watch/1 preload=auto controls></video>")
-        assertTrue("$asked", asked.any { it.path == "/watch/1" && it.headers["Range"] == "bytes=0-" })
+        OnScreen.waitUntil("the player asks for the whole video", 60) {
+            asked.any { it.path == "/watch/1" && it.headers["Range"] == "bytes=0-" }
+        }
         val done = download()
         assertEquals("http://${TestServer.HOST}:${server.port}/", DownloadOptions.fromJson(done.job.options)?.referer)
         assertPlays(done)
