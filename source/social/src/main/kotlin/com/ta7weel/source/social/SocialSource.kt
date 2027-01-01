@@ -49,6 +49,8 @@ internal class SocialSource(private val platform: SocialPlatform, private val do
 
         SocialProblem.Kind.Gone -> Resolution.Refused(PostProblem.Gone)
 
+        SocialProblem.Kind.Several -> Resolution.NotHere
+
         SocialProblem.Kind.Broken -> Resolution.Refused(PostProblem.NotUnderstood)
 
         SocialProblem.Kind.Elsewhere, SocialProblem.Kind.Refused ->
@@ -89,11 +91,20 @@ internal class SocialSource(private val platform: SocialPlatform, private val do
                 isSuggested = it == suggested
             )
         }
-        val sound = part.optJSONObject("sound")?.let {
-            item(link, part, PostChoice.SOUND, name, FileFormat.M4a, it.size())
-                .copy(isSuggested = videos.isEmpty())
-        }
+        val sound = sound(part, link, name)?.copy(isSuggested = videos.isEmpty())
         return videos + listOfNotNull(sound, photo(part, link, name))
+    }
+
+    private fun sound(part: JSONObject, link: Link, name: String): RemoteItem? {
+        val sound = part.optJSONObject("sound") ?: return null
+        if (!platform.isMusic) return item(link, part, PostChoice.SOUND, name, FileFormat.M4a, sound.size())
+        val cover = part.line("thumbnail")?.let(Link::parse)
+        if (sound.optString("ext") == FileFormat.Mp3.extension) {
+            return item(link, part, PostChoice.SOUND, name, FileFormat.Mp3, sound.size()).copy(preview = cover)
+        }
+        // How large the MP3 gets is not known before it is made.
+        return item(link, part, PostChoice.SOUND, name, FileFormat.M4a, null)
+            .copy(preview = cover, savedAs = FileFormat.Mp3)
     }
 
     /** In a post with several parts each one comes in its best usual version, because the choice is which ones. */

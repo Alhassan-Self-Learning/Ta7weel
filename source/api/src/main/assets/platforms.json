@@ -367,6 +367,39 @@
       ]
     },
     {
+      "id": "soundcloud",
+      "name": { "en": "SoundCloud", "ar": "ساوند كلاود" },
+      "route": "open",
+      "hosts": [
+        "soundcloud.com",
+        "sndcdn.com",
+        "soundcloud.cloud"
+      ],
+      "guide": {
+        "apps": [
+          "com.soundcloud.android"
+        ],
+        "checkedOn": "2026-12-25",
+        "testedVersion": null,
+        "steps": {
+          "en": [
+            "Open the track on the website of SoundCloud, in a browser, and sign in.",
+            "Choose Download file below the track.",
+            "Share the saved file with Ta7weel."
+          ],
+          "ar": [
+            "افتح المقطع في موقع ساوند كلاود من المتصفح، وسجّل دخولك.",
+            "اختر تنزيل الملف تحت المقطع.",
+            "شارك الملف المحفوظ مع تحويل."
+          ]
+        },
+        "note": {
+          "en": "When Download file is missing, the artist does not offer it. What you save in the SoundCloud app stays inside that app.",
+          "ar": "إذا لم تجد تنزيل الملف، فصاحب المقطع لا يتيحه. وما تحفظه داخل تطبيق ساوند كلاود يبقى فيه."
+        }
+      }
+    },
+    {
       "id": "mastodon",
       "name": { "en": "Mastodon", "ar": "ماستودون" },
       "route": "open",

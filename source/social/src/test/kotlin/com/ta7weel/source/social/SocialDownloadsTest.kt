@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.network.WebClient
 import com.ta7weel.core.network.WebProblem
 import com.ta7weel.source.api.Link
@@ -91,6 +92,39 @@ class SocialDownloadsTest {
         assertEquals("Me at the zoo.m4a", found.items.last().name)
         assertEquals(setOf(VIDEO), found.items.map { it.link.address }.toSet())
     }
+
+    private fun song(ending: String) = resolve(
+        """{"event":"found","title":"A song","author":"Ann","licence":"cc-by","more":false,"items":[
+        {"place":0,"thumbnail":"https://i1.sndcdn.com/a-t300x300.jpg","seconds":8,"photo":null,"versions":[],
+        "sound":{"size":128000,"ext":"$ending"}}]}""",
+        "https://on.soundcloud.com/AbC123xyz"
+    ) as Resolution.Items
+
+    @Test
+    fun aSongIsAnMp3() {
+        val item = song("mp3").items.single()
+        assertEquals("A song.mp3", item.name)
+        assertEquals("audio/mpeg", item.mimeType)
+        assertEquals("0/sound", item.choice)
+        assertEquals(128_000L, item.size)
+        assertNull("Nothing to convert", item.savedAs)
+        assertTrue(item.isSuggested)
+        assertEquals("https://i1.sndcdn.com/a-t300x300.jpg", item.preview?.address)
+    }
+
+    @Test
+    fun aSongThatIsNoMp3BecomesOne() {
+        for (ending in listOf("m4a", "opus")) {
+            val item = song(ending).items.single()
+            assertEquals("A song.m4a", item.name)
+            assertEquals(FileFormat.Mp3, item.savedAs)
+            assertNull("Nobody knows it yet", item.size)
+        }
+    }
+
+    @Test
+    fun aShortLinkCanLeadToAList() =
+        assertEquals(Resolution.NotHere, resolve(problem("several"), "https://on.soundcloud.com/AbC123xyz"))
 
     @Test
     fun aPostWithSeveralPartsLetsYouChooseWhichOnes() {

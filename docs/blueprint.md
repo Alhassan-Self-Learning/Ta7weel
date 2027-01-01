@@ -8,7 +8,7 @@ Dec 22, 2026 · @IX\_Special
 
 Ta7weel can be an excellent offline converter and a dependable downloader for shared files, direct links and open platforms. It cannot lawfully be a paste-any-link downloader for YouTube, TikTok, Instagram, Facebook, Snapchat or X: their terms prohibit automated extraction, and Google Play policy bars apps that break a service’s terms.
 
-**Changed on 24 December 2026.** The owner of the project decided that public posts on Instagram, TikTok, X and YouTube are downloaded all the same, knowing these limits. How that works, what stays out and what it costs is in [0022](decisions/0022-link-downloads.md). Where this plan says otherwise about these four, that decision counts.
+**Changed on 24 December 2026.** The owner of the project decided that public posts on Instagram, TikTok, X and YouTube are downloaded all the same, knowing these limits. How that works, what stays out and what it costs is in [0022](decisions/0022-link-downloads.md). Where this plan says otherwise about these four, that decision counts. Since 25 December songs on SoundCloud are downloaded as well, see [0023](decisions/0023-soundcloud.md).
 
 The plan therefore gets media into the app by four routes, and conversion is the centre of the product:
 
@@ -70,6 +70,8 @@ Show how to save · and share it back
 | Facebook | Yes, for photos the user saves | Guided hand-off, or the user’s own account export | Same Meta rules as Instagram |
 | Snapchat | Own Memories exported by the user | Guided hand-off | [Snap’s terms](https://www.snap.com/terms) bar downloading content and unapproved third-party apps |
 | X | Yes, for images the user saves | Public posts, with yt-dlp ([0022](decisions/0022-link-downloads.md)). Otherwise the hand-off | [Terms](https://ag.ny.gov/sites/default/files/social-media-policy-report/2026-q1q2-x-corp-policy-1.pdf) bar scraping. The API is paid per use, [about $0.005 a post](https://postproxy.dev/blog/x-api-pricing-2026/), and would need a server to protect the key |
+| SoundCloud | Yes, after the user downloads a track on its website | Songs as MP3, with yt-dlp ([0023](decisions/0023-soundcloud.md)). Otherwise the hand-off | [Terms](https://soundcloud.com/terms-of-use) bar saving streams, unless the artist offers the file |
+| Spotify | No | Nothing | Every song is copy-protected ([0023](decisions/0023-soundcloud.md)) |
 | Reddit | Yes, after the user saves media in Reddit | Guided hand-off | Reddit stopped taking new API requests on 31 October 2026 and [ends public API access in March 2027](https://www.techrepublic.com/article/news-reddit-rss-public-api-shutdown/) |
 | Mastodon, PeerTube, Bluesky | Yes | Yes | Public interfaces: [Mastodon media](https://docs.joinmastodon.org/entities/MediaAttachment/), [PeerTube](https://docs.joinpeertube.org/api-rest-getting-started), [Bluesky blobs](https://atproto.com/specs/blob). Author and instance settings still apply |
 | Wikimedia, Internet Archive, podcasts | Yes | Yes | Open catalogues and feeds. The licence is shown before download |
@@ -173,7 +175,7 @@ Versions are the latest stable releases found on 22 December 2026. Stage 0 confi
 | SVG and Markdown input | AndroidSVG, commonmark-java | 1.4, 0.33.0 |
 | PDF | Android PdfRenderer and PdfDocument, PdfBox-Android | 2.0.27.0 |
 | Network | OkHttp, kotlinx.serialization, jsoup | 5.5.1, 1.13.0, 1.24.1 |
-| Links to four platforms ([0022](decisions/0022-link-downloads.md)) | [yt-dlp](https://github.com/yt-dlp/yt-dlp), run by [CPython](https://www.python.org/) with [QuickJS-ng](https://github.com/quickjs-ng/quickjs), both built from source | 2026.12.12, 3.14.9, 0.19.0 |
+| Links to five platforms ([0022](decisions/0022-link-downloads.md), [0023](decisions/0023-soundcloud.md)) | [yt-dlp](https://github.com/yt-dlp/yt-dlp), run by [CPython](https://www.python.org/) with [QuickJS-ng](https://github.com/quickjs-ng/quickjs), both built from source | 2026.12.12, 3.14.9, 0.19.0 |
 | Images in the UI | Coil | 3.7.0 |
 | Tests | JUnit 4, Robolectric, Roborazzi, Turbine, MockWebServer | 4.13.2, 4.18.1, 1.82.0, 1.2.1, 5.5.1 |
 | Device tests | [UI Automator, Macrobenchmark](https://developer.android.com/jetpack/androidx/versions) | 2.4.1, 1.5.0 |
@@ -196,7 +198,7 @@ Versions are the latest stable releases found on 22 December 2026. Stage 0 confi
 | `:engine:image`, `:media`, `:ffmpeg`, `:document`, `:office` | One engine each | Engine contracts, files |
 | `:engine:download` | Resumable transfer | Network, files, engine contracts |
 | `:source:api`, `:source:direct`, `:source:open` | Link classification and resolvers | Network, model |
-| `:source:social` | yt-dlp for Instagram, TikTok, X and YouTube, and the Python that runs it | `:source:api`, network, model |
+| `:source:social` | yt-dlp for Instagram, SoundCloud, TikTok, X and YouTube, and the Python that runs it | `:source:api`, network, model |
 | `:testing`, `:benchmark`, `build-logic` | Fakes, sample files, performance tests, build conventions | As needed |
 
 ### Core contracts
@@ -321,8 +323,8 @@ Downloads run through one OkHttp-based engine that can stop at any byte and cont
 - Run 2 downloads at once by default and at most 4. Never split one file across connections, which strains small servers.
 - Retry timeouts and 5xx errors up to 5 times with growing, randomised delays. Obey `Retry-After`. Never retry 401, 403, 404 or 410.
 - Check free space before starting and while running. Keep 200 MB free.
-- Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because the four platforms answer nothing else ([0022](decisions/0022-link-downloads.md)).
-- Hosts that the app contacts by itself: only `github.com` and the servers it leads to, for a newer yt-dlp, after a link to one of the four platforms was used. The user can switch it off.
+- Identify honestly as Ta7weel. Do not imitate a browser or another app. yt-dlp is the exception, because these platforms answer nothing else ([0022](decisions/0022-link-downloads.md)).
+- Hosts that the app contacts by itself: only `github.com` and the servers it leads to, for a newer yt-dlp, after a link to one of the five platforms was used. The user can switch it off.
 
 ### Link rules
 
@@ -592,7 +594,7 @@ Read CLAUDE.md, docs/blueprint.md and docs/decisions/. Implement Stage N only.
    Mark phone checks as "waiting for you". Never claim one passed.
 ```
 
-Rules for `CLAUDE.md`: engines never touch shared storage, only the job system changes job state, every text appears in both languages, no code contacts a restricted platform other than the four of decision 0022, and no test is weakened to make a build pass.
+Rules for `CLAUDE.md`: engines never touch shared storage, only the job system changes job state, every text appears in both languages, no code contacts a restricted platform other than those of decisions 0022 and 0023, and no test is weakened to make a build pass.
 
 If a stage fails its acceptance criteria twice for the same reason, stop. Record what was learned, change the design in the blueprint, then try again. The place to look first is the stage’s brief in Stage briefs.
 
@@ -602,7 +604,7 @@ The two risks most likely to hurt the project are social downloads that stop wor
 
 | Risk | Likelihood | Impact | Mitigation | Stage |
 | --- | --- | --- | --- | --- |
-| One of the four platforms changes, and its links stop working | High | High | yt-dlp renews itself, the sheet says what is wrong, and the hand-off stays ([0022](decisions/0022-link-downloads.md)) | After 14 |
+| One of the five platforms changes, and its links stop working | High | High | yt-dlp renews itself, the sheet says what is wrong, and the hand-off stays ([0022](decisions/0022-link-downloads.md)) | After 14 |
 | A platform or an owner of rights objects to the downloads | Medium | High | Public posts only, no accounts, nothing protected, never advertised by name. Each platform can be switched off in one place | After 14 |
 | Phone makers stop long jobs | High | High | Save state often, resume cleanly, test on Samsung or Xiaomi early | 3 |
 | Encoders behave differently between phones | High | Medium | Check at run time, fall back to H.264, verify every output | 5, 6 |

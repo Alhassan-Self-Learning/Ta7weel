@@ -18,7 +18,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - Engines never touch shared storage or notifications. They write to the staging file they are given.
 - Only the job system changes job state.
 - Every text appears in both `values` and `values-ar`. Numbers go in as text from `ValueFormatter`, never as `%d`.
-- Public posts on YouTube, TikTok, Instagram and X go through `:source:social` and nothing else (decision 0022): no accounts, no cookies of the user, nothing private or protected.
+- Public posts on YouTube, TikTok, Instagram and X, and songs on SoundCloud, go through `:source:social` and nothing else (decisions 0022 and 0023): no accounts, no cookies of the user, nothing private or protected.
 - No code contacts the other restricted platforms: Facebook, Snapchat, Reddit, Threads, Telegram, WhatsApp. Those links get the guided hand-off with no network request.
 - Never weaken, skip or delete a test to make a build pass.
 - Do not add a permission, dependency, network host or module the blueprint does not list. Stop and explain why it is needed.
@@ -37,7 +37,7 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `.github/scripts/job_drills.py`: the failure drills with the real app. CI runs them on each emulator after the emulator tests.
 - `source/api/src/main/assets/platforms.json`: which sites get the hand-off and with which steps, which are open platforms. `LinkClassifier` reads it, offline. Writing `off` as the route of an open platform switches it off.
 - `source/open/`: one resolver for each open platform. `OpenPlatforms.kt` lists them, and `OpenWeb.kt` asks the documented interfaces. Its tests read answers written after the documentation and one real one of each platform, see `src/test/resources/answers/README.md`.
-- `source/social/`: yt-dlp for the four platforms. `fetch.py` runs in a process of its own, takes one order and answers in lines of JSON, `FetchProgram.kt` starts it, `YtDlp.kt` keeps yt-dlp up to date, `SocialPlatform.kt` knows which addresses are posts. Test the script with `python3 source/social/src/test/python/test_fetch.py`. Python itself only runs on emulators and phones, see `PythonOnDeviceTest`.
+- `source/social/`: yt-dlp for the five platforms. `fetch.py` runs in a process of its own, takes one order and answers in lines of JSON, `FetchProgram.kt` starts it, `YtDlp.kt` keeps yt-dlp up to date, `SocialPlatform.kt` knows which addresses are posts. Test the script with `python3 source/social/src/test/python/test_fetch.py`. Python itself only runs on emulators and phones, see `PythonOnDeviceTest`.
 - `python/`: builds the Python and QuickJS for it, on GitHub, when a file there changes. It works like `ffmpeg/`: a new `PACKAGE_VERSION` publishes it, then change `libs.versions.toml`, the licences and the checksum. yt-dlp is packed by `YtDlp.kt` in `build-logic/`, its version is `ytdlp` in `libs.versions.toml`.
 - `core/network/.../WebTunnel.kt`: the only way out for that process, with the same checks as `WebClient`.
 - `engine/download/.../PartsJoiner.kt`: puts picture and sound into one file without encoding.

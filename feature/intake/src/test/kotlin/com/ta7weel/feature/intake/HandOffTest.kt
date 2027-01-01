@@ -53,7 +53,8 @@ class HandOffScreenshotTest(private val case: Case, private val variant: ScreenV
         X("x.com", HandOffReason.PostRefused),
         Reddit("redd.it"),
         Telegram("t.me"),
-        WhatsApp("wa.me")
+        WhatsApp("wa.me"),
+        SoundCloud("soundcloud.com", HandOffReason.NotAPost)
     }
 
     @get:Rule(order = 0)

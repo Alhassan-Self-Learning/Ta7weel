@@ -24,6 +24,7 @@ class HandOffGuideTest {
         "facebook" to "fb.watch",
         "snapchat" to "snapchat.com",
         "x" to "x.com",
+        "soundcloud" to "on.soundcloud.com",
         "reddit" to "redd.it",
         "telegram" to "t.me",
         "whatsapp" to "wa.me"

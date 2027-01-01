@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * Downloads from Instagram, TikTok, X and YouTube, which have no documented interface for that. See
- * docs/decisions/0022. Create it once for the whole app.
+ * Downloads from Instagram, SoundCloud, TikTok, X and YouTube, which have no documented interface for that. See
+ * docs/decisions/0022 and 0023. Create it once for the whole app.
  */
 class SocialDownloads internal constructor(
     private val program: FetchProgram,
@@ -188,6 +188,9 @@ class SocialProblem(val kind: Kind, message: String) : Exception(message) {
         /** The post only leads to another site. */
         Elsewhere,
 
+        /** A short link leads to a list or a person, and not to one post. */
+        Several,
+
         /** The way to it leads to a place where Ta7weel never goes. */
         Refused,
         Connection,
@@ -208,7 +211,7 @@ class SocialProblem(val kind: Kind, message: String) : Exception(message) {
             Kind.Protected -> ErrorCode.ProtectedStream
             Kind.Live -> ErrorCode.LiveStream
             Kind.Private -> ErrorCode.SignInNeeded
-            Kind.Empty, Kind.Country, Kind.Gone -> ErrorCode.LinkExpired
+            Kind.Empty, Kind.Country, Kind.Gone, Kind.Several -> ErrorCode.LinkExpired
             Kind.Elsewhere, Kind.Refused -> ErrorCode.RestrictedPlatform
             Kind.Full -> ErrorCode.NotEnoughSpace
             Kind.Busy, Kind.Connection, Kind.Broken -> ErrorCode.ServerProblem

@@ -5,7 +5,12 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** The platforms, by the names they have in `platforms.json`, and what the addresses of their posts look like. */
-enum class SocialPlatform(val id: String, private val isPost: (host: String, path: String, url: HttpUrl) -> Boolean) {
+enum class SocialPlatform(
+    val id: String,
+    private val isPost: (host: String, path: String, url: HttpUrl) -> Boolean,
+    /** It has songs and nothing else. People want those as MP3, whatever the site keeps. */
+    val isMusic: Boolean = false
+) {
     YouTube(
         "youtube",
         { host, path, url ->
@@ -46,6 +51,22 @@ enum class SocialPlatform(val id: String, private val isPost: (host: String, pat
                 ).matches(path)
             }
         }
+    ),
+
+    /** `fetch.py` looks at the end of a short link in the same way. */
+    SoundCloud(
+        "soundcloud",
+        { host, path, _ ->
+            when (host) {
+                "on.soundcloud.com" -> Regex("/\\w+/?").matches(path)
+
+                "soundcloud.com", "www.soundcloud.com", "m.soundcloud.com" ->
+                    Regex("/(?!($OWN_PAGES)/)[\\w-]+/(?!($LISTS)/?$)[\\w-]+/?").matches(path)
+
+                else -> false
+            }
+        },
+        isMusic = true
     )
     ;
 
@@ -57,6 +78,14 @@ enum class SocialPlatform(val id: String, private val isPost: (host: String, pat
 
     companion object {
         private const val VIDEO = "[\\w-]{11}"
+
+        /** The first word of an address of SoundCloud is a person, or one of these. */
+        private const val OWN_PAGES = "discover|stations|you|search|charts|pages|settings|upload|tags|people|" +
+            "terms-of-use"
+
+        /** And the second one is a song, or one of these. */
+        private const val LISTS = "tracks|popular-tracks|toptracks|albums|sets|reposts|likes|spotlight|comments|" +
+            "followers|following|recommended"
 
         private fun isAt(host: String, site: String) = host == site || host.endsWith(".$site")
 

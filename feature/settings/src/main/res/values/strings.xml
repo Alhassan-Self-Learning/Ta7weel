@@ -47,7 +47,7 @@
     <string name="settings_links_off">Not at all</string>
     <string name="settings_links_forever">Always</string>
     <string name="settings_updates">Update the video downloader</string>
-    <string name="settings_updates_body">The sites behind links change often. Once a day at most, and only after you use a link to YouTube, Instagram, TikTok or X, Ta7weel looks on GitHub for a new version of yt-dlp.</string>
+    <string name="settings_updates_body">The sites behind links change often. Once a day at most, and only after you use a link to YouTube, Instagram, TikTok, X or SoundCloud, Ta7weel looks on GitHub for a new version of yt-dlp.</string>
     <!-- %1$s is the number, already formatted. -->
     <plurals name="settings_links_days">
         <item quantity="one">%1$s day</item>

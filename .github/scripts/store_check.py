@@ -19,8 +19,8 @@ SIZES = {"icon.png": (512, 512), "featureGraphic.png": (1024, 500)}
 MEGABYTE = 1024 * 1024
 # A store page may not name them at all, so that nobody reads it as a promise.
 RESTRICTED = (
-    r"you ?tube|tik ?tok|instagram|facebook|snapchat|twitter|reddit|threads|whats ?app|\bx\.com|\bmeta\b|"
-    r"يوتيوب|تيك ?توك|إنستغرام|انستغرام|إنستجرام|انستقرام|فيسبوك|فيس بوك|سناب|تويتر|ريديت|واتساب|ثريدز"
+    r"you ?tube|tik ?tok|instagram|facebook|snapchat|twitter|reddit|threads|whats ?app|sound ?cloud|spotify|\bx\.com|\bmeta\b|"
+    r"يوتيوب|تيك ?توك|إنستغرام|انستغرام|إنستجرام|انستقرام|فيسبوك|فيس بوك|سناب|تويتر|ريديت|واتساب|ثريدز|ساوند ?كلاود|سبوتيفاي"
 )
 PROMISES = r"any (video|site|website|link|platform)|all (sites|websites|platforms)|أي (فيديو|موقع|رابط|منصة)|(كل|جميع) المواقع"
 

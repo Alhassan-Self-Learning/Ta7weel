@@ -97,11 +97,12 @@ class ShareActivityTest {
     @Test
     fun noRestrictedPlatformIsEverContacted() {
         mapOf(
-            // Posts on these four are downloaded, see decision 0022. Everything else there is left alone.
+            // Posts on these five are downloaded, see decisions 0022 and 0023. Everything else there is left alone.
             "https://www.youtube.com/@channel" to "YouTube",
             "https://www.tiktok.com/@user" to "TikTok",
             "https://www.instagram.com/stories/user/123456/" to "Instagram",
             "https://x.com/user" to "X",
+            "https://soundcloud.com/user/sets/album" to "SoundCloud",
             "https://www.threads.com/@user/post/abc" to "Threads",
             "https://www.facebook.com/share/v/abc/" to "Facebook",
             "https://t.snapchat.com/abc" to "Snapchat",
@@ -120,12 +121,13 @@ class ShareActivityTest {
 
     /** There is no Python on this computer, so this only shows that these links find their way to it. */
     @Test
-    fun aPostOnOneOfTheFourIsGivenToYtDlp() {
+    fun aPostOnOneOfTheFiveIsGivenToYtDlp() {
         listOf(
             "https://youtu.be/jNQXAC9IVRw?si=abc",
             "https://vm.tiktok.com/ZMabc123/",
             "https://www.instagram.com/reel/BQ0eAlwhDrw/?igsh=abc",
-            "https://x.com/user/status/1234567890123456789?s=20"
+            "https://x.com/user/status/1234567890123456789?s=20",
+            "https://on.soundcloud.com/AbC123xyz"
         ).forEach { link ->
             open(share { putExtra(Intent.EXTRA_TEXT, link) })
             compose.awaitText("This does not work on your phone").assertIsDisplayed()

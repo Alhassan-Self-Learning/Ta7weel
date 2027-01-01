@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ta7weel.core.designsystem.theme.Ta7weelTheme
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.Post
 import com.ta7weel.source.api.PostProblem
@@ -31,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
 internal class PostScreenshotTest(private val case: Case, private val variant: ScreenVariant) {
     enum class Case(val fileName: String, val platform: Names, val state: (arabic: Boolean) -> PostState) {
         Several("several", mastodon, ::several),
+        Song("song", soundCloud, ::song),
         Versions("versions", peerTube, ::versions),
         LongList("long_list", podcast, ::longList),
         Insecure("http_item", podcast, { insecure }),
@@ -115,6 +117,7 @@ private val peerTube = "PeerTube" to "بيرتيوب"
 private val bluesky = "Bluesky" to "بلوسكاي"
 private val archive = "Internet Archive" to "أرشيف الإنترنت"
 private val commons = "Wikimedia Commons" to "ويكيميديا كومنز"
+private val soundCloud = "SoundCloud" to "ساوند كلاود"
 private val youTube = "YouTube" to "يوتيوب"
 private val podcast = "Podcast feeds" to "خلاصات البودكاست"
 
@@ -159,6 +162,16 @@ private fun versions(arabic: Boolean): PostState = PostState.Found(
     ),
     onlyOne = true,
     picked = setOf(1)
+)
+
+/** The site keeps it in another format, and the row says what the user gets. */
+private fun song(arabic: Boolean): PostState = PostState.Found(
+    Post(if (arabic) "ليل مسقط" else "Night in Muscat", if (arabic) "سلمى" else "Salma", "all-rights-reserved"),
+    listOf(
+        item(if (arabic) "ليل مسقط.m4a" else "Night in Muscat.m4a", null, preview = true).copy(savedAs = FileFormat.Mp3)
+    ),
+    onlyOne = false,
+    picked = setOf(0)
 )
 
 private fun longList(arabic: Boolean): PostState = PostState.Found(

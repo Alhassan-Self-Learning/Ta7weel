@@ -10,6 +10,7 @@ import com.ta7weel.core.model.FileFormat
 import com.ta7weel.core.model.JobKind
 import com.ta7weel.core.network.WebClient
 import com.ta7weel.core.network.WebProblem
+import com.ta7weel.engine.api.ConversionOptions
 import com.ta7weel.engine.api.DownloadOptions
 import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.source.api.Link
@@ -120,6 +121,16 @@ internal class PostViewModel @Inject constructor(
 
     private fun download(item: RemoteItem, found: PostState.Found, isPrivate: Boolean): NewJob {
         val name = SafeName.clean(item.name ?: LinkNames.of(item.link))
+        val conversion = item.savedAs?.let {
+            NewJob(
+                kind = JobKind.Conversion,
+                inputName = name,
+                options = ConversionOptions().toJson(),
+                sourceFormat = FileFormat.fromName(name),
+                targetFormat = it,
+                isPrivate = isPrivate
+            )
+        }
         return NewJob(
             kind = JobKind.Download,
             inputName = name,
@@ -131,7 +142,8 @@ internal class PostViewModel @Inject constructor(
                 allowHttp = !item.link.isSecure,
                 picked = PickedFile(found.post?.author, found.post?.licence, item.choice)
             ).toJson(),
-            isPrivate = isPrivate
+            isPrivate = isPrivate,
+            then = conversion
         )
     }
 

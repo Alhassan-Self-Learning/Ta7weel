@@ -1,6 +1,7 @@
 package com.ta7weel.source.api
 
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.FileFormat
 import kotlin.time.Duration
 
 /** Finds the files behind a link. There is one for each kind of source. */
@@ -108,5 +109,7 @@ data class RemoteItem(
     /** Chosen already when the list opens. */
     val isSuggested: Boolean = true,
     /** Set when [link] leads to the post and not to a file. The source then knows from this what to load from it. */
-    val choice: String? = null
+    val choice: String? = null,
+    /** Set when the site does not have the format that people want. The file is then converted after the download. */
+    val savedAs: FileFormat? = null
 )

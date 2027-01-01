@@ -61,7 +61,7 @@
     <string name="intake_post_live_body">حاول مرة أخرى عندما ينتهي البث.</string>
     <string name="intake_post_page_title">استخدم رابط الصفحة</string>
     <string name="intake_post_page_body">يقود هذا الرابط إلى الملف مباشرة. صفحة الفيديو وحدها تبيّن هل يُسمح بتنزيله. شارك رابط الصفحة بدلًا منه.</string>
-    <string name="intake_post_protected_title">هذا الفيديو محمي</string>
+    <string name="intake_post_protected_title">هذا محمي</string>
     <string name="intake_post_protected_body">عليه حماية من النسخ، وتحويل لا يزيلها.</string>
     <string name="intake_post_country_title">غير متاح في بلدك</string>
     <string name="intake_post_country_body">يعرض %1$s هذا في بعض البلدان فقط.</string>
