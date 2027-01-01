@@ -166,7 +166,7 @@ internal class AppScreens(
     )
 
     @Composable
-    private fun Job(id: String) = JobDetailRoute(id, detailBack, ::convertAgain, ::openHelp)
+    private fun Job(id: String) = JobDetailRoute(id, detailBack, onGone = navigator::back, ::convertAgain, ::openHelp)
 
     @Composable
     private fun Library() = LibraryRoute(

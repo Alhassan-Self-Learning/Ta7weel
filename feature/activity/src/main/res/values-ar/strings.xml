@@ -30,6 +30,26 @@
         <item quantity="other">أقدم من %1$s يوم</item>
     </plurals>
     <string name="activity_keep">إبقاء السجل</string>
+    <string name="activity_choose_several">اختيار عدة عمليات</string>
+    <string name="activity_tick_all">اختيار كل العمليات المنتهية</string>
+    <string name="activity_delete">حذف من القائمة</string>
+    <string name="activity_delete_body">لا تُحذف ملفاتك، بل تبقى على الهاتف وفي المكتبة.</string>
+    <plurals name="activity_ticked">
+        <item quantity="zero">لا عمليات</item>
+        <item quantity="one">عملية واحدة</item>
+        <item quantity="two">عمليتان</item>
+        <item quantity="few">%1$s عمليات</item>
+        <item quantity="many">%1$s عملية</item>
+        <item quantity="other">%1$s عملية</item>
+    </plurals>
+    <plurals name="activity_delete_title">
+        <item quantity="zero">حذف العمليات من القائمة؟</item>
+        <item quantity="one">حذف عملية واحدة من القائمة؟</item>
+        <item quantity="two">حذف عمليتين من القائمة؟</item>
+        <item quantity="few">حذف %1$s عمليات من القائمة؟</item>
+        <item quantity="many">حذف %1$s عملية من القائمة؟</item>
+        <item quantity="other">حذف %1$s عملية من القائمة؟</item>
+    </plurals>
     <string name="activity_step">الخطوة %1$s من %2$s. %3$s</string>
     <string name="activity_original_saved">لم ينجح التحويل، لذلك حفظ تحويل الملف الأصلي.</string>
     <string name="activity_empty_title">لا توجد عمليات جارية</string>

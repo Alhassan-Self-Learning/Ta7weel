@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ fun ActivityRoute(
     // Whatever the answer is, the jobs go on.
     val permission = rememberLauncherForActivityResult(RequestPermission()) { model.notificationsAnswered() }
     val view by model.view.collectAsStateWithLifecycle()
+    val ticked by model.ticked.collectAsStateWithLifecycle()
     var isClearing by rememberSaveable { mutableStateOf(false) }
     if (isClearing) {
         ClearHistoryDialog(
@@ -57,7 +59,7 @@ fun ActivityRoute(
         )
     }
     ActivityScreen(
-        state = rememberUiState(list, view),
+        state = rememberUiState(list, view).let { if (it is ActivityUiState.Ready) it.copy(ticked = ticked) else it },
         notices = notices,
         noticeActions = NoticeActions(
             onAllowNotifications = {
@@ -76,21 +78,44 @@ fun ActivityRoute(
         modifier = modifier,
         selectedJob = selectedJob,
         onShareBatch = { batch -> (list as? JobList.Loaded)?.let { context.share(resultsOf(it.jobs, batch)) } },
-        history = HistoryActions(model::show, model::retryAll, onClear = { isClearing = true }),
+        history = HistoryActions(
+            onView = model::show,
+            onRetryAll = model::retryAll,
+            onClear = { isClearing = true },
+            onTick = model::tick,
+            onDelete = model::askToDelete
+        ),
         actions = actions
     )
 }
 
-/** One job in full. Shows nothing when the job is gone from the history. */
+/** One job in full. [onGone] is called when it is not in the history any more. */
 @Composable
-fun JobDetailRoute(id: String, onBack: (() -> Unit)?, onConvertAgain: (List<Uri>) -> Unit, onHelp: () -> Unit) {
+fun JobDetailRoute(
+    id: String,
+    onBack: (() -> Unit)?,
+    onGone: () -> Unit,
+    onConvertAgain: (List<Uri>) -> Unit,
+    onHelp: () -> Unit
+) {
     val model: ActivityViewModel = hiltViewModel()
     val list by model.list.collectAsStateWithLifecycle()
     val onAction = rememberJobActions(model, list, onConvertAgain, onHelp)
     val texts = rememberJobTexts()
     // The job stays on the screen when the list beside it leaves it out.
     val job = remember(list, texts, id) { (list as? JobList.Loaded)?.jobs?.find { it.job.id == id }?.let(texts::job) }
+    val isGone = list is JobList.Loaded && job == null
+    val gone by rememberUpdatedState(onGone)
+    LaunchedEffect(isGone) { if (isGone) gone() }
     if (job != null) JobDetailScreen(job, onBack, onAction = { onAction(id, it) })
+}
+
+/** The question before jobs are deleted. Put it once above the screens, because the list and a job can both ask it. */
+@Composable
+fun ActivityQuestions() {
+    val model: ActivityViewModel = hiltViewModel()
+    val deleting by model.deleting.collectAsStateWithLifecycle()
+    if (deleting.isNotEmpty()) DeleteJobsDialog(deleting.size, model::delete, model::keep)
 }
 
 @Composable

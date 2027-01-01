@@ -99,6 +99,36 @@ internal class ActivityViewModel @Inject constructor(
         viewModelScope.launch { jobs.clearHistory(age.days.days) }
     }
 
+    private val chosen = MutableStateFlow<Set<String>?>(null)
+
+    /** The finished jobs the user has ticked. Null while none are being chosen. */
+    val ticked: StateFlow<Set<String>?> = chosen.asStateFlow()
+
+    fun tick(ids: Set<String>?) {
+        chosen.value = ids
+    }
+
+    private val asked = MutableStateFlow(emptySet<String>())
+
+    /** The jobs that the user has to confirm to delete. Empty while nothing is asked. */
+    val deleting: StateFlow<Set<String>> = asked.asStateFlow()
+
+    fun askToDelete(ids: Set<String>) {
+        asked.value = ids
+    }
+
+    fun keep() {
+        asked.value = emptySet()
+    }
+
+    /** Like [clear], this never touches a file. */
+    fun delete() {
+        val ids = asked.value
+        keep()
+        tick(null)
+        viewModelScope.launch { jobs.deleteFromHistory(ids) }
+    }
+
     fun reload() = attempts.update { it + 1 }
 
     /** Called after the user said yes, no or not now. The question does not come back. */
@@ -118,6 +148,7 @@ internal class ActivityViewModel @Inject constructor(
                 JobAction.Resume -> jobs.resume(id)
                 JobAction.Retry -> jobs.retry(id)
                 JobAction.UseMobileData -> jobs.useAnyNetwork(id)
+                JobAction.Delete -> askToDelete(setOf(id))
                 JobAction.Share, JobAction.Open, JobAction.ConvertAgain, JobAction.Help -> Unit
             }
         }

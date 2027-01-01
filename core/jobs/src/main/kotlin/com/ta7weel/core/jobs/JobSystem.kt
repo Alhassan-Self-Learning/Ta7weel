@@ -333,6 +333,12 @@ class JobSystem internal constructor(
         store.clear(endedBefore = now() - olderThan.inWholeMilliseconds)
     }
 
+    /** Removes these jobs from the list, if they have ended. The files they made are not touched. */
+    suspend fun deleteFromHistory(ids: Collection<String>) {
+        recovery.await()
+        store.delete(ids)
+    }
+
     /** Returns when the work has stopped and its unfinished files are gone. */
     suspend fun cancel(id: String) {
         recovery.await()

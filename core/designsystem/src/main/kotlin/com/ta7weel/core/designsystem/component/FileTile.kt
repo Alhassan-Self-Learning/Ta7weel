@@ -1,9 +1,7 @@
 package com.ta7weel.core.designsystem.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -25,11 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ta7weel.core.designsystem.R
 import com.ta7weel.core.designsystem.theme.Spacing
@@ -71,22 +64,7 @@ fun FileTile(
     ) {
         Column(
             Modifier
-                .combinedClickable(
-                    role = if (ticked == null) null else Role.Checkbox,
-                    onLongClickLabel = onLongClickLabel,
-                    onLongClick = onLongClick,
-                    onClick = onClick
-                )
-                .semantics {
-                    // "Not selected" on every file would only make the list longer to listen to.
-                    if (ticked !=
-                        null
-                    ) {
-                        toggleableState = ToggleableState(ticked)
-                    } else if (selected) {
-                        this.selected = true
-                    }
-                }
+                .tickable(ticked, selected, onClick, onLongClick, onLongClickLabel)
                 .padding(Spacing.s)
         ) {
             FilePreview(kind, Modifier.fillMaxWidth().aspectRatio(1.35f), picture) {
@@ -139,19 +117,6 @@ fun FilePreview(
             }
             content()
         }
-    }
-}
-
-@Composable
-private fun Tick(ticked: Boolean, modifier: Modifier) {
-    Surface(
-        modifier = modifier.size(28.dp),
-        shape = CircleShape,
-        color = if (ticked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceBright,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        border = if (ticked) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        if (ticked) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.padding(5.dp))
     }
 }
 

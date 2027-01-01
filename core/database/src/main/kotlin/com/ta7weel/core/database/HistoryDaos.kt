@@ -204,6 +204,27 @@ interface JobDao {
     )
     suspend fun deleteEnded(endedBefore: Long)
 
+    /**
+     * Removes these jobs from the history, unless they run again by now. Files stay in the library and on the phone.
+     * Each id can be either half of a linked job, and always takes the other half with it.
+     */
+    @Transaction
+    suspend fun deleteEnded(ids: Collection<String>) {
+        ids.forEach { id -> find(id)?.let { deleteWhole(it.follows ?: it.id) } }
+        deleteEmptyBatches()
+    }
+
+    /** [first] is the download of a linked job, or a job that is alone. */
+    @Query(
+        """
+        DELETE FROM job WHERE (id = :first OR follows = :first) AND NOT EXISTS (
+            SELECT 1 FROM job AS half WHERE (half.id = :first OR half.follows = :first)
+                AND half.state NOT IN ('Done', 'Failed', 'Cancelled')
+        )
+        """
+    )
+    suspend fun deleteWhole(first: String)
+
     @Query("DELETE FROM batch WHERE id NOT IN (SELECT batch_id FROM job WHERE batch_id IS NOT NULL)")
     suspend fun deleteEmptyBatches()
 

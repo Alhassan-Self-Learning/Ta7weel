@@ -213,6 +213,39 @@ class HistoryDatabaseTest {
     }
 
     @Test
+    fun deletingSingleJobsKeepsFilesAndWhatIsNotFinished() = runBlocking {
+        jobs.insert(BatchEntity("pair", "Pair", createdAt = 0))
+        jobs.insert(BatchEntity("alone", "Alone", createdAt = 0))
+        fun ended(id: String, batch: String? = null, follows: String? = null) =
+            job(id, batch = batch).copy(state = JobState.Failed, follows = follows)
+        jobs.insert(
+            listOf(
+                ended("a", "alone"),
+                ended("b", "pair"),
+                ended("c", "pair"),
+                job("running").copy(state = JobState.Running),
+                ended("download"),
+                job("conversion").copy(follows = "download"),
+                ended("first"),
+                ended("second", follows = "first"),
+                ended("third"),
+                ended("fourth", follows = "third"),
+                ended("orphan", follows = "cleared")
+            )
+        )
+        outputs.insert(output("o", "a"))
+        jobs.deleteEnded(listOf("a", "b", "running", "download", "conversion", "first", "fourth", "orphan", "unknown"))
+        assertEquals(
+            "One half takes the other with it, and never while that one has something to do",
+            setOf("c", "running", "download", "conversion"),
+            jobs.observeAll().first().map { it.id }.toSet()
+        )
+        assertEquals("o" to null, outputs.observeAll().first().single().let { it.id to it.jobId })
+        assertNull(jobs.findBatch("alone"))
+        assertEquals("pair", jobs.findBatch("pair")?.id)
+    }
+
+    @Test
     fun whatThePhoneCanEncodeIsForgottenAfterASystemUpdate() = runBlocking {
         val codecs = database.encoderCapabilities()
         codecs.replaceAll(listOf(EncoderCapabilityEntity("video/avc", "{}", "build-1")))

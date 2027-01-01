@@ -56,6 +56,7 @@ import com.ta7weel.core.designsystem.R as DesignR
 import com.ta7weel.core.designsystem.component.RoundButton
 import com.ta7weel.core.designsystem.theme.Sizes
 import com.ta7weel.core.designsystem.theme.Spacing
+import com.ta7weel.feature.activity.ActivityQuestions
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeViewModel
 import com.ta7weel.feature.intake.rememberFilePickers
@@ -111,6 +112,7 @@ fun Ta7weelApp(
     }
 
     LibraryQuestions(onMessage = ::say)
+    ActivityQuestions()
     CrashQuestion(onOpen = { navigator.open(Route.CrashReport) })
     Surface(Modifier.fillMaxSize()) {
         if (wide) {

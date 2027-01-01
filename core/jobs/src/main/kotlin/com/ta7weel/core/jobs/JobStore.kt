@@ -62,6 +62,8 @@ internal class JobStore(database: HistoryDatabase, private val now: () -> Long) 
 
     suspend fun clear(endedBefore: Long) = jobs.clearEnded(endedBefore)
 
+    suspend fun delete(ids: Collection<String>) = jobs.deleteEnded(ids)
+
     /**
      * Returns the job as it is after the change, or null when the change is not allowed in the state the job is
      * in now. Two callers cannot both succeed with the same change.

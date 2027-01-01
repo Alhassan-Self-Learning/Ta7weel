@@ -4,10 +4,13 @@ import android.content.Intent
 import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ta7weel.feature.intake.usableTypes
@@ -134,6 +138,55 @@ class PhoneNavigationTest {
     }
 
     @Test
+    fun aFinishedJobIsDeletedFromItsDetailsAndItsFileStays() {
+        compose.onNodeWithText("Activity").performClick()
+        compose.awaitText("IMG_2041.HEIC").performClick()
+        compose.awaitText("Delete from list").performClick()
+        compose.onNodeWithText("Delete 1 task from the list?").assertIsDisplayed()
+        compose.onNodeWithText("Your files are not deleted.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("New size").assertIsDisplayed()
+        compose.onNodeWithText("Delete from list").performClick()
+        confirmDeleting()
+        // Back in the list, where only this one is gone.
+        compose.awaitText("scan-0007.tiff").assertIsDisplayed()
+        compose.onNodeWithText("IMG_2041.HEIC").assertDoesNotExist()
+        compose.onNodeWithText("Library").performClick()
+        compose.awaitText("IMG_2041.jpg")
+    }
+
+    @Test
+    fun severalFinishedJobsAreChosenAndDeleted() {
+        compose.onNodeWithText("Activity").performClick()
+        compose.awaitText("IMG_2041.HEIC").performTouchInput { longClick() }
+        compose.awaitText("1 task").assertIsDisplayed()
+        compose.onNodeWithText("Voice note.ogg").performScrollTo().performClick()
+        compose.awaitText("2 tasks").assertIsDisplayed()
+        // Back only ends the choosing.
+        back()
+        compose.onNodeWithText("2 tasks").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Choose several").performClick()
+        compose.onNodeWithContentDescription("Delete from list").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Choose all finished").performClick()
+        compose.awaitText("3 tasks").assertIsDisplayed()
+        compose.onNodeWithText("IMG_2041.HEIC").performScrollTo().performClick()
+        compose.awaitText("2 tasks")
+        compose.onNodeWithContentDescription("Delete from list").performClick()
+        confirmDeleting()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("scan-0007.tiff").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Voice note.ogg").assertDoesNotExist()
+        compose.onNodeWithText("IMG_2041.HEIC").assertExists()
+        compose.onNodeWithText("Lecture 4.mkv").assertExists()
+        compose.onNodeWithText("2 tasks").assertDoesNotExist()
+    }
+
+    /** The button of the question has the same words as the one that asked it. */
+    private fun confirmDeleting() =
+        compose.onNode(hasText("Delete from list") and hasAnyAncestor(isDialog())).performClick()
+
+    @Test
     fun placeIsKeptWhenAndroidRecreatesTheScreen() {
         compose.onNodeWithText("Activity").performClick()
         compose.awaitText("IMG_2041.HEIC").performClick()
@@ -201,6 +254,16 @@ class TwoPaneNavigationTest {
         compose.onNodeWithText("episode-12.mp3").assertIsDisplayed().performClick()
         compose.onNodeWithText("New size").assertDoesNotExist()
         compose.onNodeWithText("In progress").assertIsDisplayed()
+    }
+
+    @Test
+    fun deletingTheOpenJobEmptiesTheSecondPane() {
+        compose.onNodeWithText("Activity").performClick()
+        compose.awaitText("IMG_2041.HEIC").performClick()
+        compose.onNodeWithText("Delete from list").performClick()
+        compose.onNode(hasText("Delete from list") and hasAnyAncestor(isDialog())).performClick()
+        compose.awaitText("No task chosen").assertIsDisplayed()
+        compose.onNodeWithText("IMG_2041.HEIC").assertDoesNotExist()
     }
 
     @Test

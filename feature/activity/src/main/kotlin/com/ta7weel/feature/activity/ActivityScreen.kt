@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -56,16 +57,31 @@ fun ActivityScreen(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val ready = state as? ActivityUiState.Ready
+    val chooseLabel = stringResource(R.string.activity_choose_several)
     // Nothing to look through yet.
     val isNew = ready != null && ready.live.isEmpty() && ready.finished.isEmpty() &&
         !ready.view.isNarrowed && ready.view.search == null
-    BackHandler(enabled = ready?.view?.search != null) { ready?.view?.let { history.onView(it.copy(search = null)) } }
+    val isTicking = ready?.ticked != null && !isNew
+    val tickedJobs = remember(ready) { ready?.tickedJobs.orEmpty() }
+    BackHandler(enabled = isTicking) { history.onTick(null) }
+    BackHandler(enabled = !isTicking && ready?.view?.search != null) {
+        ready?.view?.let { history.onView(it.copy(search = null)) }
+    }
     ScreenLayout(
-        stringResource(R.string.activity_title),
-        modifier,
+        title = if (isTicking) {
+            counted(R.plurals.activity_ticked, tickedJobs.size)
+        } else {
+            stringResource(R.string.activity_title)
+        },
+        modifier = modifier,
+        onBack = if (isTicking) ({ history.onTick(null) }) else null,
         actions = {
-            if (ready != null && !isNew) ListActions(ready, history)
-            actions()
+            if (ready != null && isTicking) {
+                TickedActions(ready, tickedJobs, history)
+            } else {
+                if (ready != null && !isNew) ListActions(ready, history)
+                actions()
+            }
         }
     ) {
         if (ready != null && !isNew) Narrowing(ready.view, history.onView)
@@ -118,7 +134,14 @@ fun ActivityScreen(
                     }
                 }
                 jobs(R.string.activity_live, state.live, selectedJob, onJob, onAction)
-                jobs(R.string.activity_finished, state.finished, selectedJob, onJob, onAction)
+                jobs(
+                    R.string.activity_finished,
+                    state.finished,
+                    selectedJob,
+                    onJob,
+                    onAction,
+                    Ticking(state.ticked, chooseLabel, history.onTick)
+                )
             }
         }
     }
@@ -134,10 +157,33 @@ private fun ListActions(state: ActivityUiState.Ready, history: HistoryActions) {
         )
     }
     MoreMenu(stringResource(R.string.activity_more)) {
+        Item(
+            stringResource(R.string.activity_choose_several),
+            { history.onTick(emptySet()) },
+            enabled = state.finished.isNotEmpty()
+        )
         Item(stringResource(R.string.activity_retry_all), history.onRetryAll, enabled = state.canRetryAll)
         Item(stringResource(R.string.activity_clear), history.onClear, enabled = state.canClear)
     }
 }
+
+@Composable
+private fun TickedActions(state: ActivityUiState.Ready, tickedJobs: Set<String>, history: HistoryActions) {
+    if (tickedJobs.isNotEmpty()) {
+        RoundButton(
+            DesignR.drawable.ic_delete,
+            stringResource(R.string.activity_delete),
+            { history.onDelete(tickedJobs) }
+        )
+    }
+    MoreMenu(stringResource(R.string.activity_more)) {
+        Item(stringResource(R.string.activity_tick_all), { history.onTick(state.finished.map { it.id }.toSet()) })
+    }
+}
+
+@Composable
+private fun counted(plural: Int, count: Int): String =
+    pluralStringResource(plural, count, rememberValueFormatter().count(count))
 
 @Composable
 private fun Narrowing(view: HistoryView, onView: (HistoryView) -> Unit) {
@@ -199,6 +245,16 @@ internal fun ClearHistoryDialog(onClear: (ClearAge) -> Unit, onCancel: () -> Uni
     )
 }
 
+/** As with [ClearHistoryDialog], the files stay, and the question says so. */
+@Composable
+internal fun DeleteJobsDialog(count: Int, onDelete: () -> Unit, onCancel: () -> Unit) = AlertDialog(
+    onDismissRequest = onCancel,
+    title = { Text(counted(R.plurals.activity_delete_title, count)) },
+    text = { Text(stringResource(R.string.activity_delete_body)) },
+    confirmButton = { DialogButton(stringResource(R.string.activity_delete), onDelete) },
+    dismissButton = { DialogButton(stringResource(R.string.activity_cancel), onCancel) }
+)
+
 @Composable
 private fun PhoneNotice(notice: ActivityNotice, actions: NoticeActions, modifier: Modifier) = when (notice) {
     ActivityNotice.Offline ->
@@ -225,13 +281,21 @@ private fun PhoneNotice(notice: ActivityNotice, actions: NoticeActions, modifier
     )
 }
 
+/** How finished jobs are chosen. A long press starts it, and [ticked] is null before that. */
+private class Ticking(val ticked: Set<String>?, val label: String, val onTick: (Set<String>?) -> Unit) {
+    fun toggle(id: String) = ticked.orEmpty().let { onTick(if (id in it) it - id else it + id) }
+}
+
 private fun LazyListScope.jobs(
     title: Int,
     jobs: List<JobUi>,
     selected: String?,
     onJob: (String) -> Unit,
-    onAction: (String, JobAction) -> Unit
+    onAction: (String, JobAction) -> Unit,
+    /** Null for jobs that have not ended. They keep working while others are chosen. */
+    ticking: Ticking? = null
 ) {
+    val ticked = ticking?.ticked
     if (jobs.isEmpty()) return
     item(key = title) {
         SectionTitle(
@@ -245,11 +309,14 @@ private fun LazyListScope.jobs(
             source = job.source,
             target = job.target,
             status = job.status,
-            onClick = { onJob(job.id) },
+            onClick = { if (ticked == null) onJob(job.id) else ticking.toggle(job.id) },
             selected = job.id == selected,
             action = job.actions.firstOrNull()?.let { action ->
                 RowAction(stringResource(action.label), action.icon) { onAction(job.id, action) }
-            }
+            },
+            ticked = ticked?.contains(job.id),
+            onLongClick = ticking?.let { { it.toggle(job.id) } },
+            onLongClickLabel = ticking?.label?.takeIf { ticked == null }
         )
     }
 }
@@ -265,6 +332,7 @@ internal val JobAction.label: Int
         JobAction.ConvertAgain -> R.string.activity_convert_again
         JobAction.Retry -> R.string.activity_retry
         JobAction.Help -> R.string.activity_help
+        JobAction.Delete -> R.string.activity_delete
     }
 
 /** Short, familiar actions are icons. The others need their words. */
@@ -276,5 +344,6 @@ internal val JobAction.icon: Int?
         JobAction.Share -> DesignR.drawable.ic_share
         JobAction.Open -> DesignR.drawable.ic_open
         JobAction.ConvertAgain -> DesignR.drawable.ic_convert
+        JobAction.Delete -> DesignR.drawable.ic_delete
         JobAction.UseMobileData, JobAction.Retry, JobAction.Help -> null
     }
