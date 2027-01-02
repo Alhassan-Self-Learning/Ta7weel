@@ -50,6 +50,9 @@ internal class PageWatcher(private val rules: PageRules) {
             // A page that is nothing but a video.
             isPage -> format?.kind == MediaKind.Video
 
+            // A player without a video asks for the page that it stands on.
+            from != null && isSame(link, from) -> false
+
             // A player that loads the parts by itself never asks like this. Its parts are no videos on their own.
             !isForElement(headers) -> false
 
@@ -103,6 +106,9 @@ internal class PageWatcher(private val rules: PageRules) {
         val format = LinkNames.fileName(link.address)?.let(FileFormat::fromName)
         val isStream = isStream(link)
         val isElement = entry.optBoolean("element")
+        // The address of a player without a video is the one of the page, unless the page is nothing but a video.
+        val isPage = page?.let(Link::parse)?.let { isSame(link, it) } == true
+        if (isPage && format?.kind != MediaKind.Video && !entry.optBoolean("isFile")) return
         // What a page only names can just as well be another page with a player.
         val isVideo = isStream || format?.kind == MediaKind.Video || (isElement && format == null)
         if (!isVideo) return
@@ -158,6 +164,9 @@ internal class PageWatcher(private val rules: PageRules) {
         private fun isStream(link: Link) =
             stream.containsMatchIn(link.address.substringBefore('?').substringBefore('#'))
 
+        private fun isSame(one: Link, other: Link) =
+            one.address.substringBefore('#') == other.address.substringBefore('#')
+
         /** An element for video asks for everything from the beginning, and sees later how much it needs. */
         private fun isForElement(headers: Map<String, String>) =
             headers.entries.any { it.key.equals("Range", ignoreCase = true) && it.value.trim() == "bytes=0-" }
@@ -176,18 +185,20 @@ internal class PageWatcher(private val rules: PageRules) {
          * page. [onElements] checks every answer, because the page can change what this finds.
          */
         const val SCRIPT = """(function () {
-  var found = [];
+  var found = [], isFile = /^video\//.test(document.contentType);
   function add(address, element, video) {
     if (typeof address !== 'string' || !address || found.length >= 30) return;
     try { address = new URL(address, document.baseURI).href; } catch (e) { return; }
     found.push({
-      address: address, element: element,
+      address: address, element: element, isFile: isFile,
       width: video ? video.videoWidth : 0, height: video ? video.videoHeight : 0
     });
   }
+  // The WebView fills an empty address with the one of the page.
+  function named(one) { return (one.getAttribute('src') || '').trim() && one.src; }
   document.querySelectorAll('video').forEach(function (video) {
-    add(video.currentSrc || video.src, true, video);
-    if (!video.currentSrc) video.querySelectorAll('source').forEach(function (one) { add(one.src, true, null); });
+    add(video.currentSrc || named(video), true, video);
+    if (!video.currentSrc) video.querySelectorAll('source').forEach(function (one) { add(named(one), true, null); });
   });
   document.querySelectorAll(
     'meta[property="og:video"],meta[property="og:video:url"],meta[property="og:video:secure_url"]'

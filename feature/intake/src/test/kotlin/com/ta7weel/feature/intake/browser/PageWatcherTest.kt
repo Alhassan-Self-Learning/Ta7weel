@@ -153,6 +153,26 @@ class PageWatcherTest {
         assertEquals(listOf("https://cdn.example.net/film.mp4"), found)
     }
 
+    /** A player that is not ready yet has an empty address. For the WebView that is the address of the page. */
+    @Test
+    fun aPageIsNoVideoOfItself() {
+        openPage()
+        show(element(page), element("$page#"), element("$page#play", 640, 360))
+        ask("$page#", fromStart)
+        assertEquals(emptyList<String>(), found)
+        show(element(page), element("https://cdn.example.net/get?id=7", 640, 360))
+        assertEquals(listOf("https://cdn.example.net/get?id=7"), found)
+    }
+
+    /** The WebView shows a video without a page in a page of its own. */
+    @Test
+    fun aVideoBehindAnAddressWithoutAnEndingCounts() {
+        val address = "https://cdn.example.net/get?id=7"
+        openPage(address)
+        show(element(address, 640, 360) + ("isFile" to true), from = address)
+        assertEquals(listOf(address), found)
+    }
+
     /** They only go the way of :source:social, which takes the address of the post. */
     @Test
     fun nothingIsTakenFromThePagesOfPlatformsWithAWayOfTheirOwn() {

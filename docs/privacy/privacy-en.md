@@ -28,7 +28,7 @@ For links to Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp, Ta7weel
 
 The browser is a part of Android, made by Google on most phones. It may compare addresses with Google's list of dangerous websites, to warn you. It sends no usage data.
 
-When you download a video from a page, its server learns on which website you found it, but gets none of your cookies. The browser does not open Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp.
+When you tap "Download video" on a page, Ta7weel asks the servers of its videos whether they can be downloaded. They learn on which website you found the video, but get none of your cookies. The browser does not open Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp.
 
 When you close the browser, its cookies, its stored data and the pages you visited are deleted. Ta7weel keeps no list of them.
 

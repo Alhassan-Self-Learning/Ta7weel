@@ -137,6 +137,9 @@
     <string name="browser_sheet_title">Videos on this page</string>
     <string name="browser_sheet_body">Found on this page. Advertisements can be among them.</string>
     <string name="browser_sheet_stream">Stream</string>
+    <string name="browser_sheet_incomplete">The site did not give Ta7weel every video of this page.</string>
+    <string name="browser_sheet_none_title">No video to download here</string>
+    <string name="browser_sheet_none_body">What this page shows is not a video file, or the site does not give it to Ta7weel. Play the video for a moment and try again. Videos that need a sign-in stay out of reach.</string>
     <!-- Width and height in pixels, already formatted. -->
     <string name="browser_sheet_size">%1$s × %2$s</string>
     <!-- %1$s is the name of a platform, such as YouTube. -->

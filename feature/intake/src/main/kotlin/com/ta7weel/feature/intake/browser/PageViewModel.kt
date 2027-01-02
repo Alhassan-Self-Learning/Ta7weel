@@ -24,11 +24,11 @@ import kotlinx.coroutines.launch
 /** Tidies what the browser found on a page, and hands over what the user picks. */
 @HiltViewModel
 internal class PageViewModel @Inject constructor(private val starter: DownloadStarter, web: WebClient) : ViewModel() {
-    private val lists = StreamLists(web)
-    private val current = MutableStateFlow<List<PageFind>?>(null)
+    private val check = FindCheck(web)
+    private val current = MutableStateFlow<Offer?>(null)
 
-    /** Null while the lists of the streams are compared. */
-    val finds: StateFlow<List<PageFind>?> = current.asStateFlow()
+    /** Null while the site is asked what is there. */
+    val offer: StateFlow<Offer?> = current.asStateFlow()
     val showsRights: Boolean get() = starter.showsRights
     val started: StateFlow<String?> = starter.started
     private var page: IntakeState.Page? = null
@@ -40,7 +40,7 @@ internal class PageViewModel @Inject constructor(private val starter: DownloadSt
         this.page = page
         work?.cancel()
         current.value = null
-        work = viewModelScope.launch { current.value = lists.withoutVersions(page.finds) }
+        work = viewModelScope.launch { current.value = check.check(page.finds) }
     }
 
     fun start(title: String?, videos: List<PageFind.Video>, isPrivate: Boolean) {

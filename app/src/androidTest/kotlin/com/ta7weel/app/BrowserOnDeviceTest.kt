@@ -151,6 +151,25 @@ class BrowserOnDeviceTest {
         assertPlays(download())
     }
 
+    /** Many players start with an empty address, which the WebView completes to the one of the page. */
+    @Test
+    fun aPlayerWithoutAVideoIsNotThePage() {
+        show(
+            "empty",
+            "<video src></video><video src=''></video><video><source src=''></video>" +
+                "<video id=later preload=auto></video>" +
+                "<script>var one = document.getElementById('later'); one.src = ''; one.load()</script>"
+        )
+        OnScreen.waitFor("No video yet")
+        // The browser looks again every moment, so give it some.
+        Thread.sleep(LOOKS_MILLIS)
+        OnScreen.waitFor("No video yet", seconds = 1)
+        run("document.getElementById('later').src = '/watch/1'; 0")
+        assertPlays(download())
+        assertTrue("$asked", asked.any { it.path == "/watch/1" })
+        assertEquals("$asked", emptyList<Asked>(), asked.filter { it.path == "/empty" })
+    }
+
     /** What one page had is not offered on the next. */
     @Test
     fun eachPageHasItsOwnVideos() {
@@ -222,6 +241,7 @@ class BrowserOnDeviceTest {
     }
 
     companion object {
+        private const val LOOKS_MILLIS = 4_000L
         private val server = MockWebServer()
         private val asked = CopyOnWriteArrayList<Asked>()
         private val pages = ConcurrentHashMap<String, String>()

@@ -165,6 +165,9 @@
     <string name="browser_sheet_title">فيديوهات هذه الصفحة</string>
     <string name="browser_sheet_body">وُجدت في هذه الصفحة. قد تكون بينها إعلانات.</string>
     <string name="browser_sheet_stream">بث</string>
+    <string name="browser_sheet_incomplete">لم يسلّم الموقع كل فيديوهات هذه الصفحة إلى تحويل.</string>
+    <string name="browser_sheet_none_title">لا يوجد فيديو للتنزيل هنا</string>
+    <string name="browser_sheet_none_body">ما تعرضه هذه الصفحة ليس ملف فيديو، أو أن الموقع لا يسلّمه إلى تحويل. شغّل الفيديو لحظة ثم حاول مرة أخرى. الفيديوهات التي تحتاج إلى تسجيل الدخول لا يمكن تنزيلها.</string>
     <string name="browser_sheet_size">%1$s × %2$s</string>
     <string name="browser_sheet_post">فتح المنشور من %1$s</string>
 </resources>

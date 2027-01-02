@@ -36,7 +36,9 @@ class BrowserScreenshotTest(private val case: Case, private val variant: ScreenV
         Crashed("crashed", { Screen(BrowserState(message = BrowserMessage.Crashed)) }),
         Sheet("sheet", { Sheet("Nizwa fort from above", listOf(film, stream, post), showsRights = true) }),
         OneInsecure("sheet_http", { Sheet(null, listOf(insecure)) }),
-        OnlyPosts("sheet_posts", { Sheet("قلعة نزوى", listOf(post, post)) })
+        OnlyPosts("sheet_posts", { Sheet("قلعة نزوى", listOf(post, post)) }),
+        Incomplete("sheet_incomplete", { Sheet("Nizwa fort from above", listOf(film), isIncomplete = true) }),
+        Nothing("sheet_none", { Sheet("Nizwa fort from above", emptyList(), isIncomplete = true) })
     }
 
     @get:Rule(order = 0)
@@ -83,5 +85,5 @@ private fun Screen(state: BrowserState) = BrowserScreen(state, NoActions, onClos
 }
 
 @Composable
-private fun Sheet(title: String?, finds: List<PageFind>, showsRights: Boolean = false) =
-    PageSheet(title, finds, showsRights, onStart = { _, _ -> }, onPost = {})
+private fun Sheet(title: String?, finds: List<PageFind>, showsRights: Boolean = false, isIncomplete: Boolean = false) =
+    PageSheet(title, finds, showsRights, onStart = { _, _ -> }, onPost = {}, isIncomplete = isIncomplete)

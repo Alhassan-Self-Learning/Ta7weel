@@ -47,20 +47,21 @@ fun PageRoute(
 ) {
     val model: PageViewModel = hiltViewModel()
     LaunchedEffect(page) { model.open(page) }
-    val finds by model.finds.collectAsStateWithLifecycle()
+    val offer by model.offer.collectAsStateWithLifecycle()
     val title by model.started.collectAsStateWithLifecycle()
     ReactTo(title, model::seen, onStarted)
-    val found = finds
+    val found = offer
     if (found == null) {
         Waiting(stringResource(R.string.browser_sheet_looking))
     } else {
         PageSheet(
             page.title,
-            found,
+            found.finds,
             model.showsRights,
             onStart = { videos, isPrivate -> model.start(page.title, videos, isPrivate) },
             onPost = onPost,
-            modifier = modifier
+            modifier = modifier,
+            isIncomplete = found.isIncomplete
         )
     }
 }
@@ -72,8 +73,13 @@ internal fun PageSheet(
     showsRights: Boolean,
     onStart: (List<PageFind.Video>, Boolean) -> Unit,
     onPost: (Link) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isIncomplete: Boolean = false
 ) {
+    if (finds.isEmpty()) {
+        NothingToDownload(modifier)
+        return
+    }
     val videos = finds.filterIsInstance<PageFind.Video>()
     val posts = finds.filterIsInstance<PageFind.Post>()
     val key = finds.firstOrNull()?.link?.address
@@ -104,6 +110,7 @@ internal fun PageSheet(
             }
         }
     ) {
+        if (isIncomplete) item { Notice(stringResource(R.string.browser_sheet_incomplete), DesignR.drawable.ic_info) }
         if (isInsecure) item { Notice(stringResource(R.string.intake_post_http), DesignR.drawable.ic_info) }
         if (showsRights) item { Notice(stringResource(R.string.intake_download_rights), DesignR.drawable.ic_info) }
         itemsIndexed(videos) { index, video ->
@@ -128,6 +135,14 @@ internal fun PageSheet(
         }
     }
 }
+
+@Composable
+private fun NothingToDownload(modifier: Modifier) = ListSheetLayout(
+    title = stringResource(R.string.browser_sheet_none_title),
+    supporting = stringResource(R.string.browser_sheet_none_body),
+    modifier = modifier,
+    action = {}
+) {}
 
 /** Each part keeps its own direction, or a number would leave its unit. */
 @Composable

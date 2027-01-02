@@ -12,9 +12,15 @@ It is Android's own WebView, in `:feature:intake`. It needed no new module, libr
 
 | What it sees | What it means |
 | --- | --- |
-| An address of a stream, HLS or DASH | A stream. When one list names the others, only that one is offered (`StreamLists`) |
+| An address of a stream, HLS or DASH | A stream. When one list names the others, only that one is offered (`FindCheck`, `StreamLists`) |
 | A request for everything from the first byte on | A video element asks like this. A player that loads parts by itself never does |
 | The video elements of the page, and what it names for search engines | The same videos with their size, so that the largest comes first |
+
+**What is offered.** After "Download video", `FindCheck` asks for the first 8 KB of each find, the same way as the download does later, and for the lists of streams. Only what really begins like a video or a stream is offered. When nothing is left, the sheet says so, and no task is made. Videos on an unencrypted line are not asked for, because the warning about that comes first.
+
+This came with 1.5.1. On 2027-01-02 the owner reported that "Download video" took the link of the website, and that the task got stuck in Activity. A player that has no video yet often has an empty address, and the WebView completes an empty address to the one of the page. So the page itself was offered as a video. Now the page never counts as its own video, unless it is nothing but a video. Why the task looked stuck was not seen: in the code a web page ends with "This link opens a web page and not a file", and a server that is silent or too busy is asked again for minutes or hours. Both are now noticed before there is a task.
+
+On the same day, 24 public addresses were asked from the owner's computer, with an unknown name and with the one of a browser. No video file was refused because of the name, and no server was silent. A few sites refused pages to the unknown name. So Ta7weel keeps its own name.
 
 **How it is downloaded.** With the engine for direct links, as if the link had been pasted: new connection, all checks of `:core:network`, no cookie of the page. So a video that needs a sign-in is not downloaded. One thing is new: the request says on which site the video was found (`Referer`, the site without the page), because many servers refuse otherwise. Every browser says the same.
 
@@ -42,6 +48,8 @@ The WebView sends no usage data to Google (`MetricsOptOut`). Its check for dange
 | | Unit tests | Emulators, API 29, 33, 34, 35 and 37 | Real phone |
 | --- | --- | --- | --- |
 | Which requests are videos, which are not | Yes | Yes, `BrowserOnDeviceTest` | |
+| An empty player is not the page itself | Yes | Yes | |
+| Pages, refusals and silent servers are not offered | Yes | | |
 | A video element and a stream, from the page to the saved file that plays | | Yes | |
 | No request to the six platforms, from links, redirects of the page, pictures, scripts and frames | | Yes, seen by a proxy | |
 | Cookies and stores are gone after closing | | Yes | |
