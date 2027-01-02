@@ -207,6 +207,10 @@ class BrowserOnDeviceTest {
             run("document.getElementById('$id').click()")
             OnScreen.waitFor("Save it in Facebook first")
             OnScreen.click("Close", last = true)
+            // It slides away first, and would take the next sheet with it.
+            OnScreen.waitUntil("no sheet", 20) {
+                OnScreen.onMain { "Save it in Facebook first" !in OnScreen.visibleTexts() }
+            }
             OnScreen.waitFor("No video yet")
         }
         assertTrue("$asked", asked.any { it.path == "/to-facebook" })
@@ -266,7 +270,7 @@ class BrowserOnDeviceTest {
     }
 
     private fun everywhere(tag: String, attributes: String, inside: String = "") =
-        "<$tag style='position:fixed;inset:0;width:100%;height:100%' $attributes>$inside</$tag>"
+        "<$tag style='position:fixed;top:0;left:0;width:100%;height:100%' $attributes>$inside</$tag>"
 
     /** The trick of many video sites: a tap on "play" also opens an advertisement. */
     @Test
@@ -330,10 +334,14 @@ class BrowserOnDeviceTest {
             }
             isWide
         }
+        // The page moves to the new screen, so for a moment it is on none.
+        OnScreen.waitUntil("the page on the wide screen", 60) { OnScreen.onMain { webView() != null } }
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         assertEquals("true", run("!!document.fullscreenElement"))
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        OnScreen.waitUntil("the page again", 60) { run("!!document.fullscreenElement") == "false" }
+        OnScreen.waitUntil("the page again", 60) {
+            OnScreen.onMain { webView() != null } && run("!!document.fullscreenElement") == "false"
+        }
         assertEquals("Page film", OnScreen.onMain { webView()?.title })
         OnScreen.waitFor("Download video")
     }
