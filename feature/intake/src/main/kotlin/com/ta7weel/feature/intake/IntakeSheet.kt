@@ -25,13 +25,15 @@ import com.ta7weel.core.designsystem.theme.Spacing
 /**
  * The inside of the sheet that opens for everything the user hands to Ta7weel, from the share menu as well as
  * from the app itself. [convert] shows the choices for files, with a note about files that are left out, and
- * [download] the ones for a link that may be downloaded.
+ * [download] the ones for a link that may be downloaded. [page] shows what the browser found, and only the app itself
+ * has a browser.
  */
 @Composable
 fun IntakeSheet(
     state: IntakeState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    page: @Composable (IntakeState.Page) -> Unit = {},
     download: @Composable (IntakeState.Download) -> Unit,
     convert: @Composable (IntakeState.Files, note: String?) -> Unit
 ) {
@@ -46,6 +48,8 @@ fun IntakeSheet(
             is IntakeState.HandOff -> HandOffSheet(state.platform, state.link, onClose, reason = state.reason)
 
             is IntakeState.Download -> download(state)
+
+            is IntakeState.Page -> page(state)
 
             is IntakeState.SwitchedOff -> state.platform.name(language()).let {
                 Message(

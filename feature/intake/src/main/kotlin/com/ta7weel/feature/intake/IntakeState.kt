@@ -2,6 +2,7 @@ package com.ta7weel.feature.intake
 
 import androidx.compose.runtime.Immutable
 import com.ta7weel.core.files.InputFile
+import com.ta7weel.feature.intake.browser.PageFind
 import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.Platform
 
@@ -19,6 +20,9 @@ sealed interface IntakeState {
 
     /** A link that may be downloaded. It has not been contacted. [platform] can be asked what is behind it. */
     data class Download(val link: Link, val platform: Platform?) : IntakeState
+
+    /** What the browser found on a page. */
+    data class Page(val title: String?, val finds: List<PageFind>) : IntakeState
 
     /** Nothing is sent to the site. [reason] says why its own app is the way. */
     data class HandOff(

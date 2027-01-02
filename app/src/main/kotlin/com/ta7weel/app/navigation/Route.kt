@@ -13,6 +13,8 @@ sealed interface Route {
         val preset: String? = null
     ) : Route
 
+    data object Browser : Route
+
     data object Activity : Route
 
     data class JobDetail(val id: String) : Route
@@ -35,6 +37,7 @@ sealed interface Route {
     fun encode(): String = when (this) {
         Convert -> "convert"
         is Intake -> if (preset == null) "intake" else "intake/$preset"
+        Browser -> "browser"
         Activity -> "activity"
         is JobDetail -> "job/$id"
         Library -> "library"
@@ -50,6 +53,7 @@ sealed interface Route {
         fun decode(text: String): Route = when (text.substringBefore('/')) {
             "convert" -> Convert
             "intake" -> Intake(text.substringAfter('/', "").ifEmpty { null })
+            "browser" -> Browser
             "activity" -> Activity
             "job" -> JobDetail(text.substringAfter('/'))
             "library" -> Library

@@ -8,7 +8,9 @@ data class DownloadOptions(
     /** The user saw the warning, and accepts a connection without encryption for this link. */
     val allowHttp: Boolean = false,
     /** Null for a link that was handed over as it is. */
-    val picked: PickedFile? = null
+    val picked: PickedFile? = null,
+    /** The site that showed the file, as `https://example.org/`. Set for a file from the browser, and sent along. */
+    val referer: String? = null
 ) {
     fun toJson(): String = JSONObject()
         .put(VERSION, 1)
@@ -20,12 +22,14 @@ data class DownloadOptions(
                 JSONObject().put(AUTHOR, it.author).put(LICENCE, it.licence).put(CHOICE, it.choice)
             }
         )
+        .put(REFERER, referer)
         .toString()
 
     companion object {
         private const val VERSION = "download"
         private const val ALLOW_HTTP = "allow_http"
         private const val PICKED = "picked"
+        private const val REFERER = "referer"
         private const val AUTHOR = "author"
         private const val LICENCE = "licence"
         private const val CHOICE = "choice"
@@ -33,7 +37,11 @@ data class DownloadOptions(
         /** Null when the text belongs to another kind of job. */
         fun fromJson(text: String): DownloadOptions? = try {
             JSONObject(text).takeIf { it.has(VERSION) }?.let { options ->
-                DownloadOptions(options.optBoolean(ALLOW_HTTP), options.optJSONObject(PICKED)?.let(::pickedFile))
+                DownloadOptions(
+                    options.optBoolean(ALLOW_HTTP),
+                    options.optJSONObject(PICKED)?.let(::pickedFile),
+                    options.text(REFERER)
+                )
             }
         } catch (_: JSONException) {
             null

@@ -51,6 +51,7 @@ class IntakeViewModel @Inject constructor(
     private suspend fun lookAt(incoming: Incoming): IntakeState = when (incoming) {
         is Incoming.Files -> readFiles(incoming)
         is Incoming.Text -> withContext(Dispatchers.IO) { readText(incoming.text) }
+        is Incoming.Page -> IntakeState.Page(incoming.title, incoming.finds)
         Incoming.Nothing -> IntakeState.Refused(IntakeProblem.NothingReceived)
     }
 

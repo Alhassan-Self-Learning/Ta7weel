@@ -72,7 +72,8 @@ internal class DownloadWork(
                 folder = folder,
                 freeBytes = staging::freeBytes,
                 // A folder the user picked can be on a memory card.
-                isCopiedLater = settings.settings.first().saveFolder == null
+                isCopiedLater = settings.settings.first().saveFolder == null,
+                referer = options.referer
             )
             val kind =
                 begun

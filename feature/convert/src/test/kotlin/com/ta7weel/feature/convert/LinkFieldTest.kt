@@ -37,6 +37,7 @@ class LinkFieldTest {
                 onChooseFiles = {},
                 onChoosePhotos = {},
                 onLink = { links += it },
+                onBrowse = {},
                 onPreset = {},
                 onRetry = {}
             )

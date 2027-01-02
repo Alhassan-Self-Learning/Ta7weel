@@ -38,6 +38,22 @@ internal object OnScreen {
         checkNotNull(button.config[SemanticsActions.OnClick].action).invoke()
     }
 
+    /** For a button that is only a picture. */
+    fun clickDescribed(description: String) = onMain {
+        val button = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }.first {
+            description in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                SemanticsActions.OnClick in it.config
+        }
+        checkNotNull(button.config[SemanticsActions.OnClick].action).invoke()
+    }
+
+    /** Presses the button of the keyboard that belongs to the only text field on the screen. */
+    fun enter() = onMain {
+        val field = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+            .single { SemanticsActions.OnImeAction in it.config }
+        checkNotNull(field.config[SemanticsActions.OnImeAction].action).invoke()
+    }
+
     /** Writes into the only text field on the screen. */
     fun type(text: String) = onMain {
         val field = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }

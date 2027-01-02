@@ -12,6 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.files.InputReader
 import com.ta7weel.core.model.FileFormat
+import com.ta7weel.feature.intake.browser.PageFind
+import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.LinkClassifier
 import com.ta7weel.testing.NoNetworkRule
 import java.io.File
@@ -123,6 +125,14 @@ class IntakeViewModelTest {
         val private = File(context.filesDir, "a.png").apply { writeBytes(byteArrayOf(1)) }
         val own = listOf(Uri.fromFile(private), Uri.parse("content://${context.packageName}.files/a.png"))
         assertEquals(IntakeState.Refused(IntakeProblem.UnreadableFiles, 2), open(Incoming.Files(own)))
+    }
+
+    /** What the browser found was judged there, and nothing is asked for again. */
+    @Test
+    fun showsWhatTheBrowserFound() {
+        val link = checkNotNull(Link.parse("https://videos.example.org/film.mp4"))
+        val finds = listOf(PageFind.Video(link, isStream = false))
+        assertEquals(IntakeState.Page("A film", finds), open(Incoming.Page("A film", finds)))
     }
 
     /** The promise of the plan: a link to one of these sites makes no request at all. */

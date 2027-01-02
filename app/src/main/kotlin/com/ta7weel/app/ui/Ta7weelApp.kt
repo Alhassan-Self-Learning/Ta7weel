@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +60,7 @@ import com.ta7weel.core.designsystem.theme.Spacing
 import com.ta7weel.feature.activity.ActivityQuestions
 import com.ta7weel.feature.intake.Incoming
 import com.ta7weel.feature.intake.IntakeViewModel
+import com.ta7weel.feature.intake.browser.BrowserViewModel
 import com.ta7weel.feature.intake.rememberFilePickers
 import com.ta7weel.feature.library.LibraryQuestions
 import com.ta7weel.feature.settings.CrashQuestion
@@ -72,6 +74,7 @@ fun Ta7weelApp(
     look: LookSettings,
     lookActions: LookActions,
     intake: IntakeViewModel,
+    browser: BrowserViewModel,
     jobsAsked: Boolean = false,
     onJobsShown: () -> Unit = {},
     navigator: Navigator = rememberNavigator()
@@ -93,6 +96,7 @@ fun Ta7weelApp(
         }
     }
     val currentWide by rememberUpdatedState(wide)
+    val currentContext by rememberUpdatedState(LocalContext.current)
     val currentLook by rememberUpdatedState(look)
     // The pickers and the screens need each other, and the pickers have to exist first.
     var receive: (Incoming) -> Unit by remember { mutableStateOf({}) }
@@ -106,11 +110,17 @@ fun Ta7weelApp(
             look = { currentLook },
             lookActions = lookActions,
             intake = intake,
+            browser = browser,
+            say = ::say,
             pickers = { currentPickers },
-            pickingFor = pickingFor
+            pickingFor = pickingFor,
+            started = { currentContext.getString(R.string.browser_started, it) }
         ).also { receive = it::receive }
     }
 
+    // However it was left. Also at the start, for what stayed behind when Android ended the app.
+    val isBrowsing = navigator.isOpen(Route.Browser)
+    LaunchedEffect(isBrowsing) { if (!isBrowsing) browser.close() }
     LibraryQuestions(onMessage = ::say)
     ActivityQuestions()
     CrashQuestion(onOpen = { navigator.open(Route.CrashReport) })
@@ -122,10 +132,14 @@ fun Ta7weelApp(
             }
         } else {
             Column {
+                // The browser has a bar of its own, and a page needs the room.
+                val showsPage = navigator.current == Destination.Convert && isBrowsing
                 // The bar below already leaves room for the system's own navigation.
-                val content = Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars).imePadding()
+                val content = Modifier.weight(1f)
+                    .then(if (showsPage) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars))
+                    .imePadding()
                 Screens(screens, wide, snackbars, content)
-                Bar(navigator)
+                if (!showsPage) Bar(navigator)
             }
         }
     }

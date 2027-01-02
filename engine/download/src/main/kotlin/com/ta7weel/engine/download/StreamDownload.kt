@@ -161,7 +161,10 @@ class StreamDownload(private val context: Context, private val web: WebClient) {
         private val cache = SimpleCache(File(parts, CACHE), NoOpCacheEvictor(), DefaultDatabaseProvider(index))
         private val source = CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(calls))
+            .setUpstreamDataSourceFactory(
+                OkHttpDataSource.Factory(calls)
+                    .setDefaultRequestProperties(request.referer?.let { mapOf("Referer" to it) }.orEmpty())
+            )
 
         val size: Long get() = cache.cacheSpace
 

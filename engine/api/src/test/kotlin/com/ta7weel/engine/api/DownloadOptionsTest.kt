@@ -27,6 +27,13 @@ class DownloadOptionsTest {
         assertNull(DownloadOptions.fromJson(DownloadOptions(true).toJson())?.picked)
     }
 
+    @Test
+    fun remembersTheSiteThatShowedTheFile() {
+        val options = DownloadOptions(picked = PickedFile(), referer = "https://example.org/")
+        assertEquals(options, DownloadOptions.fromJson(options.toJson()))
+        assertNull(DownloadOptions.fromJson(DownloadOptions(true).toJson())?.referer)
+    }
+
     /** Consent has to be there in so many words. */
     @Test
     fun withoutConsentThereIsNone() {

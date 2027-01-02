@@ -8,6 +8,8 @@
     <string name="convert_paste">Paste</string>
     <!-- Opens the link that was typed. -->
     <string name="convert_link_go">Go</string>
+    <!-- Opens the browser inside Ta7weel. -->
+    <string name="convert_browse">Browse for videos</string>
     <string name="convert_offline">You are offline. Converting still works, and links need a connection.</string>
     <string name="convert_recent">Presets</string>
     <string name="convert_recent_empty">Presets you save appear here, so you can use them again in one tap.</string>

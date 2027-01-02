@@ -5,12 +5,16 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.core.content.IntentCompat
+import com.ta7weel.feature.intake.browser.PageFind
 
 /** What another app, a picker or the paste field handed over. Nothing in it has been looked at yet. */
 sealed interface Incoming {
     data class Files(val addresses: List<Uri>) : Incoming
 
     data class Text(val text: String) : Incoming
+
+    /** What the browser found on a page. [title] was written by the site. */
+    data class Page(val title: String?, val finds: List<PageFind>) : Incoming
 
     /** The other app sent neither a file nor a text. */
     data object Nothing : Incoming

@@ -48,6 +48,7 @@ class FileTransfer(private val web: WebClient) {
         private fun ask(address: String) = Request.Builder().url(address)
             // Bytes are counted, so they have to arrive as they are in the file.
             .header("Accept-Encoding", "identity")
+            .apply { request.referer?.let { header("Referer", it) } }
 
         private suspend fun startAgain(): Downloaded = web.open(ask(request.address).build(), request.allowHttp) {
             WebAnswer.problem(it)?.let { problem -> throw problem }
