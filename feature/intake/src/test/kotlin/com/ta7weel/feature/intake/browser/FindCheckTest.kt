@@ -2,6 +2,7 @@ package com.ta7weel.feature.intake.browser
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ta7weel.core.model.ErrorCode
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.core.network.WebProblem
 import com.ta7weel.source.api.Link
 import com.ta7weel.testing.NoNetworkRule
@@ -48,7 +49,7 @@ class FindCheckTest {
     private fun mp4(path: String) =
         answer(path, "video/mp4", Buffer().writeInt(24).writeUtf8("ftypisom").writeInt(0).writeUtf8("isommp42"), 206)
 
-    private fun video(path: String, isStream: Boolean = false, scheme: String = "https") = PageFind.Video(
+    private fun video(path: String, isStream: Boolean = false, scheme: String = "https") = PageFind.Media(
         checkNotNull(Link.parse("$scheme://site.example.org$path")),
         isStream,
         referer = "https://news.example.org/"
@@ -68,6 +69,24 @@ class FindCheckTest {
         val offer = check.check(finds)
         assertEquals(listOf("/film.mp4", "/get"), offer.paths())
         assertEquals("Nothing was refused", false, offer.isIncomplete)
+    }
+
+    @Test
+    fun aSoundIsASoundAndAPictureIsNotAskedAbout() = runTest {
+        answer("/song", "audio/mpeg", Buffer().writeUtf8("ID3").write(ByteArray(40)), 206)
+        val picture = video("/castle.jpg").copy(kind = MediaKind.Image)
+        val offer = check.check(listOf(video("/song"), picture))
+        assertEquals(listOf(MediaKind.Audio, MediaKind.Image), offer.finds.map { (it as PageFind.Media).kind })
+        assertEquals(listOf("/song"), asked.map { it.url.encodedPath })
+    }
+
+    @Test
+    fun theQualitiesOfAStreamCanBeChosen() = runTest {
+        fun quality(size: String) = "#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=$size\n/$size.m3u8\n"
+        answer("/two.m3u8", "a/b", "#EXTM3U\n" + quality("640x360") + quality("1280x720"))
+        answer("/one.m3u8", "a/b", "#EXTM3U\n" + quality("640x360"))
+        val finds = check.check(listOf(video("/two.m3u8", true), video("/one.m3u8", true))).finds
+        assertEquals(listOf(listOf(720, 360), emptyList()), finds.map { (it as PageFind.Media).qualities })
     }
 
     /** It would only become a task that waits for hours. */
@@ -111,7 +130,7 @@ class FindCheckTest {
     @Test
     fun aStreamWithoutAnEndingIsNoticed() = runTest {
         answer("/play", "application/x-mpegurl", "#EXTM3U\n#EXT-X-TARGETDURATION:4\n")
-        assertTrue((check.check(listOf(video("/play"))).finds.single() as PageFind.Video).isStream)
+        assertTrue((check.check(listOf(video("/play"))).finds.single() as PageFind.Media).isStream)
     }
 
     @Test

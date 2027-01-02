@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ta7weel.core.designsystem.R
 import com.ta7weel.core.designsystem.theme.Spacing
@@ -63,6 +65,21 @@ class MoreMenuScope internal constructor(private val close: () -> Unit) {
             selected = isChosen
         },
         trailingIcon = if (isChosen) ({ ItemIcon(R.drawable.ic_check) }) else null
+    )
+
+    /** Something that is on or off. */
+    @Composable
+    fun Toggle(text: String, isOn: Boolean, onChange: (Boolean) -> Unit) = DropdownMenuItem(
+        text = { Text(text) },
+        onClick = {
+            close()
+            onChange(!isOn)
+        },
+        modifier = Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(isOn)
+        },
+        trailingIcon = if (isOn) ({ ItemIcon(R.drawable.ic_check) }) else null
     )
 
     @Composable

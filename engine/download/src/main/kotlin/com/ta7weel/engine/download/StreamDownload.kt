@@ -93,7 +93,7 @@ class StreamDownload(private val context: Context, private val web: WebClient) {
         }
         try {
             withContext(Dispatchers.IO) {
-                val plan = StreamPlanner(stream::read).plan(stream.kind, stream.address)
+                val plan = StreamPlanner(request.side, stream::read).plan(stream.kind, stream.address)
                 listener.onFound(size = null, format = null)
                 stream.download(plan) { bytes, total, percent ->
                     if (request.freeBytes() == 0L) throw NotEnoughSpace(bytes, 0)

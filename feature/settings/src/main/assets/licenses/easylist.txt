@@ -1,0 +1,8 @@
+EasyList and EasyPrivacy
+https://easylist.to
+
+Copyright: The EasyList authors
+
+The names of sites in Ta7weel's list of advertisements and trackers are taken from EasyList and EasyPrivacy. The
+EasyList authors offer both under the GNU General Public License version 3 or later, and under the Creative Commons
+Attribution-ShareAlike 3.0 Unported licence or later. Ta7weel uses them under the GNU General Public License.

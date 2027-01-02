@@ -24,22 +24,23 @@ For links to Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp, Ta7weel
 
 ## The browser
 
-"Browse for videos" opens a browser inside Ta7weel. What you search for goes to DuckDuckGo, and every page that you open connects to its own website and to the servers that this page uses. They see what they see in every browser: your internet address, what is asked for, and that it is the browser of an app on Android. Ta7weel looks on your phone for videos in the page. It does not send anyone which pages you visit.
+"Browse for videos" opens a browser inside Ta7weel. What you search for goes to DuckDuckGo, and every page that you open connects to its own website and to the servers that this page uses. They see what they see in every browser: your internet address, what is asked for, and that it is the browser of an app on Android. Ta7weel looks on your phone for videos, sounds and pictures in the page. It does not load advertisements and trackers from a list of sites that comes with the app, and never asks anyone for a newer list. You can switch this off in the browser. It does not send anyone which pages you visit.
 
 The browser is a part of Android, made by Google on most phones. It may compare addresses with Google's list of dangerous websites, to warn you. It sends no usage data.
 
-When you tap "Download video" on a page, Ta7weel asks the servers of its videos whether they can be downloaded. They learn on which website you found the video, but get none of your cookies. The browser does not open Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp.
+When you tap "Download video" on a page, Ta7weel asks the servers of its videos and sounds whether they can be downloaded. They learn on which website you found them, but get none of your cookies. The browser does not open Facebook, Snapchat, Reddit, Threads, Telegram and WhatsApp.
 
-When you close the browser, its cookies, its stored data and the pages you visited are deleted. Ta7weel keeps no list of them.
+When you close the browser, its cookies and its stored data are deleted. Ta7weel writes down which pages you visited only if you switch that on, and deletes the list when you switch it off. Your bookmarks stay until you remove them.
 
 ## What stays on your phone
 
 - The list of your tasks and of your finished files. You can clear it in Activity. Your files stay.
 - The address of a finished download, for 30 days. In the settings you can choose always, 7 days, 1 day or not at all. A private download leaves neither a task nor an address in the list.
 - Your settings and presets.
+- Your bookmarks, and the pages you visited if you switched that on.
 - A report of the last crash, if there was one.
 
-Android can keep a copy of your settings and presets in your Google account, if backups are switched on in your phone. The list of tasks, links, files and the crash report are never part of it. Everything on this list is deleted when you remove the app. Your finished files stay.
+Android can keep a copy of your settings and presets in your Google account, if backups are switched on in your phone. The list of tasks, links, bookmarks, visited pages, files and the crash report are never part of it. Everything on this list is deleted when you remove the app. Your finished files stay.
 
 ## Crash reports
 

@@ -122,6 +122,7 @@ class Around(private val root: File, private val server: FileServer) :
 
     /** The site a file was found on, for files that were found while browsing. */
     var referer: String? = null
+    var side: Int? = null
 
     fun request(path: String, name: String = path.substringAfterLast('/')) = DownloadRequest(
         server.address(path),
@@ -129,7 +130,8 @@ class Around(private val root: File, private val server: FileServer) :
         name = name,
         folder = folder,
         freeBytes = { freeBytes },
-        referer = referer
+        referer = referer,
+        side = side
     )
 
     val part get() = File(folder, FileTransfer.PART)

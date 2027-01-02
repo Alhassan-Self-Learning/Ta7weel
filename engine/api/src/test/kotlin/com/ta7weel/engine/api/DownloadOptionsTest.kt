@@ -34,6 +34,13 @@ class DownloadOptionsTest {
         assertNull(DownloadOptions.fromJson(DownloadOptions(true).toJson())?.referer)
     }
 
+    @Test
+    fun remembersTheQuality() {
+        val options = DownloadOptions(side = 480)
+        assertEquals(options, DownloadOptions.fromJson(options.toJson()))
+        assertNull(DownloadOptions.fromJson("""{"download":1,"side":-5}""")?.side)
+    }
+
     /** Consent has to be there in so many words. */
     @Test
     fun withoutConsentThereIsNone() {

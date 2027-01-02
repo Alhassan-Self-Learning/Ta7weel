@@ -131,7 +131,7 @@ class IntakeViewModelTest {
     @Test
     fun showsWhatTheBrowserFound() {
         val link = checkNotNull(Link.parse("https://videos.example.org/film.mp4"))
-        val finds = listOf(PageFind.Video(link, isStream = false))
+        val finds = listOf(PageFind.Media(link, isStream = false))
         assertEquals(IntakeState.Page("A film", finds), open(Incoming.Page("A film", finds)))
     }
 

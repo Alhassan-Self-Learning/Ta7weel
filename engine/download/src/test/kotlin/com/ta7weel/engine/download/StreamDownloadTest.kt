@@ -127,6 +127,22 @@ class StreamDownloadTest {
     }
 
     @Test
+    fun takesTheQualityThatWasChosen() {
+        around.side = 36
+        assertWhole(run("/hls/index.m3u8"))
+        assertTrue(requested.containsAll(listOf("/hls/small2.m4s", "/hls/sound2.m4s")))
+        assertFalse(requested.any { "big" in it })
+    }
+
+    /** Nobody knows why it is gone, but the smallest is closest to what was asked for. */
+    @Test
+    fun takesTheSmallestWhenTheChosenQualityIsGone() {
+        around.side = 20
+        assertWhole(run("/hls/index.m3u8"))
+        assertFalse(requested.any { "big" in it })
+    }
+
+    @Test
     fun aDashStreamBecomesOneFile() {
         assertWhole(run("/dash/index.mpd"))
         assertTrue(requested.containsAll(listOf("/dash/part0-3.m4s", "/dash/part1-3.m4s")))

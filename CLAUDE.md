@@ -68,7 +68,8 @@ Read `docs/blueprint.md` (the plan) and `docs/decisions/` (what changed since) b
 - `core/files/.../SavedFiles.kt`: finds, deletes, renames and moves files that are saved already. It never asks the user, it returns what to ask.
 - `core/files/src/sharedTest/`: stand-ins for Android's media storage and a storage app, for the tests of several modules.
 - Linked jobs ("download then convert"): `NewJob.then` makes them, `JobSnapshot.current` is the half that counts now. See `docs/decisions/0016-library-history-and-batch.md`.
-- `feature/intake/.../browser/`: the browser (decision 0026). `BrowserTab` is the WebView and the only way to the internet beside `:core:network`, `PageRules` decides what it may open, `PageWatcher` finds the videos. Robolectric has no pages, so changes are only proven in `BrowserOnDeviceTest` in `:app`, where a proxy sees every request.
+- `feature/intake/.../browser/`: the browser (decision 0026). `BrowserTab` is the WebView and the only way to the internet beside `:core:network`, `PageRules` decides what it may open, `PageWatcher` finds the videos. Robolectric has no pages, so changes are only proven in `BrowserOnDeviceTest` in `:app`, where a proxy sees every request. `BlockedSites` reads the list of advertisements, `PopUps` judges new windows, `FullScreen` shows a video over everything (decision 0027).
+- `feature/intake/blocklist/make_list.py`: makes `blocked-sites.txt` from EasyList. Run it before a release. The app never asks for a newer list.
 - `NoNetworkRule` in `:testing`: fails a test on any connection.
 - `:testing`: `SampleJobs` fills the history and `SampleFiles` the library for screenshots. `ScreenVariant`, `VariantRule`, `assertLooksLike`, `assertScreenLooksLike` and `assertAccessible`. Every new screen state gets a screenshot test with them.
 - `docs/hardening/`: what Stage 13 found and measured: security, speed, devices.

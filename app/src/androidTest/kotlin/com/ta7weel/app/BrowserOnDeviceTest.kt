@@ -1,8 +1,14 @@
 package com.ta7weel.app
 
+import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -102,15 +108,19 @@ class BrowserOnDeviceTest {
     }
 
     /** Takes the first video of the page, and waits for the file. */
-    private fun download(): JobSnapshot = runBlocking {
-        val before = jobs.jobs.first().map { it.job.id }.toSet()
+    private fun download(): JobSnapshot {
         OnScreen.waitFor("Download video", seconds = 60)
         // The download goes to the server itself. Only its made-up name is known there.
         throughProxy(false)
         asked.clear()
         OnScreen.click("Download video")
         OnScreen.waitFor("Download anyway")
-        OnScreen.click("Download anyway")
+        return finish { OnScreen.click("Download anyway") }
+    }
+
+    private fun finish(start: () -> Unit): JobSnapshot = runBlocking {
+        val before = jobs.jobs.first().map { it.job.id }.toSet()
+        start()
         val ended = setOf(JobState.Done, JobState.Failed, JobState.Paused)
         withTimeout(2.minutes) {
             jobs.jobs.first { all -> all.any { it.job.id !in before && it.job.state in ended } }
@@ -236,6 +246,113 @@ class BrowserOnDeviceTest {
         assertFalse(OnScreen.onMain { checkNotNull(webView()).canGoBack() })
     }
 
+    /** Touches the middle of the page like a finger, because pages can tell that from a click of a script. */
+    private fun touchPage(seconds: Double = 0.05) {
+        val (x, y) = OnScreen.onMain {
+            val page = checkNotNull(webView())
+            val corner = IntArray(2).also(page::getLocationOnScreen)
+            corner[0] + page.width / 2f to corner[1] + page.height / 2f
+        }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int) = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0).let {
+            it.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.sendPointerSync(it)
+            it.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN)
+        Thread.sleep((seconds * 1000).toLong())
+        send(MotionEvent.ACTION_UP)
+    }
+
+    private fun everywhere(tag: String, attributes: String, inside: String = "") =
+        "<$tag style='position:fixed;inset:0;width:100%;height:100%' $attributes>$inside</$tag>"
+
+    /** The trick of many video sites: a tap on "play" also opens an advertisement. */
+    @Test
+    fun aPopUpStaysClosedUntilSomebodyWantsIt() {
+        show("play", everywhere("button", "onclick=\"window.open('http://win.example.net/prize')\"", "Play"))
+        touchPage()
+        OnScreen.waitFor("This page wants to open win.example.net. It can be an advertisement.", seconds = 60)
+        assertEquals("$asked", emptyList<Asked>(), asked.filter { it.host == "win.example.net" })
+        assertEquals("Page play", OnScreen.onMain { webView()?.title })
+        OnScreen.click("Stay here")
+        touchPage()
+        OnScreen.waitFor("Stay here")
+        OnScreen.click("Open")
+        OnScreen.waitUntil("the other site, asked for $asked", 60) { asked.any { it.host == "win.example.net" } }
+    }
+
+    @Test
+    fun aKnownAdvertisementIsNeitherLoadedNorOpened() {
+        val body = "<img src=http://cdn.popads.net/a.png><script src=http://www.popads.net/a.js></script>" +
+            everywhere("button", "onclick=\"document.title='Tapped';window.open('http://popads.net/b')\"", "Play")
+        show("ads", body)
+        touchPage()
+        waitForTitle("Tapped")
+        // The same way as the window above, so it would have come by now.
+        run("fetch('/end')")
+        OnScreen.waitUntil("the last request", 60) { asked.any { it.path == "/end" } }
+        assertEquals("$asked", emptyList<Asked>(), asked.filter { "popads" in it.host })
+        assertFalse(OnScreen.onMain { "Stay here" in OnScreen.visibleTexts() })
+
+        OnScreen.clickDescribed("More for this page")
+        OnScreen.waitFor("Block advertisements")
+        OnScreen.click("Block advertisements")
+        OnScreen.waitUntil("the picture, asked for $asked", 60) { asked.any { it.host == "cdn.popads.net" } }
+        OnScreen.clickDescribed("More for this page")
+        OnScreen.waitFor("Block advertisements")
+        OnScreen.click("Block advertisements")
+    }
+
+    @Test
+    fun aLinkForANewWindowOpensATabAndBackReturns() {
+        pages["/next"] = "<!doctype html><title>Page next</title><body>Next</body>"
+        show("links", everywhere("a", "target=_blank href=/next", "Next"))
+        touchPage()
+        waitForTitle("Page next")
+        OnScreen.clickDescribed("Back")
+        waitForTitle("Page links")
+    }
+
+    @Test
+    fun aVideoFillsTheScreenAlsoWhenThePhoneTurns() {
+        val open = "onclick=\"document.querySelector('video').requestFullscreen()\""
+        show("film", "<video src=/watch/1 preload=auto></video>" + everywhere("button", open, "Full"))
+        OnScreen.waitUntil("the size of the video", 60) {
+            run("document.querySelector('video').videoWidth") !in listOf("0", "null")
+        }
+        touchPage()
+        OnScreen.waitUntil("a wide screen", 60) {
+            var isWide = false
+            app.onActivity {
+                isWide = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            }
+            isWide
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        assertEquals("true", run("!!document.fullscreenElement"))
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        OnScreen.waitUntil("the page again", 60) { run("!!document.fullscreenElement") == "false" }
+        assertEquals("Page film", OnScreen.onMain { webView()?.title })
+        OnScreen.waitFor("Download video")
+    }
+
+    @Test
+    fun aPictureCanBeHeldAndSaved() {
+        show("fort", everywhere("img", "src=/picture.png"))
+        OnScreen.waitUntil("the picture", 60) { run("document.querySelector('img').naturalWidth") == "400" }
+        touchPage(seconds = 1.5)
+        OnScreen.waitFor("Download the picture", seconds = 60)
+        throughProxy(false)
+        OnScreen.click("Download the picture")
+        OnScreen.waitFor("Download anyway")
+        val done = finish { OnScreen.click("Download anyway") }
+        assertEquals("${done.job}", JobState.Done, done.job.state)
+        assertEquals("Page fort.png", done.outputs.single().name)
+        application.contentResolver.delete(Uri.parse(done.outputs.single().uri), null, null)
+    }
+
     private data class Asked(val host: String, val path: String, val headers: Map<String, String>) {
         override fun toString() = host + path
     }
@@ -282,6 +399,8 @@ class BrowserOnDeviceTest {
             return when (path) {
                 "/to-facebook" -> answer.code(302).setHeader("Location", "http://www.facebook.com/watch/2").build()
 
+                "/picture.png" -> answer.setHeader("Content-Type", "image/png").body(picture()).build()
+
                 "/watch/1" -> answer.setHeader(
                     "Content-Type",
                     "video/mp4"
@@ -293,6 +412,11 @@ class BrowserOnDeviceTest {
                     answer.code(404).build()
                 }
             }
+        }
+
+        private fun picture(): Buffer {
+            val picture = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888)
+            return Buffer().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it.outputStream()) }
         }
 
         private fun asset(name: String) = Buffer().write(

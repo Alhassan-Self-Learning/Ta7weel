@@ -26,6 +26,10 @@ class ValueFormatter(locale: Locale) {
 
     fun count(value: Int): String = NumberFormat.getIntegerInstance(locale).format(value)
 
+    /** The lines of a video, such as 1080. Nobody writes a sign for the thousands there. */
+    fun lines(value: Int): String =
+        NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }.format(value)
+
     /** With one digit after the point, or none when it is zero. */
     fun decimal(value: Double): String =
         NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(value)

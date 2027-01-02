@@ -10,7 +10,9 @@ data class DownloadOptions(
     /** Null for a link that was handed over as it is. */
     val picked: PickedFile? = null,
     /** The site that showed the file, as `https://example.org/`. Set for a file from the browser, and sent along. */
-    val referer: String? = null
+    val referer: String? = null,
+    /** The shorter side of the picture that a stream should have at most. Null takes the best one up to 1080p. */
+    val side: Int? = null
 ) {
     fun toJson(): String = JSONObject()
         .put(VERSION, 1)
@@ -23,6 +25,7 @@ data class DownloadOptions(
             }
         )
         .put(REFERER, referer)
+        .put(SIDE, side)
         .toString()
 
     companion object {
@@ -30,6 +33,7 @@ data class DownloadOptions(
         private const val ALLOW_HTTP = "allow_http"
         private const val PICKED = "picked"
         private const val REFERER = "referer"
+        private const val SIDE = "side"
         private const val AUTHOR = "author"
         private const val LICENCE = "licence"
         private const val CHOICE = "choice"
@@ -40,7 +44,8 @@ data class DownloadOptions(
                 DownloadOptions(
                     options.optBoolean(ALLOW_HTTP),
                     options.optJSONObject(PICKED)?.let(::pickedFile),
-                    options.text(REFERER)
+                    options.text(REFERER),
+                    options.optInt(SIDE).takeIf { it > 0 }
                 )
             }
         } catch (_: JSONException) {

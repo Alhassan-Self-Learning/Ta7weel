@@ -19,7 +19,11 @@ data class AppSettings(
     val keepLocation: Boolean = false,
     val linkHistory: LinkHistory = LinkHistory.ThirtyDays,
     /** Whether the part that reads posts may replace itself with a newer official version. */
-    val updateDownloader: Boolean = true
+    val updateDownloader: Boolean = true,
+    /** Whether pages in the browser load without advertisements and trackers. */
+    val blockAds: Boolean = true,
+    /** Whether the browser keeps a list of the pages that were visited. */
+    val keepVisited: Boolean = false
 ) {
     init {
         require(parallelDownloads in PARALLEL_DOWNLOADS) { "$parallelDownloads downloads at once" }
