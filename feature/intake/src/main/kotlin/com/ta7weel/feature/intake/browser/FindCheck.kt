@@ -47,23 +47,27 @@ internal class FindCheck(
 
     suspend fun check(finds: List<PageFind>): Offer {
         // Nothing unencrypted is asked for, because the user has not been warned yet.
-        val asked = finds.filter { it is PageFind.Video && it.link.isSecure }.take(MOST_QUESTIONS).toSet()
+        val asked = finds.filter { isQuestionable(it) }.take(MOST_QUESTIONS).toSet()
         val results = coroutineScope {
             finds.map { find ->
-                async { if (find is PageFind.Video && find in asked) ask(find) else Result.Usable(find) }
+                async { if (find is PageFind.Media && find in asked) ask(find) else Result.Usable(find) }
             }.awaitAll()
         }
         val usable = results.filterIsInstance<Result.Usable>()
         val versions = usable.flatMap { it.names }.toSet()
         return Offer(
             usable.map { it.find }.filterNot {
-                it is PageFind.Video && it.isStream && it.link.address.toHttpUrlOrNull() in versions
+                it is PageFind.Media && it.isStream && it.link.address.toHttpUrlOrNull() in versions
             },
             isIncomplete = Result.Refused in results
         )
     }
 
-    private suspend fun ask(video: PageFind.Video): Result {
+    /** A picture is there, because the page shows it. A document comes from a link that has led to a file. */
+    private fun isQuestionable(find: PageFind) =
+        find is PageFind.Media && find.kind in listOf(MediaKind.Video, MediaKind.Audio) && find.link.isSecure
+
+    private suspend fun ask(video: PageFind.Media): Result {
         val request = Request.Builder().url(video.link.address)
             .header("Accept-Encoding", "identity")
             .apply {
@@ -78,21 +82,26 @@ internal class FindCheck(
         }
     }
 
-    private fun look(video: PageFind.Video, answer: Response): Result {
+    private fun look(video: PageFind.Media, answer: Response): Result {
         WebAnswer.problem(answer)?.let { throw it }
         val head = answer.start(HEAD_BYTES)
         val start = head.decodeToString()
         if (StreamLists.isHls(start)) {
             // The stream itself can stand in its own list. It is no version of itself.
             val own = setOfNotNull(video.link.address.toHttpUrlOrNull())
-            val names = StreamLists.named(answer.start(LIST_BYTES).decodeToString(), answer.request.url) - own
-            return Result.Usable(video.copy(isStream = true), names)
+            val list = answer.start(LIST_BYTES).decodeToString()
+            return Result.Usable(video.asStream(list), StreamLists.named(list, answer.request.url) - own)
         }
-        if (StreamLists.isDash(start)) return Result.Usable(video.copy(isStream = true))
+        if (StreamLists.isDash(start)) return Result.Usable(video.asStream(answer.start(LIST_BYTES).decodeToString()))
         val type = answer.header("Content-Type")?.substringBefore(';')?.trim()
         val format = FormatDetector.detect(LinkNames.of(video.link), type) { head.inputStream() }
-        return if (format?.kind == MediaKind.Video) Result.Usable(video) else Result.NoVideo
+        // The same player can play both, and only the content says which it is.
+        val isPlayable = format?.kind == MediaKind.Video || format?.kind == MediaKind.Audio
+        return if (isPlayable) Result.Usable(video.copy(kind = checkNotNull(format).kind)) else Result.NoVideo
     }
+
+    private fun PageFind.Media.asStream(list: String) =
+        copy(isStream = true, qualities = StreamLists.qualities(list).takeIf { it.size > 1 }.orEmpty())
 
     /** Looks ahead, so that it can be asked for more afterwards. */
     private fun Response.start(limit: Long): ByteArray {

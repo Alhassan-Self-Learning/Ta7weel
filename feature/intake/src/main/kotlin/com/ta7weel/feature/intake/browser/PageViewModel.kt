@@ -12,6 +12,7 @@ import com.ta7weel.engine.api.DownloadOptions
 import com.ta7weel.engine.api.PickedFile
 import com.ta7weel.feature.intake.DownloadStarter
 import com.ta7weel.feature.intake.IntakeState
+import com.ta7weel.source.api.Link
 import com.ta7weel.source.api.LinkNames
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -43,7 +44,8 @@ internal class PageViewModel @Inject constructor(private val starter: DownloadSt
         work = viewModelScope.launch { current.value = check.check(page.finds) }
     }
 
-    fun start(title: String?, videos: List<PageFind.Video>, isPrivate: Boolean) {
+    /** [sides] is the quality that was chosen for some of the streams. */
+    fun start(title: String?, videos: List<PageFind.Media>, isPrivate: Boolean, sides: Map<Link, Int> = emptyMap()) {
         val first = videos.firstOrNull() ?: return
         starter.start(viewModelScope, nameOf(title, first)) {
             videos.mapIndexed { index, video ->
@@ -52,7 +54,12 @@ internal class PageViewModel @Inject constructor(private val starter: DownloadSt
                     inputName = nameOf(title, video, number = index + 1),
                     sourceLink = video.link.address,
                     // Picked, so the site is not asked for the name again.
-                    options = DownloadOptions(!video.link.isSecure, PickedFile(), video.referer).toJson(),
+                    options = DownloadOptions(
+                        allowHttp = !video.link.isSecure,
+                        picked = PickedFile(),
+                        referer = video.referer,
+                        side = sides[video.link]
+                    ).toJson(),
                     isPrivate = isPrivate
                 )
             }
@@ -63,9 +70,9 @@ internal class PageViewModel @Inject constructor(private val starter: DownloadSt
 
     companion object {
         /** The title of the page. The names of the files themselves are often only numbers. */
-        fun nameOf(title: String?, video: PageFind.Video, number: Int = 1): String {
+        fun nameOf(title: String?, video: PageFind.Media, number: Int = 1): String {
             val own = LinkNames.of(video.link)
-            val format = FileFormat.fromName(own)?.takeIf { it.kind == MediaKind.Video }
+            val format = FileFormat.fromName(own)?.takeIf { it.kind != MediaKind.Document }
             val words = title?.trim().orEmpty()
             if (words.isEmpty()) return SafeName.clean(own)
             // A file behind a link brings its name as the title.

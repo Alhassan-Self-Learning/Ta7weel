@@ -26,6 +26,12 @@ class TextTest {
     private val arabic = ValueFormatter(Locale.forLanguageTag("ar-OM"))
 
     @Test
+    fun theLinesOfAVideoHaveNoSignForThousands() {
+        assertEquals("1080", english.lines(1080))
+        assertEquals("1080", arabic.lines(1080))
+    }
+
+    @Test
     fun arabicLettersInAnEnglishScreenUsePlex() {
         val paired = pairedTypeface(context, R.font.plex_sans_medium, R.font.plex_sans_arabic_medium, 500)
         val word = "تحويل"

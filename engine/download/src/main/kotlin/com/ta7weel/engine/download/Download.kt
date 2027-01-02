@@ -17,7 +17,9 @@ class DownloadRequest(
     /** The finished file will be copied once more on the same storage. */
     val isCopiedLater: Boolean = true,
     /** The site that showed the file in the browser. Many servers give their videos only to their own pages. */
-    val referer: String? = null
+    val referer: String? = null,
+    /** Of a stream with several qualities, the sharpest one whose shorter side is not longer than this. */
+    val side: Int? = null
 )
 
 /** What has to be remembered to continue a download. It survives the app. */

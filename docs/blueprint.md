@@ -139,7 +139,7 @@ Version 1.0 converts and organises media offline and downloads from permitted so
 
 - PDF to editable DOCX. On-device results are poor, so the app offers text extraction and says so.
 - Reading text in scanned pages (OCR), cloud sync, and video editing beyond trim and mute.
-- A built-in browser. It came later, for finding videos ([0026](decisions/0026-browser.md)).
+- A built-in browser. It came later, for finding videos ([0026](decisions/0026-browser.md)), and then got tabs and a block list ([0027](decisions/0027-better-browser.md)).
 - Anything protected by DRM. The app says the file is protected and stops.
 
 ## Technology stack and architecture

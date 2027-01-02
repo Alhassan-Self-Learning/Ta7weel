@@ -47,6 +47,8 @@ class SettingsStoreTest {
         assertEquals(false, defaults.keepLocation)
         assertEquals(LinkHistory.ThirtyDays, defaults.linkHistory)
         assertEquals(true, defaults.updateDownloader)
+        assertEquals(true, defaults.blockAds)
+        assertEquals(false, defaults.keepVisited)
     }
 
     @Test
@@ -57,7 +59,9 @@ class SettingsStoreTest {
             parallelDownloads = 4,
             keepLocation = true,
             linkHistory = LinkHistory.Off,
-            updateDownloader = false
+            updateDownloader = false,
+            blockAds = false,
+            keepVisited = true
         )
         withStore { store -> store.update { changed } }
         assertEquals(changed, withStore { it.settings.first() })

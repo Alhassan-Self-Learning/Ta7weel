@@ -35,7 +35,7 @@ internal class StreamList(val address: Uri, val text: String) {
  * It looks at the text itself. A parser leaves out the kinds of protection that it does not know.
  */
 @OptIn(UnstableApi::class)
-internal class StreamPlanner(private val read: (Uri) -> StreamList) {
+internal class StreamPlanner(private val side: Int? = null, private val read: (Uri) -> StreamList) {
     fun plan(kind: StreamKind, address: Uri): StreamPlan = try {
         when (kind) {
             StreamKind.Hls -> planHls(readChecked(address))
@@ -121,11 +121,11 @@ internal class StreamPlanner(private val read: (Uri) -> StreamList) {
     private fun isForFastForward(set: AdaptationSet) =
         (set.essentialProperties + set.supplementalProperties).any { "trickmode" in it.schemeIdUri }
 
-    /** The sharpest one up to 1080p, in the codec that most phones can play. */
+    /** The sharpest one that is asked for, or up to 1080p, in the codec that most phones can play. */
     private fun bestOf(formats: List<Format>): Int? {
         val pictures = formats.indices.filter { hasPicture(formats[it]) }
         return pictures.ifEmpty { formats.indices.toList() }.maxWithOrNull(
-            compareBy<Int> { index -> shortSide(formats[index]).let { if (it <= MAX_SIDE) it else -it } }
+            compareBy<Int> { index -> shortSide(formats[index]).let { if (it <= (side ?: USUAL_SIDE)) it else -it } }
                 .thenBy { codecRank(formats[it]) }
                 .thenBy { formats[it].bitrate }
         )
@@ -150,7 +150,7 @@ internal class StreamPlanner(private val read: (Uri) -> StreamList) {
     private fun unsupported(why: String) = FileProblem(ErrorCode.UnsupportedFormat, why)
 
     companion object {
-        private const val MAX_SIDE = 1080
+        private const val USUAL_SIDE = 1080
 
         /** What Media3 takes for a key. It skips every sign in front that shows nothing, and cares for no colon. */
         private val key =

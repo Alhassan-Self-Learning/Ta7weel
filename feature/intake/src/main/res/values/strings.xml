@@ -124,7 +124,7 @@
     <string name="browser_progress">Loading the page</string>
     <string name="browser_insecure">Not encrypted</string>
     <string name="browser_start_title">Find a video</string>
-    <string name="browser_start_body">Search, or type the address of a page. When it has a video, the download button lights up. Cookies and the pages you visited are deleted when you close the browser.</string>
+    <string name="browser_start_body">Search, or type the address of a page. When it has a video or music, the download button lights up. Cookies are deleted when you close the browser.</string>
     <string name="browser_download">Download video</string>
     <string name="browser_nothing">No video yet</string>
     <string name="browser_hint">Play the video for a moment. Protected videos and some players stay out of reach.</string>
@@ -133,8 +133,8 @@
     <string name="browser_missing_body">Switch on Android System WebView in the settings of the phone, and try again.</string>
     <string name="browser_crashed_title">The page has stopped</string>
     <string name="browser_crashed_body">It may have needed too much memory. Search or open it again above.</string>
-    <string name="browser_sheet_looking">Looking at the videos</string>
-    <string name="browser_sheet_title">Videos on this page</string>
+    <string name="browser_sheet_looking">Looking at the page</string>
+    <string name="browser_sheet_title">On this page</string>
     <string name="browser_sheet_body">Found on this page. Advertisements can be among them.</string>
     <string name="browser_sheet_stream">Stream</string>
     <string name="browser_sheet_incomplete">The site did not give Ta7weel every video of this page.</string>
@@ -144,4 +144,42 @@
     <string name="browser_sheet_size">%1$s × %2$s</string>
     <!-- %1$s is the name of a platform, such as YouTube. -->
     <string name="browser_sheet_post">Open the post from %1$s</string>
+    <!-- %1$s is how many pages are open in the browser. -->
+    <plurals name="browser_tabs_open">
+        <item quantity="one">%1$s tab open</item>
+        <item quantity="other">%1$s tabs open</item>
+    </plurals>
+    <string name="browser_tabs_title">Tabs</string>
+    <string name="browser_new_tab">New tab</string>
+    <!-- For TalkBack. %1$s is the title of the page. -->
+    <string name="browser_tab_close">Close the tab %1$s</string>
+    <string name="browser_too_many_tabs">This is the most tabs that Ta7weel keeps open. Close one first.</string>
+    <string name="browser_more">More for this page</string>
+    <!-- %1$s is a site, such as example.org. -->
+    <string name="browser_wanted">This page wants to open %1$s. It can be an advertisement.</string>
+    <string name="browser_wanted_open">Open</string>
+    <string name="browser_wanted_stay">Stay here</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_bookmarks_none">No bookmarks yet. Add the page that is open in the menu beside the tabs.</string>
+    <string name="browser_bookmarks_body">They stay on this phone when you close the browser.</string>
+    <string name="browser_bookmark_add">Add to bookmarks</string>
+    <string name="browser_bookmark_remove">Remove from bookmarks</string>
+    <!-- For TalkBack. %1$s is the title of the page. -->
+    <string name="browser_bookmark_remove_one">Remove %1$s from the bookmarks</string>
+    <string name="browser_visited">Visited pages</string>
+    <string name="browser_visited_keep">Keep visited pages</string>
+    <string name="browser_visited_keep_body">Ta7weel writes down which pages you open, only on this phone. Switching it off deletes the list.</string>
+    <string name="browser_visited_clear">Delete all visited pages</string>
+    <string name="browser_block_ads">Block advertisements</string>
+    <string name="browser_pictures">Pictures on this page</string>
+    <string name="browser_no_pictures">There are no larger pictures on this page.</string>
+    <string name="browser_download_sound">Download sound</string>
+    <string name="browser_pressed_picture">Download the picture</string>
+    <string name="browser_pressed_link">Download the link</string>
+    <string name="browser_pressed_tab">Open in a new tab</string>
+    <string name="browser_pressed_copy">Copy the address</string>
+    <string name="browser_sheet_pick_all">Select all</string>
+    <string name="browser_sheet_pick_none">Select none</string>
+    <!-- The height of a video in lines, such as 720p. -->
+    <string name="browser_sheet_quality">%1$sp</string>
 </resources>

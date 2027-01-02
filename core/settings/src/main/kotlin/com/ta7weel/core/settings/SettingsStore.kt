@@ -45,6 +45,8 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
     private const val KEEP_LOCATION = "keep_location"
     private const val LINK_HISTORY = "link_history"
     private const val UPDATE_DOWNLOADER = "update_downloader"
+    private const val BLOCK_ADS = "block_ads"
+    private const val KEEP_VISITED = "keep_visited"
 
     override val defaultValue = AppSettings()
 
@@ -62,7 +64,9 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
             keepLocation = json.optBoolean(KEEP_LOCATION, defaultValue.keepLocation),
             linkHistory = LinkHistory.entries.find { it.name == json.optString(LINK_HISTORY) }
                 ?: defaultValue.linkHistory,
-            updateDownloader = json.optBoolean(UPDATE_DOWNLOADER, defaultValue.updateDownloader)
+            updateDownloader = json.optBoolean(UPDATE_DOWNLOADER, defaultValue.updateDownloader),
+            blockAds = json.optBoolean(BLOCK_ADS, defaultValue.blockAds),
+            keepVisited = json.optBoolean(KEEP_VISITED, defaultValue.keepVisited)
         )
     }
 
@@ -74,6 +78,8 @@ internal object AppSettingsSerializer : Serializer<AppSettings> {
             .put(KEEP_LOCATION, t.keepLocation)
             .put(LINK_HISTORY, t.linkHistory.name)
             .put(UPDATE_DOWNLOADER, t.updateDownloader)
+            .put(BLOCK_ADS, t.blockAds)
+            .put(KEEP_VISITED, t.keepVisited)
         output.write(json.toString().encodeToByteArray())
     }
 }

@@ -3,6 +3,7 @@ package com.ta7weel.feature.intake.browser
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ta7weel.core.model.MediaKind
 import com.ta7weel.feature.intake.FakePlatform
 import com.ta7weel.source.api.LinkClassifier
 import com.ta7weel.testing.NoNetworkRule
@@ -51,7 +52,7 @@ class PageWatcherTest {
         ask("https://cdn.example.net/a/manifest.mpd")
         ask("https://cdn.example.net/film.mp4", fromStart)
         ask("https://cdn.example.net/get?id=7", fromStart)
-        val streams = watcher.finds.value.filterIsInstance<PageFind.Video>().associate {
+        val streams = watcher.finds.value.filterIsInstance<PageFind.Media>().associate {
             it.link.address to it.isStream
         }
         assertEquals(
@@ -67,17 +68,57 @@ class PageWatcherTest {
 
     /** A player that puts a video together loads hundreds of them, and none is a video alone. */
     @Test
-    fun partsPicturesAndSoundsAreNoVideos() {
+    fun partsAndPicturesAreNoVideos() {
         openPage()
         ask("https://cdn.example.net/a/part-1.ts")
         ask("https://cdn.example.net/a/part-2.ts", fromStart)
         ask("https://cdn.example.net/a/part-1.mp4")
         ask("https://cdn.example.net/a/part-1.mp4", mapOf("Range" to "bytes=0-4999"))
-        ask("https://cdn.example.net/click.mp3", fromStart)
         ask("https://cdn.example.net/photo.jpg")
         ask("https://news.example.org/app.js")
         ask("https://news.example.org/watch?next=a.m3u8")
         assertEquals(emptyList<String>(), found)
+    }
+
+    @Test
+    fun aSoundIsFoundAndComesAfterTheVideos() {
+        openPage()
+        ask("https://cdn.example.net/song.mp3", fromStart)
+        ask("https://cdn.example.net/film.mp4", fromStart)
+        show(element("https://cdn.example.net/radio") + ("sound" to true))
+        assertEquals(
+            listOf(
+                "https://cdn.example.net/film.mp4" to MediaKind.Video,
+                "https://cdn.example.net/song.mp3" to MediaKind.Audio,
+                "https://cdn.example.net/radio" to MediaKind.Audio
+            ),
+            watcher.finds.value.map { it.link.address to (it as PageFind.Media).kind }
+        )
+    }
+
+    @Test
+    fun picturesAreOfferedWithTheLargestFirst() {
+        openPage()
+        val answer = JSONObject.quote(
+            JSONArray(
+                listOf(
+                    mapOf("address" to "https://news.example.org/small.jpg", "width" to 300, "height" to 200),
+                    mapOf("address" to "https://cdn.example.net/large", "width" to 1200, "height" to 800),
+                    mapOf("address" to "https://news.example.org/small.jpg", "width" to 300, "height" to 200),
+                    mapOf("address" to "data:image/png;base64,AAAA", "width" to 900, "height" to 900),
+                    mapOf("address" to "https://video.xx.fbcdn.net/a.jpg", "width" to 900, "height" to 900)
+                ).map { JSONObject(it) }
+            ).toString()
+        )
+        val pictures = watcher.pictures(answer, page)
+        assertEquals(
+            listOf("https://cdn.example.net/large", "https://news.example.org/small.jpg"),
+            pictures.map { it.link.address }
+        )
+        assertEquals(setOf(MediaKind.Image), pictures.map { it.kind }.toSet())
+        assertEquals("https://news.example.org/", pictures.first().referer)
+        assertEquals("They light no button", emptyList<String>(), found)
+        assertEquals(emptyList<PageFind>(), watcher.pictures(answer, "https://www.youtube.com/post/1"))
     }
 
     @Test
@@ -90,7 +131,7 @@ class PageWatcherTest {
             element("https://cdn.example.net/film.mp4#t=5", 1280, 720)
         )
         assertEquals(listOf("https://cdn.example.net/film.mp4#t=5", "https://cdn.example.net/ad.mp4"), found)
-        val film = watcher.finds.value.first() as PageFind.Video
+        val film = watcher.finds.value.first() as PageFind.Media
         assertEquals(1280 to 720, film.width to film.height)
     }
 
@@ -198,7 +239,7 @@ class PageWatcherTest {
         openPage()
         ask("https://cdn.example.net/film.mp4", fromStart + ("referer" to "https://player.example.com/embed/5?key=1"))
         show(element("https://cdn.example.net/film.mp4", 640, 360))
-        assertEquals("https://player.example.com/", (watcher.finds.value.single() as PageFind.Video).referer)
+        assertEquals("https://player.example.com/", (watcher.finds.value.single() as PageFind.Media).referer)
         val http = checkNotNull(com.ta7weel.source.api.Link.parse("http://cdn.example.net/a.mp4"))
         assertNull("Nothing goes from an encrypted page to an open line", PageWatcher.refererFor(page, http))
         assertEquals("http://a.example.org:81/", PageWatcher.refererFor("http://a.example.org:81?q=1", http))
