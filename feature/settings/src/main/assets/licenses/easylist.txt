@@ -6,3 +6,13 @@ Copyright: The EasyList authors
 The names of sites in Ta7weel's list of advertisements and trackers are taken from EasyList and EasyPrivacy. The
 EasyList authors offer both under the GNU General Public License version 3 or later, and under the Creative Commons
 Attribution-ShareAlike 3.0 Unported licence or later. Ta7weel uses them under the GNU General Public License.
+
+What was changed: only the rules that block a whole site were taken, together with their exceptions. Rules for parts of
+addresses, for hiding parts of a page and for other programs were left out. The file with the list names the day on which
+it was made.
+
+The original lists are at https://github.com/easylist/easylist. The list in Ta7weel, and the program that makes it from
+them, are part of the source code of Ta7weel, in the folder feature/intake.
+
+The lists come without any warranty. If a page does not work because of them, please tell Ta7weel and not EasyList,
+because the lists in the app can be older.
